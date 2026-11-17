@@ -1,0 +1,601 @@
+{
+  "track": {
+    "slug": "sql-foundations",
+    "title": "SQL 与数据库基础",
+    "version": "1",
+    "published": true,
+    "dialect_policy": "采用通用 SQL 概念；示例以 SQLite 与 PostgreSQL 共同支持的基础语法为主，存在方言差异时在节点内显式标注。"
+  },
+  "nodes": [
+    {
+      "code": "SQL01",
+      "slug": "sql01-tables-rows-pk",
+      "title": "表、行与主键",
+      "order_index": 1,
+      "prerequisites": [],
+      "rubric_version": "1",
+      "core_objectives": [
+        "区分表（关系）、行（记录/元组）与列（属性/字段）的职责",
+        "理解主键必须满足唯一性（Unique）与非空性（NOT NULL）",
+        "破除“物理存储顺序或当前插入顺序等于主键/稳定标识”的误区"
+      ],
+      "dialect_notes": "SQLite 存在隐式 rowid（除非声明 WITHOUT ROWID），但教学与业务建模一律以显式声明的 PRIMARY KEY 为准；PostgreSQL 不自动提供行号标识。",
+      "misconception_catalog": [
+        {
+          "key": "row_order_as_pk",
+          "summary": "误以为“第几行/插入顺序”或默认展示顺序就是记录的唯一标识"
+        },
+        {
+          "key": "natural_name_as_pk",
+          "summary": "误以为姓名、邮箱前缀或手机号等可能重名或变更的业务字段可直接当不可变主键"
+        },
+        {
+          "key": "pk_allows_null",
+          "summary": "忽略主键必须非空（NOT NULL），认为空值只算一个特殊值"
+        }
+      ],
+      "hint_ladder": {
+        "tier_0": "引导思考：如果表里同时出现两条属性很像的记录，数据库靠什么百分百区分它们？",
+        "tier_1": "提示定位：试着在“重名、缺失值、记录删除后重插”这三种场景下检验你选的字段。",
+        "tier_2": "提供对比框架：对照两个条件——(1) 任何两行绝不重复；(2) 每行都必须有值（NOT NULL）。检查姓名或行号是否同时满足。",
+        "tier_3": "给出核心结论：关系表是无序集合，行顺序会因更新/迁移改变；主键必须唯一且非空（如 student_id），姓名可能重名且可能为空，不能作主键。"
+      },
+      "questions": [
+        {
+          "question_id": "SQL01-concept-01",
+          "check_type": "concept",
+          "prompt_to_student": "某高校教务系统需要建一张 `students` 表，目前有列：`name`（姓名）、`major`（专业）、`enroll_year`（入学年份）、`student_no`（学号）。如果让你选一列作为主键（PRIMARY KEY），你会选哪一列？为什么不能用 `name` 或“表格里的第几行”来唯一标识学生？",
+          "reference_key_points": [
+            "选择 student_no（学号）作为主键",
+            "主键必须同时满足唯一性（不可重复）和非空性（NOT NULL）",
+            "name 会出现重名，无法保证唯一性",
+            "关系数据库中的表本质上是无序的行集合，行号/物理顺序可能因删除、更新或查询执行计划而变化，不能充当稳定标识"
+          ]
+        },
+        {
+          "question_id": "SQL01-boundary-01",
+          "check_type": "boundary",
+          "prompt_to_student": "在设计 `users` 表时，有同学提议用 `email`（允许部分仅手机号注册的用户该列留 `NULL`）作为主键；还有同学提议用 `row_index`（手动按 1, 2, 3 编号，但删除第 2 行后把第 3 行改回 2）。这两种方案各自踩了主键约束的什么边界问题？",
+          "reference_key_points": [
+            "允许 NULL 的 email 违反主键的非空性（NOT NULL）约束，在标准 SQL/PostgreSQL 中主键列禁止 NULL",
+            "删除后重编号会改变已有记录的主键值，破坏外键引用稳定性与历史关联一致性（主键应尽量不可变）"
+          ]
+        },
+        {
+          "question_id": "SQL01-app-01",
+          "check_type": "application",
+          "prompt_to_student": "【独立验收】新建一张社团成员表 `club_members`，候选字段有：`member_name`（成员姓名）、`student_id`（学号，非空且校内唯一）、`department`（学院）、`joined_at`（加入时间）。请写出你选定的主键字段，并说明如果强行把 `member_name` 设为主键，在录入第二位同名同学时会发生什么。",
+          "reference_key_points": [
+            "选定 student_id 作为主键",
+            "强行将 member_name 设为主键后，插入第二位同名同学会触发主键唯一性冲突（UNIQUE constraint failed / duplicate key），导致插入失败"
+          ]
+        },
+        {
+          "question_id": "SQL01-app-02",
+          "check_type": "application",
+          "prompt_to_student": "【变式应用】某课程选课记录表 `enrollments` 需要记录“哪个学生在哪个学期选了哪门课”，字段有 `student_id`、`course_id`、`semester`、`score`。已知同一学生可以选多门课，同一门课也有很多学生选，甚至同一学生重修时会在不同学期再选同一门课。单靠 `student_id` 或 `(student_id, course_id)` 能否作为主键？你认为应该如何定义主键？",
+          "reference_key_points": [
+            "单靠 student_id 不行，因为一名学生可选多门课会重复",
+            "仅用 (student_id, course_id) 也不够，因为存在重修场景（不同 semester 同一学生再选同一门课）",
+            "可使用三列复合主键 (student_id, course_id, semester)，或引入独立的代理主键 enrollment_id 配合唯一约束"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "SQL02",
+      "slug": "sql02-select-where",
+      "title": "SELECT 与 WHERE",
+      "order_index": 2,
+      "prerequisites": ["SQL01"],
+      "rubric_version": "1",
+      "core_objectives": [
+        "区分投影（SELECT 决定返回哪些列）与选择/过滤（WHERE 决定保留哪些行）",
+        "正确组合 AND、OR 与括号优先级",
+        "破除“SELECT 没选某列就不能在 WHERE 中使用它”或“选列会改变过滤行数”的误区"
+      ],
+      "dialect_notes": "SQLite 与 PostgreSQL 在 SELECT / WHERE 布尔逻辑与括号优先级（AND 高于 OR）上行为完全一致；字符串常量统一使用单引号 'value'。",
+      "misconception_catalog": [
+        {
+          "key": "select_affects_filter",
+          "summary": "误以为 SELECT 列表决定了哪些行会被过滤，或未出现在 SELECT 中的列不能用于 WHERE"
+        },
+        {
+          "key": "and_or_precedence",
+          "summary": "混淆 AND 与 OR 的优先级，未加括号导致逻辑范围扩大"
+        }
+      ],
+      "hint_ladder": {
+        "tier_0": "引导思考：SQL 执行时，是先挑出符合条件的行（WHERE），还是先决定显示哪些列（SELECT）？",
+        "tier_1": "提示定位：注意逻辑运算里 AND 的优先级比 OR 高，不加括号时 A OR B AND C 会被怎样分组？",
+        "tier_2": "提供结构脚手架：SELECT <展示列> FROM <表名> WHERE <条件1> AND (<条件2> OR <条件3>);",
+        "tier_3": "给出核心结论：FROM -> WHERE（过滤行，可用表中任意列）-> SELECT（投影列）；AND 优先级高于 OR，组合条件必须用括号明确意图。"
+      },
+      "questions": [
+        {
+          "question_id": "SQL02-concept-01",
+          "check_type": "concept",
+          "prompt_to_student": "如果表 `orders` 有 100 行，其中 20 行的 `status = 'paid'`。下面两条查询返回的行数分别是多少？第二条语句中 `status` 没有写在 `SELECT` 后面，能否在 `WHERE` 中正常过滤？\n1) `SELECT id, status, amount FROM orders WHERE status = 'paid';`\n2) `SELECT id FROM orders WHERE status = 'paid';`",
+          "reference_key_points": [
+            "两条查询返回的行数完全相同，都是 20 行",
+            "SELECT 只决定输出哪些列（投影），不影响满足 WHERE 条件的行数",
+            "WHERE 在逻辑执行顺序中先于 SELECT 执行，因此即使 status 未出现在 SELECT 中，依然可以作为过滤条件"
+          ]
+        },
+        {
+          "question_id": "SQL02-boundary-01",
+          "check_type": "boundary",
+          "prompt_to_student": "有表 `courses(id, dept, credits, is_open)`，某同学想查询“计算机学院（dept='CS'）中，学分 >= 3 或者处于开放状态（is_open=1）的课程”，写出了：`SELECT id FROM courses WHERE dept = 'CS' AND credits >= 3 OR is_open = 1;`。假设有一门数学学院（dept='MATH'）学分为 1 但 `is_open = 1` 的课程，这条 SQL 会不会把它查出来？为什么？",
+          "reference_key_points": [
+            "会把它查出来",
+            "因为 AND 的优先级高于 OR，原句等价于 (dept = 'CS' AND credits >= 3) OR (is_open = 1)",
+            "正确写法必须加括号：WHERE dept = 'CS' AND (credits >= 3 OR is_open = 1)"
+          ]
+        },
+        {
+          "question_id": "SQL02-app-01",
+          "check_type": "application",
+          "prompt_to_student": "已知 `products(id, name, category, price, stock)` 数据如下：\n- (1, '机械键盘', 'peripheral', 299, 10)\n- (2, '无线鼠标', 'peripheral', 99, 0)\n- (3, 'USB集线器', 'peripheral', 129, 5)\n- (4, '显示器', 'monitor', 1299, 3)\n请写出一条 SQL，只返回**外设类（'peripheral'）且有库存（stock > 0）且价格不超过 200** 的商品名称（`name`），并推导出最终返回哪些行。",
+          "reference_key_points": [
+            "SQL: SELECT name FROM products WHERE category = 'peripheral' AND stock > 0 AND price <= 200;",
+            "推导结果：仅返回 1 行 ('USB集线器')"
+          ],
+          "expected_sql_or_output": "SELECT name FROM products WHERE category = 'peripheral' AND stock > 0 AND price <= 200; -- 返回: USB集线器"
+        },
+        {
+          "question_id": "SQL02-app-02",
+          "check_type": "application",
+          "prompt_to_student": "【变式应用】已知 `tickets(id, priority, status, assignee)` 数据如下：\n- (101, 'high', 'open', 'alice')\n- (102, 'low', 'open', 'bob')\n- (103, 'high', 'closed', 'bob')\n- (104, 'medium', 'open', 'alice')\n请写出 SQL 查询“状态为 `'open'`，且负责人是 `'alice'` 或者优先级为 `'high'`”的工单 `id`，并说明最终会返回哪些 `id`。",
+          "reference_key_points": [
+            "SQL: SELECT id FROM tickets WHERE status = 'open' AND (assignee = 'alice' OR priority = 'high');",
+            "必须给 OR 条件加括号",
+            "返回 id: 101 和 104（103 因 status='closed' 被排除，102 因负责人不是 alice 且优先级不是 high 被排除）"
+          ],
+          "expected_sql_or_output": "SELECT id FROM tickets WHERE status = 'open' AND (assignee = 'alice' OR priority = 'high'); -- 返回: 101, 104"
+        }
+      ]
+    },
+    {
+      "code": "SQL03",
+      "slug": "sql03-null-three-valued-logic",
+      "title": "NULL 与三值逻辑",
+      "order_index": 3,
+      "prerequisites": ["SQL02"],
+      "rubric_version": "1",
+      "core_objectives": [
+        "理解 NULL 表示“未知/缺失”，而不是空字符串 '' 或数字 0",
+        "掌握 SQL 三值逻辑（TRUE / FALSE / UNKNOWN）及 WHERE 只保留 TRUE 的规则",
+        "正确使用 IS NULL / IS NOT NULL，避免使用 = NULL 或 != NULL"
+      ],
+      "dialect_notes": "SQLite 与 PostgreSQL 均严格遵循标准 SQL 三值逻辑：任何值与 NULL 做 =、!=、<>、< 等比较都返回 UNKNOWN，WHERE 子句将 UNKNOWN 当作不满足（过滤掉）。",
+      "misconception_catalog": [
+        {
+          "key": "null_equals_null",
+          "summary": "误以为 NULL = NULL 结果为 TRUE，或 NULL != 'abc' 结果为 TRUE"
+        },
+        {
+          "key": "null_as_zero_or_empty",
+          "summary": "混淆 NULL 与 0 或空字符串 ''"
+        }
+      ],
+      "hint_ladder": {
+        "tier_0": "引导思考：如果两个人的年龄都是“未知（NULL）”，能断定他们的年龄一定相等（TRUE）吗？",
+        "tier_1": "提示定位：在 SQL 里，WHERE 只留下判断结果为 TRUE 的行；UNKNOWN 既不是 TRUE 也不是 FALSE，会被保留还是过滤？",
+        "tier_2": "提供结构脚手架：判断空值用专用谓词 <列> IS NULL / <列> IS NOT NULL；取非条件时警惕 UNKNOWN 取反后仍是 UNKNOWN。",
+        "tier_3": "给出核心结论：NULL 代表未知；任何普通比较符遇 NULL 得 UNKNOWN，NOT UNKNOWN 仍是 UNKNOWN；WHERE 仅保留 TRUE，因此判断空值必须用 IS NULL，过滤非空且不等于某值时需显式处理 NULL。"
+      },
+      "questions": [
+        {
+          "question_id": "SQL03-concept-01",
+          "check_type": "concept",
+          "prompt_to_student": "某同学想找出所有没有填写邮箱（`email` 为 `NULL`）的用户，写出了：`SELECT id FROM users WHERE email = NULL;`。执行后发现 0 条记录被返回，即使表里明明有邮箱为空的用户。请解释原因，并给出正确写法。",
+          "reference_key_points": [
+            "NULL 表示未知，任何值与 NULL 使用 = 比较都会返回 UNKNOWN（既非 TRUE 也非 FALSE）",
+            "WHERE 只保留结果为 TRUE 的行，因此 email = NULL 永远不匹配任何行",
+            "正确写法必须使用 IS NULL：WHERE email IS NULL"
+          ]
+        },
+        {
+          "question_id": "SQL03-boundary-01",
+          "check_type": "boundary",
+          "prompt_to_student": "表 `employees(id, name, dept)` 有 3 行数据：\n- (1, '张三', 'ENG')\n- (2, '李四', 'HR')\n- (3, '王五', NULL)\n执行 `SELECT name FROM employees WHERE dept != 'ENG';`，请问 `'王五'` 会不会出现在结果里？为什么？",
+          "reference_key_points": [
+            "王五不会出现在结果里（只返回 李四）",
+            "对于王五，NULL != 'ENG' 的求值结果是 UNKNOWN 而非 TRUE",
+            "WHERE 只保留 TRUE 的行，因此 UNKNOWN 被排除；如果要包含未知部门，需写成 WHERE dept != 'ENG' OR dept IS NULL"
+          ]
+        },
+        {
+          "question_id": "SQL03-app-01",
+          "check_type": "application",
+          "prompt_to_student": "表 `submissions(id, score, reviewer)` 数据如下：\n- (1, 90, 'T1')\n- (2, NULL, 'T1')\n- (3, 75, NULL)\n- (4, NULL, NULL)\n请推导执行 `SELECT id FROM submissions WHERE score >= 80 OR reviewer IS NULL;` 会返回哪些 `id`，并分别解释第 2 行和第 4 行为什么被保留或排除。",
+          "reference_key_points": [
+            "返回 id: 1, 3, 4",
+            "第 2 行：score >= 80 为 UNKNOWN，reviewer IS NULL 为 FALSE，UNKNOWN OR FALSE = UNKNOWN，因此被排除",
+            "第 4 行：score >= 80 为 UNKNOWN，reviewer IS NULL 为 TRUE，UNKNOWN OR TRUE = TRUE，因此被保留"
+          ],
+          "expected_sql_or_output": "返回 id: 1, 3, 4"
+        },
+        {
+          "question_id": "SQL03-app-02",
+          "check_type": "application",
+          "prompt_to_student": "【变式应用】表 `devices(id, owner, status)` 数据如下：\n- (1, 'u1', 'offline')\n- (2, 'u2', 'online')\n- (3, 'u3', NULL)\n- (4, NULL, 'offline')\n请写出查询“状态明确不是 `'online'`（含状态尚未上报即 `NULL` 的设备）”的 SQL，并推导出返回哪些设备 `id`。",
+          "reference_key_points": [
+            "SQL: SELECT id FROM devices WHERE status != 'online' OR status IS NULL;",
+            "如果只写 status != 'online' 会漏掉第 3 行",
+            "返回 id: 1, 3, 4"
+          ],
+          "expected_sql_or_output": "SELECT id FROM devices WHERE status != 'online' OR status IS NULL; -- 返回: 1, 3, 4"
+        }
+      ]
+    },
+    {
+      "code": "SQL04",
+      "slug": "sql04-order-limit-pagination",
+      "title": "排序与分页",
+      "order_index": 4,
+      "prerequisites": ["SQL02"],
+      "rubric_version": "1",
+      "core_objectives": [
+        "理解不加 ORDER BY 时结果集顺序无保证",
+        "掌握多列排序、LIMIT / OFFSET 分页及并列值导致的分页漂移/不稳定问题",
+        "学会在排序键末尾追加唯一确定列（如主键 id）保证确定性分页"
+      ],
+      "dialect_notes": "重点方言差异：ORDER BY score ASC 时，SQLite 默认将 NULL 排在最前面（NULLS FIRST），而 PostgreSQL 默认将 NULL 排在最后面（NULLS LAST）；跨库可显式书写 NULLS FIRST / NULLS LAST（SQLite 3.30+ 与 PostgreSQL 均支持）。",
+      "misconception_catalog": [
+        {
+          "key": "unordered_limit_stable",
+          "summary": "误以为不写 ORDER BY 时 LIMIT 返回的结果顺序固定不变"
+        },
+        {
+          "key": "tie_pagination_unstable",
+          "summary": "忽略排序列存在并列值时分页会出现重复或漏行（未加主键作为决胜列）"
+        }
+      ],
+      "hint_ladder": {
+        "tier_0": "引导思考：如果 5 个同学成绩都是 90 分，只按 `ORDER BY score DESC` 分每页 2 条，第 1 页和第 2 页如何保证不重复、不漏人？",
+        "tier_1": "提示定位：想想 SQL 里能不能指定“第一排序列相同，再按什么字段排”？那个兜底字段必须具备什么性质？",
+        "tier_2": "提供结构脚手架：ORDER BY score DESC, <唯一标识列> ASC LIMIT 2 OFFSET 2;",
+        "tier_3": "给出核心结论：无 ORDER BY 不保证有序；按非唯一列排序分页会出现不确定性，应在 ORDER BY 末尾补充主键作为确定性决胜列（tie-breaker）。"
+      },
+      "questions": [
+        {
+          "question_id": "SQL04-concept-01",
+          "check_type": "concept",
+          "prompt_to_student": "开发排行榜接口时，某同学写了 `SELECT id, name, score FROM players LIMIT 10;`（未写 `ORDER BY`），理由是“表里本来就是按先后顺序插进去的”。这种写法有什么隐患？",
+          "reference_key_points": [
+            "关系表本身没有默认有序承诺，未指定 ORDER BY 时数据库可按任意顺序返回行",
+            "数据更新、删除复用空间、并发扫描或更换索引后，不加 ORDER BY 的 LIMIT 结果可能变化且分页会错乱"
+          ]
+        },
+        {
+          "question_id": "SQL04-boundary-01",
+          "check_type": "boundary",
+          "prompt_to_student": "表 `exam_scores(id, score)` 有数据：(1, 90), (2, NULL), (3, 80)。如果只写 `SELECT id, score FROM exam_scores ORDER BY score ASC LIMIT 2;`，在 SQLite 和 PostgreSQL 里结果可能有什么差异？怎么写能消除这种方言差异？",
+          "reference_key_points": [
+            "SQLite 默认升序时 NULL 排在最前（NULLS FIRST），返回 id=2, 3",
+            "PostgreSQL 默认升序时 NULL 排在最后（NULLS LAST），返回 id=3, 1",
+            "显式写出 NULLS LAST（或 NULLS FIRST），例如 ORDER BY score ASC NULLS LAST, id ASC，即可统一行为"
+          ]
+        },
+        {
+          "question_id": "SQL04-app-01",
+          "check_type": "application",
+          "prompt_to_student": "学生成绩表 `scores(student_id, name, score)` 数据如下：\n- (101, 'A', 95)\n- (102, 'B', 90)\n- (103, 'C', 90)\n- (104, 'D', 90)\n- (105, 'E', 85)\n要实现“按成绩从高到低分页，每页 2 条，成绩相同按学号从小到大排”，请写出查询**第 2 页**的 SQL，并列出第 2 页返回哪两位同学。",
+          "reference_key_points": [
+            "SQL: SELECT student_id, name, score FROM scores ORDER BY score DESC, student_id ASC LIMIT 2 OFFSET 2;",
+            "全部排序顺序为：101(95), 102(90), 103(90), 104(90), 105(85)",
+            "第 2 页（OFFSET 2, LIMIT 2）返回：(103, 'C', 90) 和 (104, 'D', 90)"
+          ],
+          "expected_sql_or_output": "SELECT student_id, name, score FROM scores ORDER BY score DESC, student_id ASC LIMIT 2 OFFSET 2; -- 返回: 103, 104"
+        },
+        {
+          "question_id": "SQL04-app-02",
+          "check_type": "application",
+          "prompt_to_student": "【变式应用】文章表 `posts(id, published_at, views)` 中，第 1 页查最新发布的 3 篇文章。若有多篇文章在同一秒 `published_at` 发布，仅写 `ORDER BY published_at DESC LIMIT 3 OFFSET 3` 在翻到第 2 页时可能出现什么问题？请写出改进后的第 2 页 SQL。",
+          "reference_key_points": [
+            "仅按可能重复的 published_at 排序，数据库对同一时间戳内的行顺序不确定，第 1 页和第 2 页之间可能出现重复文章或漏掉文章",
+            "改进：追加唯一主键 id 作为决胜列，如 SELECT id, published_at, views FROM posts ORDER BY published_at DESC, id DESC LIMIT 3 OFFSET 3;"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "SQL05",
+      "slug": "sql05-aggregation-grouping",
+      "title": "聚合与分组",
+      "order_index": 5,
+      "prerequisites": ["SQL03"],
+      "rubric_version": "1",
+      "core_objectives": [
+        "区分 COUNT(*)（统计行数，包含 NULL）与 COUNT(col)（忽略 col 为 NULL 的行）",
+        "区分 WHERE（分组前过滤行）与 HAVING（分组后过滤组）",
+        "理解 SELECT 列表中非聚合列必须出现在 GROUP BY 中的原因"
+      ],
+      "dialect_notes": "PostgreSQL 严格禁止在 SELECT 中出现既不在 GROUP BY 中又未被聚合函数包裹的列（除非函数依赖于主键）；SQLite 在部分旧模式下不报错但会任意取值，教学中必须统一要求严格遵循标准 GROUP BY 规则。",
+      "misconception_catalog": [
+        {
+          "key": "where_after_groupby",
+          "summary": "误以为 WHERE 可以直接写 COUNT(*) > 2 或过滤聚合后的分组结果"
+        },
+        {
+          "key": "count_star_vs_col",
+          "summary": "误以为 COUNT(*) 和 COUNT(列名) 结果永远相同，忽略后者会跳过 NULL"
+        },
+        {
+          "key": "unaggregated_select_col",
+          "summary": "在 GROUP BY 查询中随意 SELECT 未参与分组也未聚合的列"
+        }
+      ],
+      "hint_ladder": {
+        "tier_0": "引导思考：在按班级分组之前，每行是一个学生；分组之后，每行变成一个班级。过滤“单个学生”和过滤“整班人数”应该分别发生在哪一步？",
+        "tier_1": "提示定位：检查你的过滤条件是作用在原始单行上（用 WHERE），还是作用在汇总统计值上（用 HAVING）；另外数一数 COUNT(col) 是否会把 NULL 算进去？",
+        "tier_2": "提供结构脚手架：SELECT group_col, COUNT(*) FROM tbl WHERE <行级条件> GROUP BY group_col HAVING COUNT(*) >= <阈值>;",
+        "tier_3": "给出核心结论：执行顺序为 FROM -> WHERE（过滤原始行）-> GROUP BY -> 聚合 -> HAVING（过滤分组）；COUNT(*) 计全部行，COUNT(col) 忽略 NULL。"
+      },
+      "questions": [
+        {
+          "question_id": "SQL05-concept-01",
+          "check_type": "concept",
+          "prompt_to_student": "表 `students(id, class_name, bonus)` 共有 4 行，其中 `bonus` 列的值分别是 `10, NULL, 20, NULL`。请问 `SELECT COUNT(*), COUNT(bonus) FROM students;` 的输出分别是什么？为什么不同？",
+          "reference_key_points": [
+            "COUNT(*) 返回 4，COUNT(bonus) 返回 2",
+            "COUNT(*) 统计所有满足条件的行数（无论列值是否为 NULL）",
+            "COUNT(列名) 只统计该列非 NULL 的行数，会自动跳过 NULL 值"
+          ],
+          "expected_sql_or_output": "4, 2"
+        },
+        {
+          "question_id": "SQL05-boundary-01",
+          "check_type": "boundary",
+          "prompt_to_student": "某同学想统计“单笔金额大于 100 的订单中，每个用户总消费超过 500 的记录”，写出了：`SELECT user_id, SUM(amount) FROM orders WHERE amount > 100 AND SUM(amount) > 500 GROUP BY user_id;`。这条语句哪里错了？请说明原因并修改。",
+          "reference_key_points": [
+            "WHERE 中不允许使用聚合函数 SUM(amount)，因为 WHERE 在 GROUP BY 分组计算之前执行",
+            "amount > 100 是单行过滤应留在 WHERE，SUM(amount) > 500 是分组过滤应放到 HAVING",
+            "修改为：SELECT user_id, SUM(amount) FROM orders WHERE amount > 100 GROUP BY user_id HAVING SUM(amount) > 500;"
+          ]
+        },
+        {
+          "question_id": "SQL05-app-01",
+          "check_type": "application",
+          "prompt_to_student": "表 `sales(id, region, amount, status)` 数据如下：\n- (1, 'East', 200, 'paid')\n- (2, 'East', 150, 'cancelled')\n- (3, 'East', 300, 'paid')\n- (4, 'West', 100, 'paid')\n- (5, 'West', NULL, 'paid')\n请写出 SQL：只统计状态为 `'paid'` 的订单，按 `region` 分组，计算每个区域的已支付订单数 `COUNT(*)` 和总金额 `SUM(amount)`，并只保留总金额 >= 300 的区域。请给出最终输出结果。",
+          "reference_key_points": [
+            "SQL: SELECT region, COUNT(*) AS cnt, SUM(amount) AS total FROM sales WHERE status = 'paid' GROUP BY region HAVING SUM(amount) >= 300;",
+            "East 组满足 status='paid' 的有行 1 和行 3，cnt=2, total=500 >= 300 保留",
+            "West 组满足 status='paid' 的有行 4 和行 5，SUM 忽略 NULL 得 100 < 300 被 HAVING 过滤",
+            "最终只输出 1 行：('East', 2, 500)"
+          ],
+          "expected_sql_or_output": "('East', 2, 500)"
+        },
+        {
+          "question_id": "SQL05-app-02",
+          "check_type": "application",
+          "prompt_to_student": "【变式应用】表 `reviews(id, product_id, rating)` 数据如下：\n- (1, 'P1', 5)\n- (2, 'P1', 3)\n- (3, 'P1', NULL)\n- (4, 'P2', 4)\n- (5, 'P2', NULL)\n请写出 SQL 查询每个商品的有效评分次数 `COUNT(rating)` 与平均分 `AVG(rating)`，并只保留至少有 2 条有效评分的商品。请问会返回哪几个商品，各自数值是多少？",
+          "reference_key_points": [
+            "SQL: SELECT product_id, COUNT(rating) AS valid_cnt, AVG(rating) AS avg_rating FROM reviews GROUP BY product_id HAVING COUNT(rating) >= 2;",
+            "AVG 与 COUNT(rating) 均忽略 NULL：P1 有 2 条有效评分 (5, 3)，valid_cnt=2, avg_rating=4（或 4.0）",
+            "P2 只有 1 条有效评分，被 HAVING COUNT(rating) >= 2 过滤掉",
+            "最终返回：('P1', 2, 4)"
+          ],
+          "expected_sql_or_output": "('P1', 2, 4.0)"
+        }
+      ]
+    },
+    {
+      "code": "SQL06",
+      "slug": "sql06-join-cardinality",
+      "title": "JOIN 与行数",
+      "order_index": 6,
+      "prerequisites": ["SQL03"],
+      "rubric_version": "1",
+      "core_objectives": [
+        "理解 INNER JOIN 与 LEFT JOIN 的集合语义及行数变化（可能减少、不变，或在一对多/多对多时成倍增加）",
+        "理解 LEFT JOIN 匹配不到右表行时，右表列以 NULL 填充",
+        "区分 LEFT JOIN 中条件写在 ON 与写在 WHERE 之间的关键差异（避免把 LEFT JOIN 意外退化成 INNER JOIN）"
+      ],
+      "dialect_notes": "标准 JOIN ON / WHERE 语义在 SQLite 与 PostgreSQL 中完全一致。",
+      "misconception_catalog": [
+        {
+          "key": "join_never_multiplies_rows",
+          "summary": "误以为 LEFT JOIN 后结果行数永远等于左表行数，忽略右表一对多匹配会让左表行重复出现"
+        },
+        {
+          "key": "left_join_where_null_trap",
+          "summary": "在 LEFT JOIN 的 WHERE 子句中对右表非空列做等值过滤，意外把未匹配的 NULL 扩展行全滤掉导致退化为 INNER JOIN"
+        }
+      ],
+      "hint_ladder": {
+        "tier_0": "引导思考：如果左表有 1 个用户，右表有他的 3 笔订单，按 user_id 做 JOIN 后结果里这个用户会出现几行？",
+        "tier_1": "提示定位：先看 ON 是先决定“哪些右表行能配对”，再看 WHERE 是后把“配对/补 NULL 后的整行”滤掉——如果把右表条件放进 WHERE 会发生什么？",
+        "tier_2": "提供结构脚手架：保留全部左表行但只连接特定状态右表行：FROM left_tbl L LEFT JOIN right_tbl R ON L.id = R.user_id AND R.status = '...';",
+        "tier_3": "给出核心结论：JOIN 是按连接键做笛卡尔配对；一对多连接会让结果行数大于左表；LEFT JOIN 对右表的筛选若放在 WHERE 中会滤掉右表为 NULL 的左表独有行，必须放进 ON 子句。"
+      },
+      "questions": [
+        {
+          "question_id": "SQL06-concept-01",
+          "check_type": "concept",
+          "prompt_to_student": "表 `users(id, name)` 有 2 行：(1, 'Alice'), (2, 'Bob')。表 `orders(id, user_id, amount)` 有 3 行：(10, 1, 50), (11, 1, 80), (12, 99, 30)。请问以下两条查询分别返回多少行？\n1) `SELECT u.id, o.id FROM users u INNER JOIN orders o ON u.id = o.user_id;`\n2) `SELECT u.id, o.id FROM users u LEFT JOIN orders o ON u.id = o.user_id;`",
+          "reference_key_points": [
+            "INNER JOIN 返回 2 行：(1, 10) 和 (1, 11)（Bob 无订单、订单 12 无对应用户均被排除）",
+            "LEFT JOIN 返回 3 行：(1, 10), (1, 11), (2, NULL)（Alice 因一对多出现 2 行，Bob 保留且右表列补 NULL）"
+          ],
+          "expected_sql_or_output": "INNER JOIN: 2行; LEFT JOIN: 3行"
+        },
+        {
+          "question_id": "SQL06-boundary-01",
+          "check_type": "boundary",
+          "prompt_to_student": "接上题表结构，新增场景：要“查出所有用户及其**已支付**（`o.status = 'paid'`）的订单，没有已支付订单的用户也要显示一行”。某同学写了：\n`SELECT u.id, o.id FROM users u LEFT JOIN orders o ON u.id = o.user_id WHERE o.status = 'paid';`\n如果 Bob 没有任何订单，Bob 还会出现吗？为什么？请写出正确 SQL。",
+          "reference_key_points": [
+            "Bob 不会出现",
+            "LEFT JOIN 阶段虽然生成了 (Bob, NULL) 这行，但随后的 WHERE o.status = 'paid' 判断 NULL = 'paid' 为 UNKNOWN，将 Bob 过滤掉了，导致退化成 INNER JOIN",
+            "正确写法：将右表过滤条件放入 ON 子句：SELECT u.id, o.id FROM users u LEFT JOIN orders o ON u.id = o.user_id AND o.status = 'paid';"
+          ]
+        },
+        {
+          "question_id": "SQL06-app-01",
+          "check_type": "application",
+          "prompt_to_student": "表 `students(id, name)` 数据：(1, '甲'), (2, '乙'), (3, '丙')。\n表 `enrollments(student_id, course, term)` 数据：(1, 'DB', '2026F'), (1, 'OS', '2026S'), (2, 'DB', '2026F')。\n请写出一条保留所有学生、仅关联 `'2026F'` 学期选课记录的 SQL，并推导出最终返回的所有结果行（用 `(student_id, name, course)` 表示）。",
+          "reference_key_points": [
+            "SQL: SELECT s.id, s.name, e.course FROM students s LEFT JOIN enrollments e ON s.id = e.student_id AND e.term = '2026F';",
+            "不能把 e.term = '2026F' 放到 WHERE",
+            "结果共 3 行：(1, '甲', 'DB'), (2, '乙', 'DB'), (3, '丙', NULL)"
+          ],
+          "expected_sql_or_output": "(1, '甲', 'DB'), (2, '乙', 'DB'), (3, '丙', NULL)"
+        },
+        {
+          "question_id": "SQL06-app-02",
+          "check_type": "application",
+          "prompt_to_student": "【变式应用】使用反连接（Anti-join）模式：表 `projects(id, title)` 数据为 (1, 'P1'), (2, 'P2'), (3, 'P3')；表 `tasks(id, project_id, done)` 数据为 (10, 1, 1), (11, 1, 0), (12, 2, 1)。请用 `LEFT JOIN` 写出查询“**没有任何任务**的项目 `id` 和 `title`”，说明筛选条件该写在 `WHERE` 还是 `ON`，并给出结果。",
+          "reference_key_points": [
+            "SQL: SELECT p.id, p.title FROM projects p LEFT JOIN tasks t ON p.id = t.project_id WHERE t.id IS NULL;",
+            "此处必须将 t.id IS NULL 写在 WHERE 中（要在左连接补 NULL 之后再专门挑出右表无匹配的行）",
+            "返回 1 行：(3, 'P3')"
+          ],
+          "expected_sql_or_output": "SELECT p.id, p.title FROM projects p LEFT JOIN tasks t ON p.id = t.project_id WHERE t.id IS NULL; -- 返回: (3, 'P3')"
+        }
+      ]
+    },
+    {
+      "code": "SQL07",
+      "slug": "sql07-subquery-exists-in",
+      "title": "子查询与存在性",
+      "order_index": 7,
+      "prerequisites": ["SQL05", "SQL06"],
+      "rubric_version": "1",
+      "core_objectives": [
+        "掌握 IN / EXISTS 进行成员与存在性判断的语义",
+        "彻底理解 NOT IN 遇到子查询返回 NULL 时整句恒不返回任何行的经典陷阱",
+        "掌握用 NOT EXISTS 安全表达“不存在”语义"
+      ],
+      "dialect_notes": "SQLite 与 PostgreSQL 均严格按 SQL 三值逻辑展开 NOT IN：x NOT IN (a, NULL) 等价于 x != a AND x != NULL，后者为 UNKNOWN，导致整个表达式永不为 TRUE。",
+      "misconception_catalog": [
+        {
+          "key": "not_in_ignores_null",
+          "summary": "误以为 NOT IN 只会跳过子查询里的 NULL，或认为 NOT IN 永远等价于 NOT EXISTS"
+        },
+        {
+          "key": "exists_returns_rows",
+          "summary": "误以为 EXISTS 子查询的 SELECT 列值会影响外层判断结果（忽略 EXISTS 只关心是否有至少 1 行）"
+        }
+      ],
+      "hint_ladder": {
+        "tier_0": "引导思考：把 `x NOT IN (2, NULL)` 拆写成用 `AND` 连接的 `!=` 条件，它等价于什么？",
+        "tier_1": "提示定位：在 `x != 2 AND x != NULL` 里，`x != NULL` 的三值逻辑结果永远是 UNKNOWN，那整个 AND 表达式能变成 TRUE 吗？",
+        "tier_2": "提供结构脚手架：使用关联子查询 NOT EXISTS：WHERE NOT EXISTS (SELECT 1 FROM black_list b WHERE b.user_id = u.id);",
+        "tier_3": "给出核心结论：一旦子查询结果含哪怕 1 个 NULL，外层 NOT IN 必然返回 0 行；而 NOT EXISTS 判断子查询是否无匹配行，不受 NULL 毒化，是安全的反存在写法。"
+      },
+      "questions": [
+        {
+          "question_id": "SQL07-concept-01",
+          "check_type": "concept",
+          "prompt_to_student": "某同学想查“不在黑名单里的用户”，写了：`SELECT id FROM users WHERE id NOT IN (SELECT user_id FROM blacklist);`。只要 `blacklist` 里有一条记录的 `user_id` 为 `NULL`，这条查询就会返回 0 行。请用逻辑展开解释为什么。",
+          "reference_key_points": [
+            "x NOT IN (a, b, NULL) 在 SQL 中等价于 x != a AND x != b AND x != NULL",
+            "x != NULL 的结果为 UNKNOWN；TRUE AND UNKNOWN 结果仍是 UNKNOWN（若前面为 FALSE 则为 FALSE）",
+            "因此外层没有任何一行能使 WHERE 条件为 TRUE，最终必定返回 0 行"
+          ]
+        },
+        {
+          "question_id": "SQL07-boundary-01",
+          "check_type": "boundary",
+          "prompt_to_student": "如果子查询写成 `WHERE EXISTS (SELECT NULL FROM orders o WHERE o.user_id = u.id)`，外层会因为子查询 `SELECT NULL` 而判定为 FALSE 吗？为什么？",
+          "reference_key_points": [
+            "不会判定为 FALSE，只要子查询能匹配到至少 1 行记录，EXISTS 就返回 TRUE",
+            "EXISTS 只关心子查询返回的结果集是否“至少存在一行”，不关心 SELECT 列表里具体取了什么值（包括 NULL）"
+          ]
+        },
+        {
+          "question_id": "SQL07-app-01",
+          "check_type": "application",
+          "prompt_to_student": "表 `students(id, name)`：(1, 'A'), (2, 'B'), (3, 'C')。\n表 `exemptions(student_id)`（免修名单，可能含脏数据 NULL）：(2), (NULL)。\n我们需要查出**不在免修名单中**的学生（应返回 1 和 3）。以下两个方案该选哪一个？另一个会返回什么？\nA) `SELECT id, name FROM students WHERE id NOT IN (SELECT student_id FROM exemptions);`\nB) `SELECT s.id, s.name FROM students s WHERE NOT EXISTS (SELECT 1 FROM exemptions e WHERE e.student_id = s.id);`",
+          "reference_key_points": [
+            "应该选择方案 B（NOT EXISTS），会正确返回 (1, 'A') 和 (3, 'C')",
+            "方案 A（NOT IN）因子查询结果中包含 NULL，导致对所有学生求值都非 TRUE，最终返回 0 行（空集）"
+          ],
+          "expected_sql_or_output": "选方案 B，返回 (1, 'A'), (3, 'C')；方案 A 返回空集"
+        },
+        {
+          "question_id": "SQL07-app-02",
+          "check_type": "application",
+          "prompt_to_student": "【变式应用】表 `departments(id, name)`：(10, '技术部'), (20, '市场部'), (30, '后勤部')。\n表 `budgets(dept_id, year, amount)`：(10, 2026, 50000), (NULL, 2026, 10000)。\n请用安全写法写出查询“在 2026 年**尚未分配任何预算**的部门 `id` 和 `name`”的 SQL，并推导出返回结果。",
+          "reference_key_points": [
+            "SQL: SELECT d.id, d.name FROM departments d WHERE NOT EXISTS (SELECT 1 FROM budgets b WHERE b.dept_id = d.id AND b.year = 2026);",
+            "不可直接用 d.id NOT IN (SELECT dept_id FROM budgets WHERE year = 2026)，因为含 dept_id=NULL 的记录会导致整句返回空",
+            "返回：(20, '市场部') 和 (30, '后勤部')"
+          ],
+          "expected_sql_or_output": "(20, '市场部'), (30, '后勤部')"
+        }
+      ]
+    },
+    {
+      "code": "SQL08",
+      "slug": "sql08-transactions-atomicity",
+      "title": "事务与原子性",
+      "order_index": 8,
+      "prerequisites": ["SQL06"],
+      "rubric_version": "1",
+      "core_objectives": [
+        "理解多条 SQL 语句在自动提交（autocommit）模式下各自独立成功/失败的风险",
+        "掌握 BEGIN / COMMIT / ROLLBACK 保证多步状态变更的原子性（要么全成功，要么全回滚）",
+        "认识事务的局限：数据库事务不能回滚已经发出的外部网络请求（如第三方 API/邮件）"
+      ],
+      "dialect_notes": "PostgreSQL 使用 BEGIN ... COMMIT / ROLLBACK；SQLite 也支持 BEGIN [TRANSACTION] ... COMMIT / ROLLBACK。注意在默认 autocommit 模式下，未显式开启事务时每条语句单独提交。",
+      "misconception_catalog": [
+        {
+          "key": "multi_sql_auto_atomic",
+          "summary": "误以为代码里顺序写出两条 UPDATE，数据库天然会把它们打包成原子操作"
+        },
+        {
+          "key": "transaction_rolls_back_external_api",
+          "summary": "误以为数据库 ROLLBACK 可以撤销事务中已经发出的外部 HTTP/模型/邮件调用"
+        }
+      ],
+      "hint_ladder": {
+        "tier_0": "引导思考：如果扣款成功了，但下一条加款语句因为断电或约束报错失败，钱去哪了？",
+        "tier_1": "提示定位：在没有显式 `BEGIN` 的情况下，第一条 `UPDATE` 执行完是不是就已经永久落盘提交了？另外，如果中间还发了外部通知请求，数据库回滚能把发出去的请求“收回来”吗？",
+        "tier_2": "提供结构脚手架：BEGIN; UPDATE ...; UPDATE ...;（若任意一步失败或校验不通过则执行 ROLLBACK;，全部成功才执行 COMMIT;）；外部网络调用不放在数据库长事务内。",
+        "tier_3": "给出核心结论：多条语句必须显式包裹在 BEGIN...COMMIT 事务中，出错执行 ROLLBACK 保证原子性；数据库事务仅管本地数据状态，不能回滚外部 API 调用，外部调用应与短事务解耦。"
+      },
+      "questions": [
+        {
+          "question_id": "SQL08-concept-01",
+          "check_type": "concept",
+          "prompt_to_student": "实现银行转账时，程序依次发送两条独立 SQL：\n1) `UPDATE accounts SET balance = balance - 100 WHERE id = 'A';`\n2) `UPDATE accounts SET balance = balance + 100 WHERE id = 'B';`\n在未显式开启事务（默认 autocommit）时，如果第 2 句执行失败或服务器在第 1 句后崩溃，会发生什么？为什么需要 `BEGIN / COMMIT / ROLLBACK`？",
+          "reference_key_points": [
+            "第 1 句会立刻永久提交（A 扣了 100），第 2 句未执行（B 没收到 100），导致账目总和不守恒/资金凭空消失",
+            "需要用 BEGIN 开启事务，两条语句都校验通过再 COMMIT 一起生效；任何一步失败则 ROLLBACK，回到转账前状态（原子性）"
+          ]
+        },
+        {
+          "question_id": "SQL08-boundary-01",
+          "check_type": "boundary",
+          "prompt_to_student": "某同学设计“用户兑换算力包”流程：先 `BEGIN;` → 修改订单状态 → 增加用户额度 → **在事务还没 COMMIT 时直接调用第三方短信平台发通知** → 随后发现并发冲突执行了 `ROLLBACK;`。请问用户收到的短信能被 `ROLLBACK` 撤回吗？这类外部调用应该怎么安排才合理？",
+          "reference_key_points": [
+            "不能被撤回，数据库 ROLLBACK 只能回滚数据库内部数据修改，无法撤销已发出的外部网络/API 副作用",
+            "合理做法：先用短事务完成状态检查/预占或最终落库 COMMIT，确认提交成功后再异步/事务外发送通知（或在系统设计中采用预占→外部调用→短事务结算/释放，避免长事务锁表）"
+          ]
+        },
+        {
+          "question_id": "SQL08-app-01",
+          "check_type": "application",
+          "prompt_to_student": "【独立验收】某电商下单需完成两步：1）`products` 表库存 `stock` 减 1（表有 `CHECK (stock >= 0)` 约束）；2）`orders` 表插入一条新订单。已知商品 P1 当前 `stock = 0`。请写出包含事务边界的 SQL 执行流程，并说明当第 1 步或第 2 步失败时应执行什么指令、最终库里状态如何。",
+          "reference_key_points": [
+            "流程：BEGIN; -> UPDATE products SET stock = stock - 1 WHERE id = 'P1'; -> INSERT INTO orders ...; -> 全部成功才 COMMIT;",
+            "由于 stock=0，减 1 触发 CHECK 约束失败（或前置检查受影响行数为 0），此时必须执行 ROLLBACK; 终止事务且不能插入订单",
+            "最终结果：库存保持 0，orders 表无脏订单"
+          ]
+        },
+        {
+          "question_id": "SQL08-app-02",
+          "check_type": "application",
+          "prompt_to_student": "【变式应用】对应学习平台“核销兑换码”场景：`redeem_codes(code, status)` 初始为 `('MATU-123', 'unused')`，`entitlement_grants(user_id, available)` 初始为 `('u1', 50)`。请用 `BEGIN / COMMIT / ROLLBACK` 写出防止并发重复核销的 SQL 事务思路（提示：更新兑换码时带条件 `WHERE code = 'MATU-123' AND status = 'unused'` 并判断受影响行数），并说明如果中途更新额度失败该如何处理。",
+          "reference_key_points": [
+            "BEGIN; -> UPDATE redeem_codes SET status = 'used', used_by = 'u1' WHERE code = 'MATU-123' AND status = 'unused';",
+            "检查更新影响行数是否为 1（若为 0 说明已被抢先核销，直接 ROLLBACK 返回失败）",
+            "影响行数为 1 后再 INSERT/UPDATE entitlement_grants 增加 300 轮，成功则 COMMIT；若加额度失败则执行 ROLLBACK，兑换码恢复 'unused' 状态保证原子性"
+          ]
+        }
+      ]
+    }
+  ]
+}
