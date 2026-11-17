@@ -1,6 +1,6 @@
 import type { NodeStatus } from "@/lib/types";
 
-export type StatusTone = "neutral" | "brand" | "warning" | "danger" | "success";
+export type StatusTone = "neutral" | "brand" | "warning" | "danger" | "success" | "info";
 
 /**
  * 节点状态的唯一展示真相：文案、语义色、图标形状一处定义。
@@ -24,7 +24,7 @@ export const MESSAGE_STATUS: Record<
   "streaming_draft" | "completed" | "failed" | "cancelled",
   { label: string; tone: StatusTone }
 > = {
-  streaming_draft: { label: "生成中 · 未结算", tone: "info" as StatusTone },
+  streaming_draft: { label: "生成中 · 未结算", tone: "info" },
   completed: { label: "已结算", tone: "neutral" },
   failed: { label: "生成失败 · 已释放", tone: "danger" },
   cancelled: { label: "已取消 · 已退回", tone: "warning" },

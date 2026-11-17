@@ -49,7 +49,7 @@ export function SectionLabel({ children, className }: { children: React.ReactNod
   return (
     <span
       className={cn(
-        "font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-ink-subtle",
+        "font-mono text-[12px] font-medium uppercase tracking-[0.14em] text-ink-subtle",
         className
       )}
     >

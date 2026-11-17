@@ -54,7 +54,7 @@ export function Tabs({
             onClick={() => onChange(item.value)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              "rounded-[6px] font-medium transition-colors duration-150",
+              "rounded-chip font-medium transition-colors duration-150",
               size === "sm" ? "px-2.5 py-1 text-[12px]" : "px-3 py-1.5 text-[13px]",
               active
                 ? "bg-surface text-ink shadow-card"

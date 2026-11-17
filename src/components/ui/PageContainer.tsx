@@ -44,7 +44,7 @@ export function PageHeader({
       <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
         <div className="min-w-0 space-y-2.5">
           {eyebrow && (
-            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-subtle">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[12px] uppercase tracking-[0.14em] text-ink-subtle">
               {eyebrow}
             </div>
           )}

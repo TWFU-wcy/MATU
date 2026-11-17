@@ -2,78 +2,69 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Logo } from "@/components/ui/Logo";
+
+const LINK_GROUPS = [
+  {
+    title: "学习核心",
+    items: [
+      { href: "/courses", label: "SQL 课程路线图" },
+      { href: "/learn", label: "双栏苏格拉底工作台" },
+      { href: "/review", label: "盲区间隔复习" },
+    ],
+  },
+  {
+    title: "账户与算力",
+    items: [
+      { href: "/login", label: "邮箱验证领 50 轮" },
+      { href: "/billing", label: "¥9.9 算力包与兑换" },
+      { href: "/account", label: "个人与额度账本" },
+    ],
+  },
+];
 
 export function Footer() {
   const pathname = usePathname();
   if (pathname === "/learn") return null;
 
   return (
-    <footer className="border-t border-slate-200/80 bg-white">
+    <footer className="border-t border-line bg-surface">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-8 md:flex-row md:items-start">
-          <div className="max-w-sm space-y-2.5">
-            <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 text-white">
-                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 17l5-5 4 4 7-8" />
-                </svg>
-              </span>
-              <span className="text-base font-bold text-slate-900">码途 MATU</span>
-            </div>
-            <p className="text-xs leading-relaxed text-slate-500">
+          <div className="max-w-sm space-y-3">
+            <Logo />
+            <p className="text-[12px] leading-relaxed text-ink-muted">
               面向计算机学习者的中文苏格拉底学习工作台。以结构化路线图、分层启发引导与独立变式验证为核心。
             </p>
-            <p className="inline-block rounded-md border border-amber-200/80 bg-amber-50/80 px-2.5 py-1 text-[11px] text-amber-800">
+            <p className="rounded-control border border-warning-line bg-warning-soft px-2.5 py-1.5 text-[12px] leading-relaxed text-warning">
               当前为 MVP v0.1（Stage 2 本地 Mock 原型），数据与推理均在浏览器本地模拟。
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 text-xs">
-            <div className="space-y-2.5">
-              <div className="font-semibold text-slate-900">学习核心</div>
-              <ul className="space-y-2 text-slate-500">
-                <li>
-                  <Link href="/courses" className="hover:text-blue-600">
-                    SQL 课程路线图
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/learn" className="hover:text-blue-600">
-                    双栏苏格拉底工作台
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/review" className="hover:text-blue-600">
-                    盲区间隔复习
-                  </Link>
-                </li>
-              </ul>
-            </div>
+          <div className="grid grid-cols-2 gap-8 text-[12px] sm:grid-cols-3">
+            {LINK_GROUPS.map((group) => (
+              <div key={group.title} className="space-y-2.5">
+                <div className="text-[13px] font-semibold text-ink">{group.title}</div>
+                <ul className="space-y-2">
+                  {group.items.map((item) => (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        className="-my-1 inline-flex min-h-6 items-center py-1 text-ink-muted transition-colors duration-150 hover:text-brand-ink"
+                      >
+                        {item.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
 
             <div className="space-y-2.5">
-              <div className="font-semibold text-slate-900">账户与算力</div>
-              <ul className="space-y-2 text-slate-500">
-                <li>
-                  <Link href="/login" className="hover:text-blue-600">
-                    邮箱验证领 50 轮
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/billing" className="hover:text-blue-600">
-                    ¥9.9 算力包与兑换
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/account" className="hover:text-blue-600">
-                    个人与额度账本
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div className="space-y-2.5">
-              <div className="font-semibold text-slate-900">首版范围声明</div>
-              <ul className="space-y-2 text-slate-400">
+              <div className="font-mono text-[12px] uppercase tracking-[0.14em] text-ink-subtle">
+                首版范围声明
+              </div>
+              <ul className="space-y-2 text-ink-muted">
                 <li>SQL 基础 8 节点</li>
                 <li>手工推导与表达式</li>
                 <li>暂不含在线代码沙盒</li>
@@ -82,9 +73,9 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-slate-100 pt-6 text-[11px] text-slate-400 sm:flex-row">
+        <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-line pt-5 text-[12px] text-ink-subtle sm:flex-row">
           <span>© 2026 码途 MATU · MVP v0.1 原型演示</span>
-          <span>遵循原子预占-结算-释放规则 · 进度与提示依赖独立记账</span>
+          <span className="num">遵循原子预占-结算-释放规则 · 进度与提示依赖独立记账</span>
         </div>
       </div>
     </footer>

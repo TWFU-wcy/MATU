@@ -3,7 +3,17 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, CheckCircle2, Clock, Mail, ShieldAlert, Sparkles } from "lucide-react";
+import { Alert } from "@/components/ui/Alert";
+import { Button, buttonClass } from "@/components/ui/Button";
+import { Field, Input } from "@/components/ui/Field";
+import { LogoMark } from "@/components/ui/Logo";
 import { useMockState } from "@/lib/mock-state";
+
+const GUARANTEES = [
+  "支持 60 秒重发频控保护（HTTP 429）",
+  "过期链接严格拒绝登录与发额",
+  "重复验证回调幂等去重，不重复赠送",
+];
 
 export default function LoginPage() {
   const { isLoggedIn, email, hasClaimedTrial, verifyEmailGrantOnce, setLoggedIn } = useMockState();
@@ -43,157 +53,156 @@ export default function LoginPage() {
       return;
     }
     const res = verifyEmailGrantOnce(emailInput);
-    setFeedback({
-      kind: res.granted ? "ok" : "warn",
-      text: res.message,
-    });
+    setFeedback({ kind: res.granted ? "ok" : "warn", text: res.message });
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
-      <div className="grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg shadow-blue-950/5 lg:grid-cols-12">
-        {/* Left Brand Panel */}
-        <div className="flex flex-col justify-between bg-gradient-to-br from-blue-600 to-indigo-700 p-8 text-white lg:col-span-5 sm:p-10">
-          <div className="space-y-4">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white backdrop-blur">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>MVP v0.1 邮箱验证登录</span>
-            </span>
-            <h1 className="text-2xl font-bold leading-snug sm:text-3xl">
-              验证邮箱，立即领取 50 轮苏格拉底教学体验
+    <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <div className="grid overflow-hidden rounded-panel border border-line bg-surface lg:grid-cols-12">
+        <div className="relative flex flex-col justify-between gap-8 border-b border-line bg-surface-muted p-7 sm:p-9 lg:col-span-5 lg:border-b-0 lg:border-r">
+          <div className="bg-ruler pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
+          <div className="relative space-y-4">
+            <div className="flex items-center gap-2.5">
+              <LogoMark className="h-7 w-7" />
+              <span className="font-mono text-[12px] uppercase tracking-[0.16em] text-ink-subtle">
+                MVP v0.1 · EMAIL AUTH
+              </span>
+            </div>
+            <h1 className="text-2xl font-semibold leading-snug tracking-tight text-ink">
+              验证邮箱，
+              <br />
+              领取 50 轮苏格拉底教学体验
             </h1>
-            <p className="text-sm leading-relaxed text-blue-100">
+            <p className="text-[13px] leading-relaxed text-ink-muted">
               按稳定 Auth 标识一生一次性赠送 50 轮基础额度，云端记录 8 节点掌握证据与盲区历史。
             </p>
           </div>
 
-          <ul className="mt-8 space-y-3 border-t border-white/15 pt-6 text-xs text-blue-50">
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-emerald-300" />
-              <span>支持 60 秒重发频控保护（HTTP 429）</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-emerald-300" />
-              <span>过期链接严格拒绝登录与发额</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-emerald-300" />
-              <span>重复验证回调幂等去重，不重复赠送</span>
-            </li>
+          <ul className="relative space-y-2.5 border-t border-line pt-5 text-[12px] leading-relaxed text-ink-muted">
+            {GUARANTEES.map((text) => (
+              <li key={text} className="flex items-start gap-2">
+                <CheckCircle2 aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" />
+                <span>{text}</span>
+              </li>
+            ))}
           </ul>
         </div>
 
-        {/* Right Form & Mock Callback */}
-        <div className="p-8 lg:col-span-7 sm:p-10 space-y-6">
-          <div className="flex items-center justify-between">
+        <div className="space-y-5 p-7 sm:p-9 lg:col-span-7">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">登录或注册账号</h2>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <h2 className="text-lg font-semibold text-ink">登录或注册账号</h2>
+              <p className="mt-0.5 text-[12px] text-ink-subtle">
                 当前状态：{isLoggedIn ? `已登录（${email}）` : "未登录"} ｜ 50 轮体验：
                 {hasClaimedTrial ? "已领取" : "未领取"}
               </p>
             </div>
             {isLoggedIn && (
-              <Link
-                href="/learn"
-                className="inline-flex items-center gap-1 rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
-              >
+              <Link href="/learn" className={buttonClass({ variant: "secondary", size: "sm" })}>
                 <span>进入工作台</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
               </Link>
             )}
           </div>
 
           <form onSubmit={handleSendMail} className="space-y-3">
-            <label className="block text-xs font-semibold text-slate-700">学习者邮箱</label>
-            <div className="flex flex-col gap-2.5 sm:flex-row">
-              <input
-                type="email"
-                value={emailInput}
-                onChange={(e) => setEmailInput(e.target.value)}
-                placeholder="name@example.com"
-                className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15"
-              />
-              <button
-                type="submit"
-                disabled={cooldown > 0}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
-              >
-                {cooldown > 0 ? (
-                  <>
-                    <Clock className="h-4 w-4" />
-                    <span>{cooldown}s</span>
-                  </>
-                ) : (
-                  <>
-                    <Mail className="h-4 w-4" />
-                    <span>发送验证邮件</span>
-                  </>
-                )}
-              </button>
-            </div>
+            <Field label="学习者邮箱">
+              {(id) => (
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Input
+                    id={id}
+                    type="email"
+                    value={emailInput}
+                    onChange={(e) => setEmailInput(e.target.value)}
+                    placeholder="name@example.com"
+                    className="flex-1"
+                  />
+                  <Button type="submit" disabled={cooldown > 0} className="shrink-0" size="md">
+                    {cooldown > 0 ? (
+                      <>
+                        <Clock aria-hidden="true" className="h-4 w-4" />
+                        <span className="num font-mono">{cooldown}s</span>
+                      </>
+                    ) : (
+                      <>
+                        <Mail aria-hidden="true" className="h-4 w-4" />
+                        <span>发送验证邮件</span>
+                      </>
+                    )}
+                  </Button>
+                </div>
+              )}
+            </Field>
           </form>
 
-          {/* Mock Callback Tester */}
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/80 p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-slate-700">Stage 2 Mock 验证回调测试区</span>
-              <label className="inline-flex items-center gap-1.5 text-xs text-slate-600">
+          <details className="group rounded-card border border-dashed border-line-strong/50 bg-surface-muted/60 [&_summary::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-[12px] font-medium text-ink-muted">
+              <span className="flex items-center gap-2">
+                <Sparkles aria-hidden="true" className="h-3.5 w-3.5 text-ink-subtle" />
+                <span className="font-mono uppercase tracking-[0.1em]">STAGE 2 · MOCK CALLBACK</span>
+              </span>
+              <span className="text-ink-subtle group-open:hidden">展开演示工具</span>
+              <span className="hidden text-ink-subtle group-open:inline">收起</span>
+            </summary>
+            <div className="space-y-3 border-t border-line px-3.5 py-3">
+              <label htmlFor="mock-expired" className="inline-flex items-center gap-1.5 text-[12px] text-ink-muted">
                 <input
+                  id="mock-expired"
                   type="checkbox"
                   checked={simulateExpired}
                   onChange={(e) => setSimulateExpired(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-[var(--matu-brand)]"
                 />
                 模拟链接已过期
               </label>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={handleVerifyCallback}
-                className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
-              >
-                {sent ? "点击邮件验证链接（回调）" : "直接触发验证回调"}
-              </button>
-              <button
-                type="button"
-                onClick={handleVerifyCallback}
-                className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-              >
-                模拟重复回调（测不重复赠额）
-              </button>
-              {isLoggedIn && (
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    setLoggedIn(false);
-                    setFeedback({ kind: "warn", text: "已退出当前账号。" });
-                  }}
-                  className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  onClick={handleVerifyCallback}
+                  className={buttonClass({ variant: "success", size: "sm" })}
                 >
-                  退出登录
+                  {sent ? "点击邮件验证链接（回调）" : "直接触发验证回调"}
                 </button>
-              )}
+                <button
+                  type="button"
+                  onClick={handleVerifyCallback}
+                  className={buttonClass({ variant: "secondary", size: "sm" })}
+                >
+                  模拟重复回调（测不重复赠额）
+                </button>
+                {isLoggedIn && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLoggedIn(false);
+                      setFeedback({ kind: "warn", text: "已退出当前账号。" });
+                    }}
+                    className={buttonClass({ variant: "secondary", size: "sm" })}
+                  >
+                    退出登录
+                  </button>
+                )}
+              </div>
+              <p className="text-[12px] leading-relaxed text-ink-subtle">
+                以上为本地 Mock 演示，不产生真实邮件与真实额度变动。
+              </p>
             </div>
-          </div>
+          </details>
 
           {feedback && (
-            <div
-              className={`flex items-start gap-2.5 rounded-2xl border p-3.5 text-sm ${
-                feedback.kind === "ok"
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                  : feedback.kind === "warn"
-                    ? "border-amber-200 bg-amber-50 text-amber-800"
-                    : "border-rose-200 bg-rose-50 text-rose-800"
-              }`}
+            <Alert
+              role={feedback.kind === "err" ? "alert" : "status"}
+              tone={feedback.kind === "ok" ? "success" : feedback.kind === "warn" ? "warning" : "danger"}
             >
-              {feedback.kind === "ok" ? (
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-              ) : (
-                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-              )}
-              <span>{feedback.text}</span>
-            </div>
+              <span className="flex items-start gap-2">
+                {feedback.kind === "ok" ? (
+                  <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+                ) : (
+                  <ShieldAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+                )}
+                <span>{feedback.text}</span>
+              </span>
+            </Alert>
           )}
         </div>
       </div>

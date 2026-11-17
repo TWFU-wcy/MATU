@@ -49,6 +49,9 @@
   --matu-code-ink: #d8e2f1;
   --matu-code-line: #2b3240;
 
+  --matu-on-success: #ffffff;
+  --matu-on-danger: #ffffff;
+
   --matu-focus: #1e4be0;
   --matu-scrim: 63 24 31;
 
@@ -97,6 +100,9 @@
   --matu-code-ink: #cfdaec;
   --matu-code-line: #232a36;
 
+  --matu-on-success: #06170f;
+  --matu-on-danger: #1c0907;
+
   --matu-focus: #7c9cff;
   --matu-scrim: 3 5 9;
 }
@@ -129,6 +135,7 @@
   --color-success: var(--matu-success);
   --color-success-soft: var(--matu-success-soft);
   --color-success-line: var(--matu-success-line);
+  --color-on-success: var(--matu-on-success);
 
   --color-warning: var(--matu-warning);
   --color-warning-soft: var(--matu-warning-soft);
@@ -137,6 +144,7 @@
   --color-danger: var(--matu-danger);
   --color-danger-soft: var(--matu-danger-soft);
   --color-danger-line: var(--matu-danger-line);
+  --color-on-danger: var(--matu-on-danger);
 
   --color-info: var(--matu-info);
   --color-info-soft: var(--matu-info-soft);
@@ -146,6 +154,7 @@
   --color-code-ink: var(--matu-code-ink);
   --color-code-line: var(--matu-code-line);
 
+  --radius-chip: 6px;
   --radius-control: 8px;
   --radius-card: 12px;
   --radius-panel: 16px;

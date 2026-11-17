@@ -50,7 +50,7 @@ export function EvidenceTriad({
                 {segment.label}
                 <span className="num font-mono">{segment.points}</span>
               </div>
-              <div className="mt-0.5 text-[11px]">{passed ? "已通过" : "待检验"}</div>
+              <div className="mt-0.5 text-[12px]">{passed ? "已通过" : "待检验"}</div>
             </div>
           );
         })}
@@ -64,7 +64,7 @@ export function EvidenceTriad({
         const passed = values[segment.key];
         return (
           <div key={segment.key} className="flex items-center gap-2">
-            <span className="w-8 text-[11px] text-ink-subtle">{segment.label}</span>
+            <span className="w-8 text-[12px] text-ink-subtle">{segment.label}</span>
             <span
               aria-hidden="true"
               className={cn(
@@ -74,7 +74,7 @@ export function EvidenceTriad({
             />
             <span
               className={cn(
-                "num w-6 text-right font-mono text-[11px]",
+                "num w-6 text-right font-mono text-[12px]",
                 passed ? "text-success" : "text-ink-subtle"
               )}
             >
@@ -90,7 +90,7 @@ export function EvidenceTriad({
 export function EvidenceLegend({ values }: { values: EvidenceValues }) {
   const passed = [values.concept, values.boundary, values.application].filter(Boolean).length;
   return (
-    <span className="text-[11px] text-ink-subtle">
+    <span className="text-[12px] text-ink-subtle">
       三段证据 {passed} / 3 通过
     </span>
   );

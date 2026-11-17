@@ -1,19 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import {
-  FlaskConical,
-  RotateCcw,
-  ShieldAlert,
-  Sparkles,
-  UserCheck,
-  UserX,
-  X,
-} from "lucide-react";
+import { FlaskConical, RotateCcw, ShieldAlert, Sparkles, UserCheck, UserX, X } from "lucide-react";
+import { useId, useState } from "react";
+import { Badge } from "@/components/ui/Badge";
+import { buttonClass } from "@/components/ui/Button";
+import { GRANT_KIND_LABEL } from "@/lib/status-presentation";
 import { useMockState } from "@/lib/mock-state";
+import { cn } from "@/lib/utils";
 
 export function DemoControlDrawer() {
   const [open, setOpen] = useState(false);
+  const panelId = useId();
   const {
     isLoggedIn,
     email,
@@ -32,98 +29,109 @@ export function DemoControlDrawer() {
   }, 0);
   const totalReserved = balances.reduce((acc, b) => acc + b.reserved, 0);
 
+  const actions = [
+    {
+      key: "auth",
+      onClick: () => setLoggedIn(!isLoggedIn),
+      icon: isLoggedIn ? UserCheck : UserX,
+      label: isLoggedIn ? "切换为未登录态" : "模拟登录账号",
+      tag: "AUTH",
+    },
+    {
+      key: "review",
+      onClick: toggleSampleDueMisconception,
+      icon: Sparkles,
+      label: misconceptions.length > 0 ? "清空到期盲区（测空态）" : "注入 1 条到期盲区",
+      tag: "REVIEW",
+    },
+    {
+      key: "billing",
+      onClick: togglePackRefundFrozen,
+      icon: ShieldAlert,
+      label: isPackRefundFrozen ? "解除算力包退款冻结" : "模拟算力包退款冻结",
+      tag: "BILLING",
+    },
+  ];
+
   return (
-    <div className="fixed bottom-4 right-4 z-50">
+    <div className="fixed bottom-4 right-4 z-30 print:hidden">
       {open ? (
-        <div className="w-80 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-xl backdrop-blur-md space-y-3.5">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <div
+          id={panelId}
+          className="w-[19rem] space-y-3 rounded-card border border-line bg-surface/97 p-3.5 shadow-pop backdrop-blur"
+        >
+          <div className="flex items-start justify-between gap-3 border-b border-line pb-2.5">
             <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                <FlaskConical className="h-3.5 w-3.5" />
+              <span className="flex h-6 w-6 items-center justify-center rounded-chip border border-line bg-surface-muted text-ink-muted">
+                <FlaskConical aria-hidden="true" className="h-3.5 w-3.5" />
               </span>
               <div>
-                <div className="text-xs font-bold text-slate-900">Stage 2 原型演示面板</div>
-                <div className="text-[10px] text-slate-500">本地 Mock 状态 · 仅用于边界演示</div>
+                <div className="text-[12px] font-semibold text-ink">原型演示面板</div>
+                <div className="text-[12px] text-ink-subtle">本地 Mock 状态 · 仅用于边界演示</div>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              className="rounded-control p-1 text-ink-subtle transition-colors duration-150 hover:bg-surface-muted hover:text-ink"
               aria-label="关闭演示面板"
             >
-              <X className="h-4 w-4" />
+              <X aria-hidden="true" className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="rounded-xl bg-slate-50 p-2.5 text-[11px] text-slate-600 space-y-1">
-            <div className="flex justify-between">
-              <span>登录状态</span>
-              <span className="font-medium text-slate-900">
-                {isLoggedIn ? email : "未登录（只读浏览）"}
-              </span>
+          <dl className="space-y-1 rounded-control border border-line bg-surface-muted px-2.5 py-2 text-[12px]">
+            <div className="flex justify-between gap-3">
+              <dt className="text-ink-subtle">登录状态</dt>
+              <dd className="truncate font-medium text-ink">{isLoggedIn ? email : "未登录（只读浏览）"}</dd>
             </div>
-            <div className="flex justify-between">
-              <span>总额度（可用 / 处理中）</span>
-              <span className="font-mono font-semibold text-slate-900">
+            <div className="flex justify-between gap-3">
+              <dt className="text-ink-subtle">总额度（可用 / 处理中）</dt>
+              <dd className="num font-mono font-semibold text-ink">
                 {totalAvailable} / {totalReserved}
-              </span>
+              </dd>
             </div>
-            <div className="flex justify-between">
-              <span>到期盲区数</span>
-              <span className="font-mono font-semibold text-slate-900">
+            <div className="flex justify-between gap-3">
+              <dt className="text-ink-subtle">到期盲区数</dt>
+              <dd className="num font-mono font-semibold text-ink">
                 {misconceptions.filter((m) => m.isDueToday).length} 条
-              </span>
+              </dd>
             </div>
-          </div>
+            <div className="flex justify-between gap-3 border-t border-line pt-1">
+              <dt className="text-ink-subtle">额度分项</dt>
+              <dd className="flex flex-wrap justify-end gap-1">
+                {balances.map((b) => (
+                  <Badge key={b.kind} tone={b.kind === "review" ? "info" : "neutral"} mono>
+                    {GRANT_KIND_LABEL[b.kind] ?? b.kind}
+                    {b.available}
+                  </Badge>
+                ))}
+              </dd>
+            </div>
+          </dl>
 
-          <div className="grid grid-cols-1 gap-2">
-            <button
-              type="button"
-              onClick={() => setLoggedIn(!isLoggedIn)}
-              className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              <span className="flex items-center gap-2">
-                {isLoggedIn ? (
-                  <UserCheck className="h-3.5 w-3.5 text-emerald-600" />
-                ) : (
-                  <UserX className="h-3.5 w-3.5 text-slate-400" />
-                )}
-                <span>{isLoggedIn ? "切换为未登录态" : "模拟登录账号"}</span>
-              </span>
-              <span className="text-[10px] text-slate-400">Auth</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleSampleDueMisconception}
-              className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              <span className="flex items-center gap-2">
-                <Sparkles className="h-3.5 w-3.5 text-amber-600" />
-                <span>{misconceptions.length > 0 ? "清空到期盲区（测空态）" : "注入 1 条到期盲区"}</span>
-              </span>
-              <span className="text-[10px] text-slate-400">Review</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={togglePackRefundFrozen}
-              className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              <span className="flex items-center gap-2">
-                <ShieldAlert className="h-3.5 w-3.5 text-rose-600" />
-                <span>{isPackRefundFrozen ? "解除算力包退款冻结" : "模拟算力包退款冻结"}</span>
-              </span>
-              <span className="text-[10px] text-slate-400">Billing</span>
-            </button>
+          <div className="grid gap-1.5">
+            {actions.map(({ key, onClick, icon: Icon, label, tag }) => (
+              <button
+                key={key}
+                type="button"
+                onClick={onClick}
+                className="flex items-center justify-between rounded-control border border-line bg-surface px-2.5 py-2 text-[12px] font-medium text-ink-muted transition-colors duration-150 hover:border-line-strong hover:bg-surface-muted hover:text-ink"
+              >
+                <span className="flex items-center gap-2">
+                  <Icon aria-hidden="true" className="h-3.5 w-3.5 text-ink-subtle" />
+                  <span>{label}</span>
+                </span>
+                <span className="font-mono text-[12px] tracking-wider text-ink-subtle">{tag}</span>
+              </button>
+            ))}
 
             <button
               type="button"
               onClick={resetAllMock}
-              className="flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-medium text-white hover:bg-slate-800"
+              className={buttonClass({ variant: "inverse", size: "sm", className: "mt-0.5" })}
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
               <span>重置全部 Mock 初始状态</span>
             </button>
           </div>
@@ -132,10 +140,14 @@ export function DemoControlDrawer() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/95 px-3.5 py-2 text-xs font-medium text-slate-700 shadow-lg backdrop-blur-md transition hover:border-blue-300 hover:text-blue-700"
-          title="展开 Stage 2 原型边界测试面板"
+          aria-expanded={false}
+          aria-controls={panelId}
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface/95 px-3 py-1.5 text-[12px] font-medium text-ink-muted shadow-pop backdrop-blur transition-colors duration-150 hover:border-line-strong hover:text-ink"
+          )}
+          title="展开原型边界测试面板"
         >
-          <FlaskConical className="h-3.5 w-3.5 text-blue-600" />
+          <FlaskConical aria-hidden="true" className="h-3.5 w-3.5 text-brand" />
           <span>演示控制台</span>
         </button>
       )}

@@ -5,7 +5,7 @@ export function LogoMark({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center justify-center rounded-[7px] border border-brand-line bg-brand text-on-brand",
+        "inline-flex items-center justify-center rounded-chip border border-brand-line bg-brand text-on-brand",
         className
       )}
     >
@@ -28,7 +28,7 @@ export function Logo({ className }: { className?: string }) {
       <LogoMark className="h-8 w-8 transition-transform duration-150 group-hover:-translate-y-px" />
       <span className="flex items-baseline gap-1.5">
         <span className="text-[15px] font-semibold tracking-tight text-ink">码途</span>
-        <span className="font-mono text-[11px] font-medium tracking-[0.18em] text-brand-ink">MATU</span>
+        <span className="font-mono text-[12px] font-medium tracking-[0.18em] text-brand-ink">MATU</span>
       </span>
     </Link>
   );

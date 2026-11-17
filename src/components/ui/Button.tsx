@@ -7,13 +7,13 @@ export type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANT: Record<ButtonVariant, string> = {
   primary:
-    "bg-brand text-on-brand shadow-card hover:bg-brand-strong active:bg-brand-strong disabled:bg-surface-sunken disabled:text-ink-subtle",
+    "bg-brand text-on-brand shadow-card hover:bg-brand-strong active:bg-brand-strong disabled:bg-surface-sunken disabled:text-ink-muted disabled:shadow-none",
   secondary:
     "border border-line bg-surface text-ink hover:border-line-strong hover:bg-surface-muted disabled:text-ink-subtle",
   ghost: "text-ink-muted hover:bg-surface-muted hover:text-ink disabled:text-ink-subtle",
   danger:
     "border border-danger-line bg-danger-soft text-danger hover:border-danger/40 hover:bg-danger-soft disabled:opacity-60",
-  success: "bg-success text-white hover:brightness-110 disabled:opacity-60",
+  success: "bg-success text-on-success hover:brightness-110 disabled:opacity-60",
   inverse: "bg-ink text-canvas hover:opacity-90",
 };
 
