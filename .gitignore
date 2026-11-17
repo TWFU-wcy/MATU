@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Next.js / Build
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment & Secrets (never commit real secrets; keep .env.example)
+.env
+.env.*
+!.env.example
+
+# Sensitive Operational Artifacts (per docs/个人AI开发工作流与规范.md)
+backups/
+*.dump
+*.bak
+*.sql.gz
+exports/
+redeem-codes*
+*redeem_codes*
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
