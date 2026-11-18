@@ -5,14 +5,15 @@ import { useState } from "react";
 import { Coins, History, ShieldCheck, User } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field, Select, Textarea } from "@/components/ui/Field";
-import { PageContainer } from "@/components/ui/PageContainer";
+import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
 import { Stat } from "@/components/ui/Stat";
 import { Tabs } from "@/components/ui/Tabs";
-import { useMockState } from "@/lib/mock-state";
+import { useAuthState, useWalletState } from "@/lib/state/hooks";
 import { GRANT_KIND_LABEL, LEDGER_EVENT_LABEL } from "@/lib/status-presentation";
-import { LearnerBackground, LedgerEventType } from "@/lib/types";
+import type { LearnerBackground, LedgerEventType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const EVENT_FILTERS: { value: "all" | LedgerEventType; label: string }[] = [
@@ -47,60 +48,59 @@ function LearnerProfileForm({
   };
 
   return (
-    <form
-      onSubmit={handleSaveProfile}
-      className="flex flex-col justify-between gap-5 rounded-card border border-line bg-surface p-5 lg:col-span-5"
-    >
-      <div className="space-y-4">
-        <div className="flex items-center gap-2">
-          <ShieldCheck aria-hidden="true" className="h-4 w-4 text-brand" />
-          <h2 className="text-[14px] font-semibold text-ink">学习背景与基础偏好</h2>
+    <Card className="flex flex-col justify-between gap-5 lg:col-span-5">
+      <form onSubmit={handleSaveProfile} className="flex h-full flex-col justify-between gap-5">
+        <div className="space-y-4">
+          <div className="flex items-center gap-2">
+            <ShieldCheck aria-hidden="true" className="h-4 w-4 text-brand" />
+            <h2 className="text-[14px] font-semibold text-ink">学习背景与基础偏好</h2>
+          </div>
+
+          <Field label="当前身份">
+            {(id) => (
+              <Select
+                id={id}
+                value={roleTag}
+                onChange={(e) => setRoleTag(e.target.value as LearnerBackground["roleTag"])}
+              >
+                <option value="在校学生">在校学生</option>
+                <option value="转码自学">转码自学</option>
+                <option value="校招求职">校招求职</option>
+                <option value="工程进阶">工程进阶</option>
+              </Select>
+            )}
+          </Field>
+
+          <Field label="学习目标备注">
+            {(id) => (
+              <Textarea
+                id={id}
+                rows={4}
+                value={goalNote}
+                onChange={(e) => setGoalNote(e.target.value)}
+              />
+            )}
+          </Field>
         </div>
 
-        <Field label="当前身份">
-          {(id) => (
-            <Select
-              id={id}
-              value={roleTag}
-              onChange={(e) => setRoleTag(e.target.value as LearnerBackground["roleTag"])}
-            >
-              <option value="在校学生">在校学生</option>
-              <option value="转码自学">转码自学</option>
-              <option value="校招求职">校招求职</option>
-              <option value="工程进阶">工程进阶</option>
-            </Select>
+        <div className="space-y-1.5">
+          <button type="submit" className={buttonClass({ size: "sm" })}>
+            保存基础偏好
+          </button>
+          {savedTip && (
+            <p role="status" className="matu-enter text-[12px] font-medium text-success">
+              {savedTip}
+            </p>
           )}
-        </Field>
-
-        <Field label="学习目标备注">
-          {(id) => (
-            <Textarea
-              id={id}
-              rows={4}
-              value={goalNote}
-              onChange={(e) => setGoalNote(e.target.value)}
-            />
-          )}
-        </Field>
-      </div>
-
-      <div className="space-y-1.5">
-        <button type="submit" className={buttonClass({ size: "sm" })}>
-          保存基础偏好
-        </button>
-        {savedTip && (
-          <p role="status" className="matu-enter text-[12px] font-medium text-success">
-            {savedTip}
-          </p>
-        )}
-      </div>
-    </form>
+        </div>
+      </form>
+    </Card>
   );
 }
 
 export default function AccountPage() {
-  const { isLoggedIn, email, balances, ledger, isPackRefundFrozen, learnerBg, updateLearnerBg } =
-    useMockState();
+  const { isLoggedIn, email, learnerBg, updateLearnerBg } = useAuthState();
+  const { balances, ledger, isPackRefundFrozen } = useWalletState();
   const [eventFilter, setEventFilter] = useState<"all" | LedgerEventType>("all");
 
   const filteredLedger =
@@ -108,32 +108,26 @@ export default function AccountPage() {
 
   return (
     <PageContainer width="default" className="space-y-7">
-      <header className="border-b border-line pb-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control border border-line bg-surface-muted text-ink-muted">
-              <User aria-hidden="true" className="h-5 w-5" />
-            </span>
-            <div className="min-w-0">
-              <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">
-                个人中心与额度账本
-              </h1>
-              <p className="mt-0.5 text-[12px] leading-relaxed text-ink-subtle">
-                账号：{isLoggedIn ? email : "未登录"} ｜
-                余额以服务端不可变流水为准，不以客户端本地减数为准
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+      <PageHeader
+        eyebrow={
+          <span className="inline-flex items-center gap-2">
+            <User aria-hidden="true" className="h-3.5 w-3.5" />
+            <span>ACCOUNT &amp; QUOTA LEDGER</span>
+          </span>
+        }
+        title="个人中心与额度账本"
+        description={`账号：${isLoggedIn ? email : "未登录"} ｜ 余额以服务端不可变流水为准，不以客户端本地减数为准`}
+        actions={
+          <>
             <Badge tone="brand">引导风格 · 循循善诱（首版统一）</Badge>
             {!isLoggedIn && (
               <Link href="/login" className={buttonClass({ size: "sm" })}>
                 去登录
               </Link>
             )}
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       <section className="grid gap-3 md:grid-cols-3">
         {balances.map((b) => {
@@ -167,7 +161,7 @@ export default function AccountPage() {
           onSave={updateLearnerBg}
         />
 
-        <div className="rounded-card border border-line bg-surface lg:col-span-7">
+        <Card padding="none" className="lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
             <div className="flex items-center gap-2">
               <History aria-hidden="true" className="h-4 w-4 text-brand" />
@@ -219,7 +213,7 @@ export default function AccountPage() {
               </ul>
             )}
           </div>
-        </div>
+        </Card>
       </section>
     </PageContainer>
   );

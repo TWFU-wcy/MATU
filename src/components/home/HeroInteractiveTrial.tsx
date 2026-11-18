@@ -22,7 +22,10 @@ export function HeroInteractiveTrial() {
   const reply = OPTIONS.find(({ id }) => id === selected)?.reply;
 
   return (
-    <section aria-labelledby="trial-heading" className="min-w-0 rounded-panel border border-line bg-surface shadow-pop">
+    <section
+      aria-labelledby="trial-heading"
+      className="min-w-0 rounded-panel border border-line bg-surface shadow-pop transition-shadow duration-200 hover:shadow-modal"
+    >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line px-4 py-3 sm:px-6 sm:py-4">
         <h2 id="trial-heading" className="inline-flex items-center gap-2 text-sm font-semibold text-ink">
           <BookOpen aria-hidden="true" className="size-4 text-brand-ink" />
@@ -37,27 +40,36 @@ export function HeroInteractiveTrial() {
           <code>{"SELECT id\nFROM users\nWHERE email = NULL;"}</code>
         </pre>
         <div role="group" aria-label="选择你的判断" className="space-y-2">
-          {OPTIONS.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={selected === id}
-              onClick={() => setSelected(id)}
-              className={cn(
-                "flex min-h-11 w-full items-center gap-3 rounded-control border px-3 py-2 text-left text-sm transition-colors",
-                selected === id
-                  ? "border-brand-line bg-brand-soft font-medium text-brand-ink"
-                  : "border-line text-ink hover:bg-surface-muted"
-              )}
-            >
-              <span aria-hidden="true" className={cn("size-4 shrink-0 rounded-full border", selected === id ? "border-[5px] border-brand" : "border-line-strong")} />
-              {label}
-            </button>
-          ))}
+          {OPTIONS.map(({ id, label }) => {
+            const isSelected = selected === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => setSelected(id)}
+                className={cn(
+                  "flex min-h-11 w-full items-center gap-3 rounded-control border px-3 py-2 text-left text-sm transition-[background-color,border-color,color,transform] duration-150 motion-safe:active:scale-[0.99]",
+                  isSelected
+                    ? "border-brand-line bg-brand-soft font-medium text-brand-ink"
+                    : "border-line text-ink hover:border-line-strong hover:bg-surface-muted"
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "size-4 shrink-0 rounded-full border transition-[border-width,border-color] duration-150",
+                    isSelected ? "border-[5px] border-brand" : "border-line-strong"
+                  )}
+                />
+                {label}
+              </button>
+            );
+          })}
         </div>
         <div aria-live="polite">
           {reply && (
-            <div className="border-l-2 border-brand-line pl-3">
+            <div key={selected} className="matu-enter border-l-2 border-brand-line pl-3">
               <p className="mb-1 text-xs font-semibold text-brand-ink">导师追问</p>
               <p className="text-sm leading-relaxed text-ink">{reply}</p>
             </div>

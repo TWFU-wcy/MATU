@@ -6,10 +6,11 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronRight, LockKeyhole } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
 import { buttonClass } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { QuestionText } from "@/components/ui/QuestionText";
 import { MOCK_QUESTIONS_BY_NODE, SQL_CURRICULUM_NODES, SQL_TRACK_META } from "@/lib/mock-curriculum";
-import { useMockState } from "@/lib/mock-state";
+import { useLearnState } from "@/lib/state/hooks";
 import { nodeStatus } from "@/lib/status-presentation";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +21,7 @@ function revealPreview(heading: HTMLHeadingElement | null) {
 
 export default function SqlFoundationsPage() {
   const router = useRouter();
-  const { activeNodeCode, activeRequest, nodeProgress, selectNode } = useMockState();
+  const { activeNodeCode, activeRequest, nodeProgress, selectNode } = useLearnState();
   const [selectedCode, setSelectedCode] = useState(activeNodeCode);
   const [error, setError] = useState("");
   const previewHeading = useRef<HTMLHeadingElement>(null);
@@ -112,61 +113,63 @@ export default function SqlFoundationsPage() {
           </ol>
         </nav>
 
-        <article id="lesson-preview" aria-labelledby="preview-heading" className="min-w-0 rounded-panel border border-line bg-surface p-4 shadow-card sm:p-7 lg:p-9">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-ink-muted">
-            <span className="font-mono text-brand-ink">{node.code}</span>
-            <span aria-hidden="true" className="text-ink-subtle">·</span>
-            <span className={status === "mastered" ? "text-success" : undefined}>{nodeStatus(status).label}</span>
-          </div>
-          <h2 id="preview-heading" ref={previewHeading} tabIndex={-1} className="scroll-mt-nav mt-2 text-2xl font-semibold tracking-tight text-ink outline-none sm:text-3xl">
-            {node.title}
-          </h2>
+        <article id="lesson-preview" aria-labelledby="preview-heading" className="min-w-0">
+          <Card key={node.code} radius="panel" padding="none" className="matu-enter p-4 shadow-card sm:p-7 lg:p-9">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-ink-muted">
+              <span className="font-mono text-brand-ink">{node.code}</span>
+              <span aria-hidden="true" className="text-ink-subtle">·</span>
+              <span className={status === "mastered" ? "text-success" : undefined}>{nodeStatus(status).label}</span>
+            </div>
+            <h2 id="preview-heading" ref={previewHeading} tabIndex={-1} className="scroll-mt-nav mt-2 text-2xl font-semibold tracking-tight text-ink outline-none sm:text-3xl">
+              {node.title}
+            </h2>
 
-          <section className="mt-6" aria-label="学习目标">
-            <h3 className="text-sm font-semibold text-ink">这一节会学什么</h3>
-            <ul className="mt-2 space-y-1.5 pl-5 text-sm leading-relaxed text-ink-muted marker:text-brand-ink sm:text-base">
-              {node.coreObjectives.map((objective) => <li key={objective} className="list-disc">{objective}</li>)}
-            </ul>
-          </section>
-
-          {questions[0] && (
-            <section className="mt-6 border-t border-line pt-5" aria-label="题目预览">
-              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="text-sm font-semibold text-brand-ink">示例题</h3>
-                <span className="text-xs text-ink-muted">本节 {questions.length} 题</span>
-              </div>
-              <div className="text-base leading-[1.8] break-words whitespace-pre-line text-ink">
-                <QuestionText text={questions[0].promptToStudent} />
-              </div>
-              <details className="mt-3 text-sm leading-relaxed text-ink-muted">
-                <summary className="cursor-pointer rounded-sm font-medium hover:text-brand-ink">SQLite / PostgreSQL 备注</summary>
-                <p className="mt-2">{node.dialectNotes}</p>
-              </details>
+            <section className="mt-6" aria-label="学习目标">
+              <h3 className="text-sm font-semibold text-ink">这一节会学什么</h3>
+              <ul className="mt-2 space-y-1.5 pl-5 text-sm leading-relaxed text-ink-muted marker:text-brand-ink sm:text-base">
+                {node.coreObjectives.map((objective) => <li key={objective} className="list-disc">{objective}</li>)}
+              </ul>
             </section>
-          )}
 
-          <div className="mt-6 border-t border-line pt-5">
-            {status === "locked" ? (
-              <p className="flex items-start gap-2 text-sm leading-relaxed text-ink-muted">
-                <LockKeyhole aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-                <span>先掌握「{prerequisites.join("」与「")}」，即可解锁本节。</span>
-              </p>
-            ) : (
-              <button
-                type="button"
-                onClick={startLesson}
-                disabled={Boolean(activeRequest) && node.code !== activeNodeCode}
-                className={buttonClass({ size: "md" })}
-              >
-                {activeRequest && node.code === activeNodeCode ? "返回工作台" : "开始这一节"}
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </button>
+            {questions[0] && (
+              <section className="mt-6 border-t border-line pt-5" aria-label="题目预览">
+                <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-brand-ink">示例题</h3>
+                  <span className="text-xs text-ink-muted">本节 {questions.length} 题</span>
+                </div>
+                <div className="text-base leading-[1.8] break-words whitespace-pre-line text-ink">
+                  <QuestionText text={questions[0].promptToStudent} />
+                </div>
+                <details className="matu-details mt-3 text-sm leading-relaxed text-ink-muted">
+                  <summary className="cursor-pointer rounded-sm font-medium hover:text-brand-ink">SQLite / PostgreSQL 备注</summary>
+                  <p className="mt-2">{node.dialectNotes}</p>
+                </details>
+              </section>
             )}
-            {activeRequest && status !== "locked" && node.code !== activeNodeCode && (
-              <p className="mt-2 text-sm text-ink-muted">请先处理工作台中的在途请求。</p>
-            )}
-            {error && <Alert tone="warning" role="alert" className="mt-3">{error}</Alert>}
-          </div>
+
+            <div className="mt-6 border-t border-line pt-5">
+              {status === "locked" ? (
+                <p className="flex items-start gap-2 text-sm leading-relaxed text-ink-muted">
+                  <LockKeyhole aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                  <span>先掌握「{prerequisites.join("」与「")}」，即可解锁本节。</span>
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={startLesson}
+                  disabled={Boolean(activeRequest) && node.code !== activeNodeCode}
+                  className={buttonClass({ size: "md" })}
+                >
+                  {activeRequest && node.code === activeNodeCode ? "返回工作台" : "开始这一节"}
+                  <ArrowRight aria-hidden="true" className="size-4" />
+                </button>
+              )}
+              {activeRequest && status !== "locked" && node.code !== activeNodeCode && (
+                <p className="mt-2 text-sm text-ink-muted">请先处理工作台中的在途请求。</p>
+              )}
+              {error && <Alert tone="warning" role="alert" className="mt-3">{error}</Alert>}
+            </div>
+          </Card>
         </article>
       </div>
     </PageContainer>

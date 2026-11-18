@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
-
-const SQL_BLOCK_PATTERN = /^(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|WITH|BEGIN)\b[\s\S]*;?$/i;
+import { parseQuestionSegments } from "@/lib/domain-logic";
 
 function SqlCodeBlock({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
@@ -52,37 +51,32 @@ function SqlCodeBlock({ code }: { code: string }) {
 }
 
 /**
- * 解析题面与对话消息中的围栏代码块（```sql ... ```）和行内反引号代码。
+ * 渲染题面与导师回复中的围栏代码块、行内反引号代码与加粗文本。
  */
 export function QuestionText({ text }: { text: string }) {
-  const segments = text.split(/(```[\s\S]*?```|`[^`]+`)/g);
+  const segments = parseQuestionSegments(text);
 
-  return segments.map((part, index) => {
-    if (!part) return null;
-
-    if (part.startsWith("```") && part.endsWith("```") && part.length >= 6) {
-      const inner = part.slice(3, -3).replace(/^[a-zA-Z0-9_-]*\r?\n/, "").trim();
-      return <SqlCodeBlock key={index} code={inner} />;
+  return segments.map((segment, index) => {
+    if (segment.type === "code-block") {
+      return <SqlCodeBlock key={index} code={segment.content} />;
     }
-
-    if (part.startsWith("`") && part.endsWith("`") && part.length >= 2) {
-      const code = part.slice(1, -1);
-      const isStatement =
-        (code.includes("\n") || code.trimEnd().endsWith(";")) &&
-        SQL_BLOCK_PATTERN.test(code.trim());
-      if (isStatement) {
-        return <SqlCodeBlock key={index} code={code} />;
-      }
+    if (segment.type === "inline-code") {
       return (
         <code
           key={index}
           className="rounded-sm bg-surface-muted px-1 py-0.5 font-mono text-[0.88em] break-words text-ink"
         >
-          {code}
+          {segment.content}
         </code>
       );
     }
-
-    return part;
+    if (segment.type === "bold") {
+      return (
+        <strong key={index} className="font-semibold text-ink">
+          {segment.content}
+        </strong>
+      );
+    }
+    return segment.content;
   });
 }

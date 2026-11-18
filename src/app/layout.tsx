@@ -3,7 +3,7 @@ import { IBM_Plex_Mono, IBM_Plex_Sans, Noto_Sans_SC } from "next/font/google";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { ThemeScript } from "@/components/ThemeScript";
-import { MockStateProvider } from "@/lib/mock-state";
+import { MatuStateProvider } from "@/lib/state/hooks";
 import "./globals.css";
 
 const plexSans = IBM_Plex_Sans({
@@ -53,7 +53,7 @@ export default function RootLayout({
         <ThemeScript />
       </head>
       <body className="flex min-h-screen flex-col bg-canvas text-ink antialiased">
-        <MockStateProvider>
+        <MatuStateProvider>
           <a
             href="#main"
             className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-control focus:border focus:border-brand-line focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-brand-ink"
@@ -65,7 +65,7 @@ export default function RootLayout({
             {children}
           </main>
           <Footer />
-        </MockStateProvider>
+        </MatuStateProvider>
       </body>
     </html>
   );

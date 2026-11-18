@@ -10,7 +10,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { QuestionText } from "@/components/ui/QuestionText";
 import { Tabs } from "@/components/ui/Tabs";
 import { MOCK_QUESTIONS_BY_NODE, SQL_CURRICULUM_NODES } from "@/lib/mock-curriculum";
-import { useMockState } from "@/lib/mock-state";
+import { useDemoControls, useLearnState } from "@/lib/state/hooks";
 import { MESSAGE_STATUS } from "@/lib/status-presentation";
 import { cn } from "@/lib/utils";
 
@@ -30,13 +30,13 @@ export function SocraticChatPane() {
     currentHintTier,
     messages,
     activeRequest,
-    simulatedChatOutcome,
     nodeProgress,
     sendLearnMessage,
     recoverInFlightRequest,
     cancelInFlightRequest,
     confirmViewTier3,
-  } = useMockState();
+  } = useLearnState();
+  const { simulatedChatOutcome } = useDemoControls();
 
   const [input, setInput] = useState("");
   const [errorBanner, setErrorBanner] = useState<{ code?: number; text: string } | null>(null);

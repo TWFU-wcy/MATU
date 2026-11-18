@@ -8,7 +8,8 @@ import { DemoControlDrawer } from "@/components/DemoControlDrawer";
 import { Logo } from "@/components/ui/Logo";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
-import { useMockState } from "@/lib/mock-state";
+import { IS_DEMO_MODE } from "@/lib/state/demo-config";
+import { useAuthState, useReviewState, useWalletState } from "@/lib/state/hooks";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
@@ -23,7 +24,9 @@ const NAV_ITEMS = [
 export function Navbar() {
   const pathname = usePathname();
   const activeHref = pathname.startsWith("/courses/") || pathname === "/explore" ? "/courses" : pathname;
-  const { isLoggedIn, email, balances, isPackRefundFrozen, misconceptions } = useMockState();
+  const { isLoggedIn, email } = useAuthState();
+  const { balances, isPackRefundFrozen } = useWalletState();
+  const { misconceptions } = useReviewState();
 
   const totalAvailable = balances.reduce((acc, b) => {
     if (b.kind === "pack" && isPackRefundFrozen) return acc;
@@ -128,7 +131,7 @@ export function Navbar() {
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
             </Link>
           )}
-          <DemoControlDrawer key={pathname} />
+          {IS_DEMO_MODE && <DemoControlDrawer key={pathname} />}
         </div>
       </div>
 

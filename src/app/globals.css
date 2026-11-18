@@ -176,6 +176,27 @@
   --color-code-ink: var(--matu-code-ink);
   --color-code-line: var(--matu-code-line);
 
+  --color-hero-bg: var(--matu-hero-bg);
+  --color-hero-bg-end: var(--matu-hero-bg-end);
+  --color-hero-glow: var(--matu-hero-glow);
+  --color-hero-panel: var(--matu-hero-panel);
+  --color-hero-quote: var(--matu-hero-quote);
+  --color-hero-line: var(--matu-hero-line);
+  --color-hero-line-soft: var(--matu-hero-line-soft);
+  --color-hero-quote-line: var(--matu-hero-quote-line);
+  --color-hero-ink: var(--matu-hero-ink);
+  --color-hero-ink-soft: var(--matu-hero-ink-soft);
+  --color-hero-ink-muted: var(--matu-hero-ink-muted);
+  --color-hero-ink-accent: var(--matu-hero-ink-accent);
+  --color-hero-ink-caption: var(--matu-hero-ink-caption);
+  --color-hero-ink-detail: var(--matu-hero-ink-detail);
+  --color-hero-ink-link: var(--matu-hero-ink-link);
+  --color-hero-btn-bg: var(--matu-hero-btn-bg);
+  --color-hero-btn-ink: var(--matu-hero-btn-ink);
+  --color-hero-dot-1: var(--matu-hero-dot-1);
+  --color-hero-dot-2: var(--matu-hero-dot-2);
+  --color-hero-dot-3: var(--matu-hero-dot-3);
+
   --radius-chip: 6px;
   --radius-control: 8px;
   --radius-card: 12px;
@@ -495,22 +516,14 @@
     }
   }
 
-  /* 滚动渐入容器（在未触发前保持可读可见度，避免白屏） */
-  .matu-reveal {
-    transition-property: opacity, transform;
-    transition-duration: 0.42s;
-    transition-timing-function: var(--ease-enter);
-  }
-
+  /* 滚动渐入容器（渐进增强：仅在支持 view-timeline 且非减少动效时按视口进入进度显现） */
   @media (prefers-reduced-motion: no-preference) {
-    .matu-reveal[data-reveal="pending"] {
-      opacity: 0.01;
-      transform: translateY(12px);
-    }
-
-    .matu-reveal[data-reveal="visible"] {
-      opacity: 1;
-      transform: translateY(0);
+    @supports ((animation-timeline: view()) and (animation-range: entry)) {
+      .matu-scroll-reveal {
+        animation: matu-fade-up auto var(--ease-enter) both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 35%;
+      }
     }
   }
 

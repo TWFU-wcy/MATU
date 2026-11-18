@@ -7,7 +7,13 @@ import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Field";
 import { GRANT_KIND_LABEL } from "@/lib/status-presentation";
-import { useMockState } from "@/lib/mock-state";
+import {
+  useAuthState,
+  useDemoControls,
+  useLearnState,
+  useReviewState,
+  useWalletState,
+} from "@/lib/state/hooks";
 import type { MockChatOutcome } from "@/lib/types";
 
 const CHAT_OUTCOMES: { value: MockChatOutcome; label: string }[] = [
@@ -29,21 +35,17 @@ export function DemoControlDrawer() {
   const hasNativePopover =
     typeof HTMLElement !== "undefined" && Object.hasOwn(HTMLElement.prototype, "popover");
 
+  const { isLoggedIn, email, setLoggedIn } = useAuthState();
+  const { balances, isPackRefundFrozen } = useWalletState();
+  const { activeRequest, recoverInFlightRequest } = useLearnState();
+  const { misconceptions } = useReviewState();
   const {
-    isLoggedIn,
-    email,
-    balances,
-    misconceptions,
-    isPackRefundFrozen,
-    activeRequest,
     simulatedChatOutcome,
     setSimulatedChatOutcome,
-    recoverInFlightRequest,
-    setLoggedIn,
     toggleSampleDueMisconception,
     togglePackRefundFrozen,
     resetAllMock,
-  } = useMockState();
+  } = useDemoControls();
 
   const totalAvailable = balances.reduce((acc, b) => {
     if (b.kind === "pack" && isPackRefundFrozen) return acc;

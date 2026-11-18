@@ -7,12 +7,12 @@ import { Alert } from "@/components/ui/Alert";
 import { EvidenceTriad } from "@/components/ui/EvidenceTriad";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { SQL_CURRICULUM_NODES, SQL_TRACK_META } from "@/lib/mock-curriculum";
-import { useMockState } from "@/lib/mock-state";
+import { useLearnState } from "@/lib/state/hooks";
 import { nodeStatus } from "@/lib/status-presentation";
 import { cn } from "@/lib/utils";
 
 export function KnowledgeTreePane({ onNodeSelected }: { onNodeSelected: () => void }) {
-  const { activeNodeCode, activeRequest, nodeProgress, selectNode } = useMockState();
+  const { activeNodeCode, activeRequest, nodeProgress, selectNode } = useLearnState();
   const [error, setError] = useState("");
   const activeNode = SQL_CURRICULUM_NODES.find((node) => node.code === activeNodeCode);
   const progress = nodeProgress[activeNodeCode];

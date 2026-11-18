@@ -6,7 +6,7 @@ import { Alert } from "@/components/ui/Alert";
 import { buttonClass } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Field, Input } from "@/components/ui/Field";
-import { useMockState } from "@/lib/mock-state";
+import { useWalletState } from "@/lib/state/hooks";
 import { cn } from "@/lib/utils";
 
 const QUICK_CODES = [
@@ -22,14 +22,14 @@ function createClientRequestId() {
 }
 
 export function RedeemModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { redeemCodeMock } = useMockState();
+  const { redeemCode } = useWalletState();
   const [codeInput, setCodeInput] = useState("MATU-PACK-300A");
   const [clientReqId, setClientReqId] = useState(createClientRequestId);
   const [result, setResult] = useState<{ ok: boolean; status: number; message: string } | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setResult(redeemCodeMock(codeInput, clientReqId));
+    setResult(redeemCode(codeInput, clientReqId));
   };
 
   return (

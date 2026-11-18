@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 
 type Surface = "surface" | "muted" | "plain";
 type Padding = "none" | "sm" | "md" | "lg";
+type Radius = "card" | "panel";
 
 const SURFACE: Record<Surface, string> = {
   surface: "border border-line bg-surface",
@@ -17,15 +18,22 @@ const PADDING: Record<Padding, string> = {
   lg: "p-6 sm:p-8",
 };
 
+const RADIUS: Record<Radius, string> = {
+  card: "rounded-card",
+  panel: "rounded-panel",
+};
+
 type CardProps = ComponentProps<"div"> & {
   surface?: Surface;
   padding?: Padding;
+  radius?: Radius;
   interactive?: boolean;
 };
 
 export function Card({
   surface = "surface",
   padding = "md",
+  radius = "card",
   interactive = false,
   className,
   ...props
@@ -34,11 +42,11 @@ export function Card({
     <div
       {...props}
       className={cn(
-        "rounded-card",
+        RADIUS[radius],
         SURFACE[surface],
         PADDING[padding],
         interactive &&
-          "transition-[border-color,box-shadow] duration-150 hover:border-line-strong hover:shadow-card",
+          "transition-[border-color,box-shadow,transform] duration-200 hover:border-brand-line hover:shadow-pop motion-safe:hover:-translate-y-0.5",
         className
       )}
     />
