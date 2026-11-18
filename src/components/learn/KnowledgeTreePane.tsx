@@ -27,7 +27,7 @@ export function KnowledgeTreePane({ onNodeSelected }: { onNodeSelected: () => vo
 
   return (
     <aside aria-label="课程导航和进度" className="slim-scroll overflow-hidden rounded-panel border border-line bg-surface lg:h-full lg:overflow-y-auto lg:rounded-none lg:border-0">
-      <Link href="/courses/sql-foundations" className="flex min-h-12 items-center gap-2 border-b border-line px-5 py-3 text-sm font-semibold text-ink hover:text-brand-ink lg:min-h-14">
+      <Link href="/courses/sql-foundations" className="flex min-h-12 items-center gap-2 border-b border-line px-5 py-3 text-sm font-semibold text-ink transition-colors hover:text-brand-ink lg:min-h-14">
         <BookOpen aria-hidden="true" className="size-4 shrink-0 text-brand-ink" />
         <span className="flex-1">{SQL_TRACK_META.title}</span>
         <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0 text-ink-muted" />
@@ -41,8 +41,12 @@ export function KnowledgeTreePane({ onNodeSelected }: { onNodeSelected: () => vo
 
         <div className="mt-4 flex items-baseline justify-between gap-2">
           <h3 className="text-sm font-semibold text-ink">掌握证据</h3>
-          <span className="num font-mono text-lg font-semibold text-ink">
-            {progress.masteryScore}<span className="ml-1 text-xs font-normal text-ink-muted">/ 100</span>
+          <span
+            key={`${activeNode.code}-${progress.masteryScore}`}
+            className={cn("num font-mono text-lg font-semibold text-ink", progress.status === "mastered" && "matu-pop text-success")}
+          >
+            {progress.masteryScore}
+            <span className="ml-1 text-xs font-normal text-ink-muted">/ 100</span>
           </span>
         </div>
         <ProgressBar
@@ -60,17 +64,23 @@ export function KnowledgeTreePane({ onNodeSelected }: { onNodeSelected: () => vo
           }}
         />
         {progress.assistanceLevel > 0 && (
-          <p className="mt-3 text-xs text-ink-muted">历史最高提示级别 {progress.assistanceLevel}</p>
+          <p className="mt-3 text-xs text-ink-muted">历史最高提示级别 Tier {progress.assistanceLevel}</p>
         )}
         {progress.needsIndependentCheck && (
           <p className="mt-4 border-t border-line pt-3 text-sm text-warning">需要独立通过变式题</p>
         )}
       </section>
 
-      <details open className="group pb-3">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-5 py-3 text-sm font-medium text-ink outline-offset-[-3px] hover:text-brand-ink [&::-webkit-details-marker]:hidden">
-          章节目录
-          <ChevronDown aria-hidden="true" className="size-4 text-ink-muted transition-transform group-open:rotate-180" />
+      {error && (
+        <Alert className="mx-4 mt-3" tone="warning" role="alert">
+          {error}
+        </Alert>
+      )}
+
+      <details open className="matu-details group pb-3">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-5 py-3 text-sm font-medium text-ink outline-offset-[-3px] transition-colors hover:text-brand-ink [&::-webkit-details-marker]:hidden">
+          <span>章节目录</span>
+          <ChevronDown aria-hidden="true" className="size-4 text-ink-muted transition-transform duration-200 group-open:rotate-180" />
         </summary>
         <ul className="space-y-0.5 px-2">
           {SQL_CURRICULUM_NODES.map((node) => {
@@ -84,21 +94,22 @@ export function KnowledgeTreePane({ onNodeSelected }: { onNodeSelected: () => vo
                   disabled={Boolean(activeRequest)}
                   onClick={() => handleSelect(node.code)}
                   className={cn(
-                    "flex min-h-10 w-full items-center gap-2.5 rounded-control px-3 py-2 text-left text-sm outline-offset-[-3px]",
+                    "flex min-h-10 w-full items-center gap-2.5 rounded-control px-3 py-2 text-left text-sm outline-offset-[-3px] transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60",
                     isCurrent ? "bg-brand-soft font-semibold text-brand-ink" : "text-ink-muted hover:bg-surface-muted"
                   )}
                 >
                   <span className="shrink-0 font-mono text-xs">{node.code}</span>
                   <span className="flex-1">{node.title}</span>
                   {status !== "learning" && (
-                    <span className={cn("shrink-0 text-xs", status === "mastered" && "text-success")}>{nodeStatus(status).short}</span>
+                    <span className={cn("shrink-0 text-xs", status === "mastered" && "text-success")}>
+                      {nodeStatus(status).short}
+                    </span>
                   )}
                 </button>
               </li>
             );
           })}
         </ul>
-        {error && <Alert className="m-3" tone="warning" role="alert">{error}</Alert>}
       </details>
     </aside>
   );

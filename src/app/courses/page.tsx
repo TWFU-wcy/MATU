@@ -70,7 +70,7 @@ export default function CoursesPage() {
             <li
               id={course.id}
               key={course.id}
-              className="scroll-mt-14 rounded-panel border border-line bg-surface p-5 shadow-card target:border-brand-line target:bg-brand-soft/35 sm:p-6"
+              className="scroll-mt-nav rounded-panel border border-line bg-surface p-5 shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand-line hover:shadow-pop motion-safe:hover:-translate-y-0.5 target:border-brand-line target:bg-brand-soft/35 sm:p-6"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-ink-muted">
                 <span>{course.group}</span>

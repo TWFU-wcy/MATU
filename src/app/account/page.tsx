@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Coins, History, ShieldCheck, User } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Field, Select, Textarea } from "@/components/ui/Field";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { Stat } from "@/components/ui/Stat";
@@ -28,19 +29,79 @@ const WALLET_TONE = {
   review: "text-info",
 } as const;
 
-export default function AccountPage() {
-  const { isLoggedIn, email, balances, ledger, isPackRefundFrozen, learnerBg, updateLearnerBg } =
-    useMockState();
-  const [roleTag, setRoleTag] = useState<LearnerBackground["roleTag"]>(learnerBg.roleTag);
-  const [goalNote, setGoalNote] = useState(learnerBg.goalNote);
+function LearnerProfileForm({
+  initialBg,
+  onSave,
+}: {
+  initialBg: LearnerBackground;
+  onSave: (bg: LearnerBackground) => void;
+}) {
+  const [roleTag, setRoleTag] = useState<LearnerBackground["roleTag"]>(initialBg.roleTag);
+  const [goalNote, setGoalNote] = useState(initialBg.goalNote);
   const [savedTip, setSavedTip] = useState("");
-  const [eventFilter, setEventFilter] = useState<"all" | LedgerEventType>("all");
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
-    updateLearnerBg({ roleTag, goalNote });
+    onSave({ roleTag, goalNote });
     setSavedTip("已更新学习背景配置（首版统一使用循循善诱模式）。");
   };
+
+  return (
+    <form
+      onSubmit={handleSaveProfile}
+      className="flex flex-col justify-between gap-5 rounded-card border border-line bg-surface p-5 lg:col-span-5"
+    >
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <ShieldCheck aria-hidden="true" className="h-4 w-4 text-brand" />
+          <h2 className="text-[14px] font-semibold text-ink">学习背景与基础偏好</h2>
+        </div>
+
+        <Field label="当前身份">
+          {(id) => (
+            <Select
+              id={id}
+              value={roleTag}
+              onChange={(e) => setRoleTag(e.target.value as LearnerBackground["roleTag"])}
+            >
+              <option value="在校学生">在校学生</option>
+              <option value="转码自学">转码自学</option>
+              <option value="校招求职">校招求职</option>
+              <option value="工程进阶">工程进阶</option>
+            </Select>
+          )}
+        </Field>
+
+        <Field label="学习目标备注">
+          {(id) => (
+            <Textarea
+              id={id}
+              rows={4}
+              value={goalNote}
+              onChange={(e) => setGoalNote(e.target.value)}
+            />
+          )}
+        </Field>
+      </div>
+
+      <div className="space-y-1.5">
+        <button type="submit" className={buttonClass({ size: "sm" })}>
+          保存基础偏好
+        </button>
+        {savedTip && (
+          <p role="status" className="matu-enter text-[12px] font-medium text-success">
+            {savedTip}
+          </p>
+        )}
+      </div>
+    </form>
+  );
+}
+
+export default function AccountPage() {
+  const { isLoggedIn, email, balances, ledger, isPackRefundFrozen, learnerBg, updateLearnerBg } =
+    useMockState();
+  const [eventFilter, setEventFilter] = useState<"all" | LedgerEventType>("all");
 
   const filteredLedger =
     eventFilter === "all" ? ledger : ledger.filter((item) => item.event === eventFilter);
@@ -100,54 +161,11 @@ export default function AccountPage() {
       </section>
 
       <section className="grid gap-5 lg:grid-cols-12">
-        <form
-          onSubmit={handleSaveProfile}
-          className="flex flex-col justify-between gap-5 rounded-card border border-line bg-surface p-5 lg:col-span-5"
-        >
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <ShieldCheck aria-hidden="true" className="h-4 w-4 text-brand" />
-              <h2 className="text-[14px] font-semibold text-ink">学习背景与基础偏好</h2>
-            </div>
-
-            <Field label="当前身份">
-              {(id) => (
-                <Select
-                  id={id}
-                  value={roleTag}
-                  onChange={(e) => setRoleTag(e.target.value as LearnerBackground["roleTag"])}
-                >
-                  <option value="在校学生">在校学生</option>
-                  <option value="转码自学">转码自学</option>
-                  <option value="校招求职">校招求职</option>
-                  <option value="工程进阶">工程进阶</option>
-                </Select>
-              )}
-            </Field>
-
-            <Field label="学习目标备注">
-              {(id) => (
-                <Textarea
-                  id={id}
-                  rows={4}
-                  value={goalNote}
-                  onChange={(e) => setGoalNote(e.target.value)}
-                />
-              )}
-            </Field>
-          </div>
-
-          <div className="space-y-1.5">
-            <button type="submit" className={buttonClass({ size: "sm" })}>
-              保存基础偏好
-            </button>
-            {savedTip && (
-              <p role="status" className="text-[12px] font-medium text-success">
-                {savedTip}
-              </p>
-            )}
-          </div>
-        </form>
+        <LearnerProfileForm
+          key={`${learnerBg.roleTag}::${learnerBg.goalNote}`}
+          initialBg={learnerBg}
+          onSave={updateLearnerBg}
+        />
 
         <div className="rounded-card border border-line bg-surface lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
@@ -167,8 +185,8 @@ export default function AccountPage() {
 
           <div className="slim-scroll max-h-96 overflow-y-auto" tabIndex={0} role="region" aria-label="额度流水列表">
             {filteredLedger.length === 0 ? (
-              <div className="px-5 py-14 text-center text-[12px] text-ink-subtle">
-                — 该分类下暂无流水记录 —
+              <div className="p-4">
+                <EmptyState title="该分类下暂无流水记录" className="border-none" />
               </div>
             ) : (
               <ul className="divide-y divide-line">

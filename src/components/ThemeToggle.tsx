@@ -70,7 +70,7 @@ export function ThemeToggle({ className }: { className?: string }) {
             aria-pressed={active}
             title={`${label}模式`}
             className={cn(
-              "inline-flex h-6 w-6 items-center justify-center rounded-pill transition-colors duration-150",
+              "inline-flex h-7 w-7 items-center justify-center rounded-pill transition-[background-color,color,box-shadow] duration-150",
               active
                 ? "bg-surface text-brand-ink shadow-card"
                 : "text-ink-subtle hover:text-ink"

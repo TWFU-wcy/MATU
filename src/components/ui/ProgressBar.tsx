@@ -23,10 +23,10 @@ export function ProgressBar({
     >
       <div
         className={cn(
-          "h-full rounded-pill transition-[width] duration-300 ease-standard",
+          "h-full w-full origin-left rounded-pill transition-transform duration-300 ease-[var(--ease-enter)]",
           tone === "success" ? "bg-success" : "bg-brand"
         )}
-        style={{ width: `${safe}%` }}
+        style={{ transform: `scaleX(${safe / 100})` }}
       />
     </div>
   );

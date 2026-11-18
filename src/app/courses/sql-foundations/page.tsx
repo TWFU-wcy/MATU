@@ -18,7 +18,7 @@ function revealPreview(heading: HTMLHeadingElement | null) {
   heading?.scrollIntoView({ block: "start" });
 }
 
-export default function CoursesPage() {
+export default function SqlFoundationsPage() {
   const router = useRouter();
   const { activeNodeCode, activeRequest, nodeProgress, selectNode } = useMockState();
   const [selectedCode, setSelectedCode] = useState(activeNodeCode);
@@ -118,7 +118,7 @@ export default function CoursesPage() {
             <span aria-hidden="true" className="text-ink-subtle">·</span>
             <span className={status === "mastered" ? "text-success" : undefined}>{nodeStatus(status).label}</span>
           </div>
-          <h2 id="preview-heading" ref={previewHeading} tabIndex={-1} className="mt-2 scroll-mt-14 text-2xl font-semibold tracking-tight text-ink outline-none sm:text-3xl">
+          <h2 id="preview-heading" ref={previewHeading} tabIndex={-1} className="scroll-mt-nav mt-2 text-2xl font-semibold tracking-tight text-ink outline-none sm:text-3xl">
             {node.title}
           </h2>
 

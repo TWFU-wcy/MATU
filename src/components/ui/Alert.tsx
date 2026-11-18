@@ -29,7 +29,7 @@ export function Alert({
     <div
       role={role}
       className={cn(
-        "flex flex-wrap items-start justify-between gap-3 rounded-control border px-3.5 py-2.5 text-[13px] leading-relaxed",
+        "matu-enter flex flex-wrap items-start justify-between gap-3 rounded-control border px-3.5 py-2.5 text-[13px] leading-relaxed",
         TONE[tone],
         className
       )}

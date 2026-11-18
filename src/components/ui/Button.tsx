@@ -24,7 +24,7 @@ const SIZE: Record<ButtonSize, string> = {
 };
 
 const BASE =
-  "inline-flex items-center justify-center rounded-control font-medium transition-[background-color,border-color,color,box-shadow] duration-150 disabled:cursor-not-allowed";
+  "inline-flex items-center justify-center rounded-control font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-150 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:active:scale-100";
 
 export function buttonClass({
   variant = "primary",

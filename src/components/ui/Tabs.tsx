@@ -21,13 +21,27 @@ export function Tabs({
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
+  const selectAt = (targetIndex: number) => {
+    const el = refs.current[targetIndex];
+    el?.focus();
+    el?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    onChange(items[targetIndex].value);
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const delta = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-    if (!delta) return;
-    event.preventDefault();
-    const next = (index + delta + items.length) % items.length;
-    refs.current[next]?.focus();
-    onChange(items[next].value);
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      selectAt((index + 1) % items.length);
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      selectAt((index - 1 + items.length) % items.length);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      selectAt(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      selectAt(items.length - 1);
+    }
   };
 
   return (
@@ -35,7 +49,7 @@ export function Tabs({
       role="tablist"
       aria-label={label}
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-control border border-line bg-surface-muted p-0.5",
+        "inline-flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto rounded-control border border-line bg-surface-muted p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         className
       )}
     >
@@ -49,12 +63,16 @@ export function Tabs({
             }}
             type="button"
             role="tab"
+            title={item.hint}
             aria-selected={active}
             tabIndex={active ? 0 : -1}
-            onClick={() => onChange(item.value)}
+            onClick={(event) => {
+              event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+              onChange(item.value);
+            }}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              "rounded-chip font-medium transition-colors duration-150",
+              "shrink-0 rounded-chip font-medium transition-[background-color,color,box-shadow] duration-150",
               size === "sm" ? "px-2.5 py-1 text-[12px]" : "px-3 py-1.5 text-[13px]",
               active
                 ? "bg-surface text-ink shadow-card"

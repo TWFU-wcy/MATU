@@ -15,10 +15,16 @@ const QUICK_CODES = [
   { value: "MATU-PRO-BLOCKED", label: "未售权益拦截码" },
 ];
 
+function createClientRequestId() {
+  return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? `redeem-${crypto.randomUUID().slice(0, 8)}`
+    : `redeem-${Date.now()}`;
+}
+
 export function RedeemModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { redeemCodeMock } = useMockState();
   const [codeInput, setCodeInput] = useState("MATU-PACK-300A");
-  const [clientReqId, setClientReqId] = useState(() => `redeem-${Date.now()}`);
+  const [clientReqId, setClientReqId] = useState(createClientRequestId);
   const [result, setResult] = useState<{ ok: boolean; status: number; message: string } | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -49,6 +55,7 @@ export function RedeemModal({ open, onClose }: { open: boolean; onClose: () => v
             <Input
               id={id}
               type="text"
+              autoFocus
               value={codeInput}
               onChange={(e) => setCodeInput(e.target.value)}
               placeholder="例如 MATU-PACK-300A"
@@ -77,7 +84,7 @@ export function RedeemModal({ open, onClose }: { open: boolean; onClose: () => v
           <span className="truncate font-mono">client_request_id: {clientReqId}</span>
           <button
             type="button"
-            onClick={() => setClientReqId(`redeem-${Date.now()}`)}
+            onClick={() => setClientReqId(createClientRequestId())}
             className="shrink-0 font-medium text-brand-ink hover:underline"
           >
             换新请求 ID

@@ -17,7 +17,8 @@ const GUARANTEES = [
 
 export default function LoginPage() {
   const { isLoggedIn, email, hasClaimedTrial, verifyEmailGrantOnce, setLoggedIn } = useMockState();
-  const [emailInput, setEmailInput] = useState(email || "new_learner@example.com");
+  const [emailDraft, setEmailDraft] = useState<string | null>(null);
+  const emailInput = emailDraft ?? (email || "new_learner@example.com");
   const [sent, setSent] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [simulateExpired, setSimulateExpired] = useState(false);
@@ -53,6 +54,7 @@ export default function LoginPage() {
       return;
     }
     const res = verifyEmailGrantOnce(emailInput);
+    setEmailDraft(null);
     setFeedback({ kind: res.granted ? "ok" : "warn", text: res.message });
   };
 
@@ -113,7 +115,7 @@ export default function LoginPage() {
                     id={id}
                     type="email"
                     value={emailInput}
-                    onChange={(e) => setEmailInput(e.target.value)}
+                    onChange={(e) => setEmailDraft(e.target.value)}
                     placeholder="name@example.com"
                     className="flex-1"
                   />
@@ -135,7 +137,7 @@ export default function LoginPage() {
             </Field>
           </form>
 
-          <details className="group rounded-card border border-dashed border-line-strong/50 bg-surface-muted/60 [&_summary::-webkit-details-marker]:hidden">
+          <details className="matu-details group rounded-card border border-dashed border-line-strong/50 bg-surface-muted/60 [&_summary::-webkit-details-marker]:hidden">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-[12px] font-medium text-ink-muted">
               <span className="flex items-center gap-2">
                 <Sparkles aria-hidden="true" className="h-3.5 w-3.5 text-ink-subtle" />

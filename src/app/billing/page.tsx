@@ -188,7 +188,7 @@ export default function BillingPage() {
         </div>
       </section>
 
-      <RedeemModal open={modalOpen} onClose={() => setModalOpen(false)} />
+      {modalOpen && <RedeemModal open onClose={() => setModalOpen(false)} />}
     </PageContainer>
   );
 }

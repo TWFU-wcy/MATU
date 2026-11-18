@@ -74,6 +74,8 @@ export interface ChatMessageItem {
   content: string;
   status: "streaming_draft" | "completed" | "failed" | "cancelled";
   hintTier?: HintTier;
+  questionId?: string;
+  checkType?: CheckType;
   createdAt: string;
 }
 
@@ -81,6 +83,9 @@ export interface ActiveChatRequest {
   requestId: string;
   clientRequestId: string;
   nodeCode: string;
+  questionId: string;
+  questionIndex: number;
+  hintTier: HintTier;
   status: RequestStatus;
   sourceKind: GrantKind;
   draftText: string;
