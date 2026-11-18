@@ -54,6 +54,9 @@ export function KnowledgeTreePane({ onNodeSelected }: { onNodeSelected: () => vo
             application: progress.applicationPassed,
           }}
         />
+        {progress.assistanceLevel > 0 && (
+          <p className="mt-3 text-xs text-ink-muted">历史最高提示级别 {progress.assistanceLevel}</p>
+        )}
         {progress.needsIndependentCheck && (
           <p className="mt-4 border-t border-line pt-3 text-sm text-warning">需要独立通过变式题</p>
         )}
