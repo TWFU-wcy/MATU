@@ -1,7 +1,4 @@
-"use client";
-
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { Logo } from "@/components/ui/Logo";
 
 const FOOTER_LINKS = [
@@ -12,9 +9,6 @@ const FOOTER_LINKS = [
 ];
 
 export function Footer() {
-  const pathname = usePathname();
-  if (pathname === "/learn") return null;
-
   return (
     <footer className="border-t border-line">
       <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 px-4 py-6 sm:px-6 lg:flex-row lg:items-center lg:px-8">

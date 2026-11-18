@@ -9,12 +9,21 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { SQL_CURRICULUM_NODES, SQL_TRACK_META } from "@/lib/mock-curriculum";
 import { useLearnState } from "@/lib/state/hooks";
 import { nodeStatus } from "@/lib/status-presentation";
+import type { PublicCourseNode } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export function KnowledgeTreePane({ onNodeSelected }: { onNodeSelected: () => void }) {
+export function KnowledgeTreePane({
+  onNodeSelected,
+  trackTitle = SQL_TRACK_META.title,
+  nodes = SQL_CURRICULUM_NODES,
+}: {
+  onNodeSelected: () => void;
+  trackTitle?: string;
+  nodes?: PublicCourseNode[];
+}) {
   const { activeNodeCode, activeRequest, nodeProgress, selectNode } = useLearnState();
   const [error, setError] = useState("");
-  const activeNode = SQL_CURRICULUM_NODES.find((node) => node.code === activeNodeCode);
+  const activeNode = nodes.find((node) => node.code === activeNodeCode);
   const progress = nodeProgress[activeNodeCode];
 
   if (!activeNode || !progress) return null;
@@ -29,7 +38,7 @@ export function KnowledgeTreePane({ onNodeSelected }: { onNodeSelected: () => vo
     <aside aria-label="课程导航和进度" className="slim-scroll overflow-hidden rounded-panel border border-line bg-surface lg:h-full lg:overflow-y-auto lg:rounded-none lg:border-0">
       <Link href="/courses/sql-foundations" className="flex min-h-12 items-center gap-2 border-b border-line px-5 py-3 text-sm font-semibold text-ink transition-colors hover:text-brand-ink lg:min-h-14">
         <BookOpen aria-hidden="true" className="size-4 shrink-0 text-brand-ink" />
-        <span className="flex-1">{SQL_TRACK_META.title}</span>
+        <span className="flex-1">{trackTitle}</span>
         <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0 text-ink-muted" />
       </Link>
       <section className="border-b border-line px-5 py-4">
@@ -83,7 +92,7 @@ export function KnowledgeTreePane({ onNodeSelected }: { onNodeSelected: () => vo
           <ChevronDown aria-hidden="true" className="size-4 text-ink-muted transition-transform duration-200 group-open:rotate-180" />
         </summary>
         <ul className="space-y-0.5 px-2">
-          {SQL_CURRICULUM_NODES.map((node) => {
+          {nodes.map((node) => {
             const status = nodeProgress[node.code]?.status ?? "locked";
             const isCurrent = node.code === activeNodeCode;
             return (

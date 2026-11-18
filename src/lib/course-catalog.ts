@@ -2,7 +2,7 @@ import { SQL_TRACK_META } from "@/lib/mock-curriculum";
 
 export const COURSE_GROUPS = ["计算机基础", "开发", "数据"] as const;
 
-type Course = {
+export type Course = {
   id: string;
   group: (typeof COURSE_GROUPS)[number];
   title: string;

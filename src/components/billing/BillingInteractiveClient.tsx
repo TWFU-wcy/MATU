@@ -1,18 +1,22 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, CheckCircle2, CreditCard, KeyRound, Layers, ShieldAlert, ShieldCheck } from "lucide-react";
+import { ArrowRight, CheckCircle2, CreditCard, KeyRound, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
-import { RedeemModal } from "@/components/billing/RedeemModal";
 import { IS_DEMO_MODE } from "@/lib/state/demo-config";
 import { useDemoControls, useWalletState } from "@/lib/state/hooks";
 
-export default function BillingPage() {
+const RedeemModal = dynamic(
+  () => import("@/components/billing/RedeemModal").then((mod) => mod.RedeemModal),
+  { ssr: false }
+);
+
+export function BillingInteractiveClient() {
   const { balances, isPackRefundFrozen } = useWalletState();
   const { togglePackRefundFrozen } = useDemoControls();
   const [modalOpen, setModalOpen] = useState(false);
@@ -22,24 +26,7 @@ export default function BillingPage() {
   const packBal = balances.find((b) => b.kind === "pack")?.available ?? 0;
 
   return (
-    <PageContainer width="narrow" className="space-y-7">
-      <PageHeader
-        eyebrow={
-          <>
-            <Layers aria-hidden="true" className="h-3.5 w-3.5" />
-            <span>MVP v0.1 算力方案</span>
-          </>
-        }
-        title="算力包与卡密兑换中心"
-        description="首版仅提供免费的 50 轮邮箱验证体验与 ¥9.9 / 300 轮轻量算力包。Pro 订阅、深度模型与高校版属后续阶段，当前不展示购买入口。"
-        actions={
-          <Link href="/account" className={buttonClass({ variant: "secondary", size: "md", className: "shrink-0" })}>
-            <span>查看额度明细流水</span>
-            <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-          </Link>
-        }
-      />
-
+    <>
       <section className="grid gap-5 lg:grid-cols-12">
         <Card className="flex flex-col justify-between lg:col-span-5">
           <div className="space-y-4">
@@ -168,24 +155,7 @@ export default function BillingPage() {
         </Alert>
       )}
 
-      <section className="grid gap-4 md:grid-cols-2">
-        <Card padding="sm" className="text-[12px] leading-relaxed text-ink-muted">
-          <div className="mb-1.5 text-[13px] font-semibold text-ink">额度消耗优先级说明</div>
-          <p>
-            日常学习依次消耗：<strong className="text-ink">体验包 (trial) → 算力包 (pack)</strong>
-            （禁止消耗 review 额度开启新课）；盲区复习依次消耗：
-            <strong className="text-ink">今日复习额度 (review) → 体验包 (trial) → 算力包 (pack)</strong>。
-          </p>
-        </Card>
-        <Card padding="sm" className="text-[12px] leading-relaxed text-ink-muted">
-          <div className="mb-1.5 text-[13px] font-semibold text-ink">“不设额度到期日”合规说明</div>
-          <p>
-            指已购入算力包在平台持续运营期间不因时间流逝清零；公开售卖前将正式公示隐私政策、数据删除与服务终止时未用额度处置规则。
-          </p>
-        </Card>
-      </section>
-
       {modalOpen && <RedeemModal open onClose={() => setModalOpen(false)} />}
-    </PageContainer>
+    </>
   );
 }

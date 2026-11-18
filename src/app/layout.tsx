@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans, Noto_Sans_SC } from "next/font/google";
-import { Footer } from "@/components/Footer";
-import { Navbar } from "@/components/Navbar";
 import { ThemeScript } from "@/components/ThemeScript";
 import { MatuStateProvider } from "@/lib/state/hooks";
 import "./globals.css";
@@ -60,11 +58,7 @@ export default function RootLayout({
           >
             跳到主要内容
           </a>
-          <Navbar />
-          <main id="main" className="flex-1">
-            {children}
-          </main>
-          <Footer />
+          {children}
         </MatuStateProvider>
       </body>
     </html>

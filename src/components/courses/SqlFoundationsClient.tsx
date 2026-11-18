@@ -7,11 +7,11 @@ import { ArrowLeft, ArrowRight, Check, ChevronRight, LockKeyhole } from "lucide-
 import { Alert } from "@/components/ui/Alert";
 import { buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { PageContainer } from "@/components/ui/PageContainer";
 import { QuestionText } from "@/components/ui/QuestionText";
-import { MOCK_QUESTIONS_BY_NODE, SQL_CURRICULUM_NODES, SQL_TRACK_META } from "@/lib/mock-curriculum";
+import type { PublicCourseTrackMeta } from "@/lib/curriculum-server";
 import { useLearnState } from "@/lib/state/hooks";
 import { nodeStatus } from "@/lib/status-presentation";
+import type { NodeQuestionPrompt, PublicCourseNode } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 function revealPreview(heading: HTMLHeadingElement | null) {
@@ -19,7 +19,15 @@ function revealPreview(heading: HTMLHeadingElement | null) {
   heading?.scrollIntoView({ block: "start" });
 }
 
-export default function SqlFoundationsPage() {
+export function SqlFoundationsClient({
+  track,
+  nodes,
+  questionsByNode,
+}: {
+  track: PublicCourseTrackMeta;
+  nodes: PublicCourseNode[];
+  questionsByNode: Record<string, NodeQuestionPrompt[]>;
+}) {
   const router = useRouter();
   const { activeNodeCode, activeRequest, nodeProgress, selectNode } = useLearnState();
   const [selectedCode, setSelectedCode] = useState(activeNodeCode);
@@ -27,12 +35,12 @@ export default function SqlFoundationsPage() {
   const previewHeading = useRef<HTMLHeadingElement>(null);
   const focusPreviewOnChange = useRef(false);
 
-  const node = SQL_CURRICULUM_NODES.find(({ code }) => code === selectedCode) ?? SQL_CURRICULUM_NODES[0];
+  const node = nodes.find(({ code }) => code === selectedCode) ?? nodes[0];
   const status = nodeProgress[node.code]?.status ?? "locked";
-  const questions = MOCK_QUESTIONS_BY_NODE[node.code] ?? [];
-  const masteredCount = SQL_CURRICULUM_NODES.filter(({ code }) => nodeProgress[code]?.status === "mastered").length;
-  const prerequisites = node.prerequisites.map((code) =>
-    SQL_CURRICULUM_NODES.find((item) => item.code === code)?.title ?? code
+  const questions = questionsByNode[node.code] ?? [];
+  const masteredCount = nodes.filter(({ code }) => nodeProgress[code]?.status === "mastered").length;
+  const prerequisites = node.prerequisites.map(
+    (code) => nodes.find((item) => item.code === code)?.title ?? code
   );
 
   useEffect(() => {
@@ -63,19 +71,28 @@ export default function SqlFoundationsPage() {
   };
 
   return (
-    <PageContainer width="wide" className="pt-5 pb-12 sm:pt-8 sm:pb-16">
-      <Link href="/courses" className="mb-3 inline-flex min-h-10 items-center gap-2 text-sm font-medium text-ink-muted hover:text-brand-ink hover:underline">
+    <>
+      <Link
+        href="/courses"
+        className="mb-3 inline-flex min-h-10 items-center gap-2 text-sm font-medium text-ink-muted hover:text-brand-ink hover:underline"
+      >
         <ArrowLeft aria-hidden="true" className="size-4" /> 全部课程
       </Link>
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b border-line pb-5 sm:pb-7">
         <div>
           <h1 className="text-[clamp(1.95rem,4.2vw,3.35rem)] leading-[1.14] font-semibold tracking-[-0.05em] text-ink">
-            {SQL_TRACK_META.title}
+            {track.title}
           </h1>
-          <p className="mt-3 max-w-xl text-base leading-relaxed text-ink-muted">从表、行与主键开始，逐步掌握查询、连接与事务。</p>
+          <p className="mt-3 max-w-xl text-base leading-relaxed text-ink-muted">
+            从表、行与主键开始，逐步掌握查询、连接与事务。
+          </p>
         </div>
         <p className="whitespace-nowrap text-sm text-ink-muted">
-          已掌握 <span className="num font-mono text-base font-semibold text-ink">{masteredCount} / {SQL_CURRICULUM_NODES.length}</span> 节
+          已掌握{" "}
+          <span className="num font-mono text-base font-semibold text-ink">
+            {masteredCount} / {nodes.length}
+          </span>{" "}
+          节
         </p>
       </header>
 
@@ -83,7 +100,7 @@ export default function SqlFoundationsPage() {
         <nav aria-label="SQL 章节目录" className="min-w-0">
           <h2 className="mb-2 text-sm font-semibold text-ink">章节目录</h2>
           <ol className="divide-y divide-line border-y border-line">
-            {SQL_CURRICULUM_NODES.map((item) => {
+            {nodes.map((item) => {
               const itemStatus = nodeProgress[item.code]?.status ?? "locked";
               const selected = item.code === node.code;
               return (
@@ -117,17 +134,30 @@ export default function SqlFoundationsPage() {
           <Card key={node.code} radius="panel" padding="none" className="matu-enter p-4 shadow-card sm:p-7 lg:p-9">
             <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-ink-muted">
               <span className="font-mono text-brand-ink">{node.code}</span>
-              <span aria-hidden="true" className="text-ink-subtle">·</span>
-              <span className={status === "mastered" ? "text-success" : undefined}>{nodeStatus(status).label}</span>
+              <span aria-hidden="true" className="text-ink-subtle">
+                ·
+              </span>
+              <span className={status === "mastered" ? "text-success" : undefined}>
+                {nodeStatus(status).label}
+              </span>
             </div>
-            <h2 id="preview-heading" ref={previewHeading} tabIndex={-1} className="scroll-mt-nav mt-2 text-2xl font-semibold tracking-tight text-ink outline-none sm:text-3xl">
+            <h2
+              id="preview-heading"
+              ref={previewHeading}
+              tabIndex={-1}
+              className="scroll-mt-nav mt-2 text-2xl font-semibold tracking-tight text-ink outline-none sm:text-3xl"
+            >
               {node.title}
             </h2>
 
             <section className="mt-6" aria-label="学习目标">
               <h3 className="text-sm font-semibold text-ink">这一节会学什么</h3>
               <ul className="mt-2 space-y-1.5 pl-5 text-sm leading-relaxed text-ink-muted marker:text-brand-ink sm:text-base">
-                {node.coreObjectives.map((objective) => <li key={objective} className="list-disc">{objective}</li>)}
+                {node.coreObjectives.map((objective) => (
+                  <li key={objective} className="list-disc">
+                    {objective}
+                  </li>
+                ))}
               </ul>
             </section>
 
@@ -141,7 +171,9 @@ export default function SqlFoundationsPage() {
                   <QuestionText text={questions[0].promptToStudent} />
                 </div>
                 <details className="matu-details mt-3 text-sm leading-relaxed text-ink-muted">
-                  <summary className="cursor-pointer rounded-sm font-medium hover:text-brand-ink">SQLite / PostgreSQL 备注</summary>
+                  <summary className="cursor-pointer rounded-sm font-medium hover:text-brand-ink">
+                    SQLite / PostgreSQL 备注
+                  </summary>
                   <p className="mt-2">{node.dialectNotes}</p>
                 </details>
               </section>
@@ -167,11 +199,15 @@ export default function SqlFoundationsPage() {
               {activeRequest && status !== "locked" && node.code !== activeNodeCode && (
                 <p className="mt-2 text-sm text-ink-muted">请先处理工作台中的在途请求。</p>
               )}
-              {error && <Alert tone="warning" role="alert" className="mt-3">{error}</Alert>}
+              {error && (
+                <Alert tone="warning" role="alert" className="mt-3">
+                  {error}
+                </Alert>
+              )}
             </div>
           </Card>
         </article>
       </div>
-    </PageContainer>
+    </>
   );
 }

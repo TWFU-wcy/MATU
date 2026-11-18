@@ -4,8 +4,18 @@ import { useState } from "react";
 import { KnowledgeTreePane } from "@/components/learn/KnowledgeTreePane";
 import { SocraticChatPane } from "@/components/learn/SocraticChatPane";
 import { Tabs } from "@/components/ui/Tabs";
+import type { PublicCourseTrackMeta } from "@/lib/curriculum-server";
+import type { NodeQuestionPrompt, PublicCourseNode } from "@/lib/types";
 
-export default function LearnPage() {
+export function LearnWorkbenchClient({
+  track,
+  nodes,
+  questionsByNode,
+}: {
+  track: PublicCourseTrackMeta;
+  nodes: PublicCourseNode[];
+  questionsByNode: Record<string, NodeQuestionPrompt[]>;
+}) {
   const [mobilePane, setMobilePane] = useState<"chat" | "tree">("chat");
 
   return (
@@ -28,12 +38,16 @@ export default function LearnPage() {
       <div
         className={`min-h-0 min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:border-r lg:border-line lg:bg-surface ${mobilePane === "chat" ? "hidden lg:block" : "block"}`}
       >
-        <KnowledgeTreePane onNodeSelected={() => setMobilePane("chat")} />
+        <KnowledgeTreePane
+          trackTitle={track.title}
+          nodes={nodes}
+          onNodeSelected={() => setMobilePane("chat")}
+        />
       </div>
       <div
         className={`mx-auto min-h-0 w-full max-w-5xl lg:col-start-2 lg:row-start-2 lg:px-8 lg:pb-6 ${mobilePane === "tree" ? "hidden lg:block" : "block"}`}
       >
-        <SocraticChatPane />
+        <SocraticChatPane nodes={nodes} questionsByNode={questionsByNode} />
       </div>
     </div>
   );

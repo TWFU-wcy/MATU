@@ -12,6 +12,7 @@ import { Tabs } from "@/components/ui/Tabs";
 import { MOCK_QUESTIONS_BY_NODE, SQL_CURRICULUM_NODES } from "@/lib/mock-curriculum";
 import { useDemoControls, useLearnState } from "@/lib/state/hooks";
 import { MESSAGE_STATUS } from "@/lib/status-presentation";
+import type { NodeQuestionPrompt, PublicCourseNode } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const CHECK_LABELS = ["概念", "边界", "应用", "变式"];
@@ -22,7 +23,13 @@ const CHECK_TYPE_LABEL: Record<string, string> = {
   application: "应用",
 };
 
-export function SocraticChatPane() {
+export function SocraticChatPane({
+  nodes = SQL_CURRICULUM_NODES,
+  questionsByNode = MOCK_QUESTIONS_BY_NODE,
+}: {
+  nodes?: PublicCourseNode[];
+  questionsByNode?: Record<string, NodeQuestionPrompt[]>;
+} = {}) {
   const {
     activeNodeCode,
     activeQuestionIndex,
@@ -47,8 +54,8 @@ export function SocraticChatPane() {
   const scrollBtnRef = useRef<HTMLButtonElement>(null);
   const isAtBottomRef = useRef(true);
 
-  const node = SQL_CURRICULUM_NODES.find((item) => item.code === activeNodeCode);
-  const questions = MOCK_QUESTIONS_BY_NODE[activeNodeCode] ?? [];
+  const node = nodes.find((item) => item.code === activeNodeCode);
+  const questions = questionsByNode[activeNodeCode] ?? [];
   const currentQuestion = questions[activeQuestionIndex] ?? questions[0];
   const needsIndependentCheck = nodeProgress[activeNodeCode]?.needsIndependentCheck;
   const canSend = !activeRequest && input.trim().length > 0;
