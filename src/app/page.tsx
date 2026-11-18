@@ -1,70 +1,139 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, BookOpen, ChevronRight, Compass, GitBranch, MessageCircle, RotateCcw } from "lucide-react";
 import { HeroInteractiveTrial } from "@/components/home/HeroInteractiveTrial";
-import { buttonClass } from "@/components/ui/Button";
 import { PageContainer } from "@/components/ui/PageContainer";
-import { SQL_CURRICULUM_NODES, SQL_TRACK_META } from "@/lib/mock-curriculum";
 
-const CHAPTERS = ["建模与筛选", "空值与排序", "聚合与连接", "子查询与事务"];
+const LEARNING_STEPS = [
+  {
+    title: "沿着路线找到起点",
+    description: "按前置知识组织课程。打开当前节点，就知道这节要弄懂什么、后面能学什么。",
+    icon: GitBranch,
+  },
+  {
+    title: "用追问理清思路",
+    description: "先写下自己的判断。卡住时，导师从概念、边界到关键步骤逐层提示，留出自己推导的空间。",
+    icon: MessageCircle,
+  },
+  {
+    title: "把盲区变成下一次练习",
+    description: "用独立变式检查能否迁移。没弄清楚的部分进入复习，下一次从具体卡点继续。",
+    icon: RotateCcw,
+  },
+];
+
+const EXAMPLE_ROUTE = [
+  { title: "定位问题", detail: "先找出请求、查询还是页面渲染变慢", color: "bg-[#a5b8ff]" },
+  { title: "拆开知识点", detail: "请求流程、数据库查询、数据量与开销", color: "bg-[#a7dbbe]" },
+  { title: "找到学习方向", detail: "计算机网络 · 数据库 · 前端开发", color: "bg-[#edc888]" },
+];
 
 export default function HomePage() {
   return (
     <>
-      <section className="border-b border-line bg-surface-muted/35">
-        <PageContainer width="wide" className="grid items-center gap-9 py-10 sm:gap-12 sm:py-16 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1fr)] lg:gap-16 lg:py-21">
+      <section className="relative isolate overflow-hidden bg-[#101a2c] text-[#f7f7ff]" aria-labelledby="home-heading">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_80%_20%,#304888_0%,transparent_58%),linear-gradient(130deg,#101a2c_45%,#182749_100%)]" />
+        <div aria-hidden="true" className="absolute -top-60 -right-28 -z-10 aspect-square w-[46rem] rounded-full border border-white/10 shadow-[0_0_0_60px_#ffffff07,0_0_0_120px_#ffffff04] max-sm:hidden" />
+        <PageContainer width="wide" className="grid items-center gap-11 py-14 sm:gap-14 sm:py-20 lg:grid-cols-[1fr_minmax(0,0.87fr)] lg:gap-20 lg:py-24">
           <div className="min-w-0">
-            <h1 className="text-[clamp(2.35rem,5.1vw,4.25rem)] leading-[1.1] font-semibold tracking-[-0.055em] text-ink">
-              读懂 <span className="text-brand-ink">SQL</span>
-              <br className="hidden sm:block" /> 的每一步。
+            <p className="mb-4 text-sm font-medium tracking-wide text-[#bdcbf1]">码途 MATU · 计算机学习平台</p>
+            <h1 id="home-heading" className="text-[clamp(2.6rem,5.65vw,4.9rem)] leading-[1.13] font-semibold tracking-[-0.055em]">
+              <span className="block">从一个问题，</span>
+              <span className="block text-[#b1c2ff]">学会一类问题。</span>
             </h1>
-            <p className="mt-4 max-w-[28rem] text-base leading-[1.8] text-ink-muted sm:mt-6 sm:text-lg">
-              先推导查询结果，再用导师的追问检验你的思路。
+            <p className="mt-5 max-w-[30rem] text-base leading-[1.85] text-pretty text-[#d0d9f1] sm:mt-6 sm:text-lg">
+              码途把计算机知识编成学习路线。跟着导师推导，用独立练习验证理解，再复习还没弄懂的地方。
             </p>
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 sm:mt-8">
-              <Link href="/learn" className={buttonClass({ size: "lg" })}>
-                开始学习
-                <ArrowRight aria-hidden="true" className="size-4" />
+            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 sm:mt-9">
+              <Link href="/courses" className="inline-flex min-h-11 items-center gap-2 rounded-control bg-[#e4ebff] px-4 py-2.5 text-sm font-semibold text-[#14254d] hover:bg-white">
+                探索课程路线 <ArrowRight aria-hidden="true" className="size-4" />
               </Link>
-              <a href="#curriculum" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-brand-ink hover:underline">
-                查看课程路线
+              <a href="#method" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[#edf1ff] hover:underline">
+                了解码途 <ArrowDown aria-hidden="true" className="size-4" />
               </a>
             </div>
           </div>
 
+          <figure className="min-w-0 rounded-panel border border-[#526794] bg-[#192640]/95 p-5 shadow-[0_20px_50px_-20px_#070d1d] sm:p-7">
+            <figcaption className="flex items-center gap-2 text-sm font-medium text-[#cbd7f6]">
+              <Compass aria-hidden="true" className="size-4 text-[#a5b8ff]" />
+              从题目到学习方向 · 示例
+            </figcaption>
+            <blockquote className="mt-3.5 rounded-control border border-[#465d8c] bg-[#243655] px-4 py-3.5 text-lg leading-relaxed font-medium text-[#f7f7ff] sm:text-xl">
+              为什么网页的数据一多就变慢？
+            </blockquote>
+            <ol className="mt-4">
+              {EXAMPLE_ROUTE.map(({ title, detail, color }, index) => (
+                <li key={title} className="relative flex items-start gap-3 py-2.5">
+                  <span aria-hidden="true" className={`relative z-10 mt-1.5 size-2.5 shrink-0 rounded-full ${color}`} />
+                  {index < EXAMPLE_ROUTE.length - 1 && <span aria-hidden="true" className="absolute top-5 bottom-[-0.75rem] left-[0.28rem] w-px bg-[#526794]" />}
+                  <span>
+                    <span className="block text-sm font-semibold text-[#f4f6ff]">{title}</span>
+                    <span className="mt-1 block text-sm leading-relaxed text-[#c2cfee]">{detail}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <Link href="/explore" className="mt-4 flex items-center gap-2 border-t border-[#415577] pt-4 text-sm font-medium text-[#dae3ff] hover:underline">
+              看一道题怎样拆开 <ArrowUpRight aria-hidden="true" className="size-4" />
+            </Link>
+          </figure>
+        </PageContainer>
+      </section>
+
+      <section id="method" aria-labelledby="method-heading" className="border-b border-line">
+        <PageContainer width="wide" className="py-12 sm:py-18 lg:py-22">
+          <div className="grid gap-4 md:grid-cols-2 md:items-end md:gap-10">
+            <h2 id="method-heading" className="text-[clamp(1.9rem,3.8vw,3.2rem)] leading-tight font-semibold tracking-[-0.045em] text-ink">在码途，怎么学？</h2>
+            <p className="max-w-xl text-base leading-[1.8] text-ink-muted">适合正在打基础的计算机学生、转码学习者，以及想从一道具体题补齐知识的人。</p>
+          </div>
+          <ol className="mt-7 grid divide-y divide-line border-y border-line md:mt-10 md:grid-cols-3 md:divide-x md:divide-y-0">
+            {LEARNING_STEPS.map(({ title, description, icon: Icon }) => (
+              <li key={title} className="py-5 md:px-6 md:py-7 md:first:pl-0 md:last:pr-0">
+                <div className="mb-3 flex size-10 items-center justify-center rounded-control bg-brand-soft text-brand-ink">
+                  <Icon aria-hidden="true" className="size-5" />
+                </div>
+                <h3 className="text-lg font-semibold text-ink">{title}</h3>
+                <p className="mt-2 max-w-[27rem] text-base leading-relaxed text-ink-muted">{description}</p>
+              </li>
+            ))}
+          </ol>
+        </PageContainer>
+      </section>
+
+      <section aria-labelledby="try-heading" className="border-b border-line bg-surface-muted/45">
+        <PageContainer width="wide" className="grid items-center gap-7 py-12 sm:py-18 lg:grid-cols-[0.8fr_1fr] lg:gap-16 lg:py-22">
+          <div>
+            <h2 id="try-heading" className="text-[clamp(1.9rem,3.8vw,3.2rem)] leading-tight font-semibold tracking-[-0.045em] text-ink">亲手试一次，<br className="hidden sm:block" />感受导师怎么追问。</h2>
+            <p className="mt-4 max-w-lg text-base leading-[1.8] text-ink-muted">选一个你觉得对的答案，看看追问会把注意力放在哪里。这里用数据库中的空值举例。</p>
+            <Link href="/learn" className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand-ink hover:underline">
+              打开学习工作台 <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
+          </div>
           <HeroInteractiveTrial />
         </PageContainer>
       </section>
 
-      <section id="curriculum" aria-labelledby="curriculum-heading" className="scroll-mt-12">
-        <PageContainer width="wide" className="py-10 sm:py-16 lg:py-18">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h2 id="curriculum-heading" className="text-[clamp(1.65rem,3.3vw,2.6rem)] leading-tight font-semibold tracking-[-0.04em] text-ink">
-                {SQL_TRACK_META.title}
-              </h2>
-              <p className="mt-2 text-base leading-relaxed text-ink-muted">从表和主键起步，沿着 8 个节点学到事务。</p>
-            </div>
-            <Link href="/courses" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-brand-ink hover:underline">
-              浏览全部章节
-              <ArrowUpRight aria-hidden="true" className="size-4" />
+      <section aria-labelledby="start-heading">
+        <PageContainer width="wide" className="py-12 sm:py-18 lg:py-22">
+          <h2 id="start-heading" className="text-[clamp(1.9rem,3.8vw,3.2rem)] leading-tight font-semibold tracking-[-0.045em] text-ink">找到你的起点</h2>
+          <div className="mt-6 grid gap-3 sm:mt-8 sm:grid-cols-2 sm:gap-5">
+            <Link href="/courses" className="group flex items-start gap-4 rounded-panel border border-line bg-surface px-4 py-5 hover:border-brand-line sm:p-6">
+              <BookOpen aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand-ink" />
+              <div className="flex-1">
+                <h3 className="text-base font-semibold text-ink">按课程开始</h3>
+                <p className="mt-1 text-sm leading-relaxed text-ink-muted">搜索想补的领域，预览课程大纲，按前置知识逐节学习。</p>
+              </div>
+              <ChevronRight aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-ink-subtle group-hover:text-brand-ink" />
+            </Link>
+            <Link href="/explore" className="group flex items-start gap-4 rounded-panel border border-line bg-surface px-4 py-5 hover:border-brand-line sm:p-6">
+              <Compass aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand-ink" />
+              <div className="flex-1">
+                <h3 className="text-base font-semibold text-ink">从一道题开始</h3>
+                <p className="mt-1 text-sm leading-relaxed text-ink-muted">不知道该学什么时，试试把题目拆成知识点，再看它们分别属于哪些领域。</p>
+              </div>
+              <ChevronRight aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-ink-subtle group-hover:text-brand-ink" />
             </Link>
           </div>
-
-          <ol className="mt-6 grid border-y border-line sm:grid-cols-2 lg:mt-8 lg:grid-cols-4">
-            {CHAPTERS.map((chapter, index) => (
-              <li key={chapter} className="border-b border-line py-4 last:border-b-0 sm:py-5 sm:nth-[3]:border-b-0 lg:border-b-0 lg:pr-5 lg:not-first:border-l lg:not-first:pl-5">
-                <h3 className="text-base font-semibold text-ink">{chapter}</h3>
-                <ul className="mt-2 space-y-1.5 text-sm text-ink-muted">
-                  {SQL_CURRICULUM_NODES.slice(index * 2, index * 2 + 2).map((node) => (
-                    <li key={node.code} className="flex items-baseline gap-2.5">
-                      <span className="font-mono text-xs text-ink-subtle">{node.code}</span>
-                      <span>{node.title}</span>
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ol>
         </PageContainer>
       </section>
     </>

@@ -1,170 +1,111 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, ChevronRight, LockKeyhole } from "lucide-react";
-import { Alert } from "@/components/ui/Alert";
+import Link from "next/link";
+import { useState } from "react";
+import { ArrowRight, ChevronDown, Compass, Search } from "lucide-react";
 import { buttonClass } from "@/components/ui/Button";
 import { PageContainer } from "@/components/ui/PageContainer";
-import { QuestionText } from "@/components/ui/QuestionText";
-import { MOCK_QUESTIONS_BY_NODE, SQL_CURRICULUM_NODES, SQL_TRACK_META } from "@/lib/mock-curriculum";
-import { useMockState } from "@/lib/mock-state";
-import { nodeStatus } from "@/lib/status-presentation";
+import { COURSES, COURSE_GROUPS } from "@/lib/course-catalog";
 import { cn } from "@/lib/utils";
 
-function revealPreview(heading: HTMLHeadingElement | null) {
-  heading?.focus({ preventScroll: true });
-  heading?.scrollIntoView({ block: "start" });
-}
+const FILTERS = ["全部", ...COURSE_GROUPS] as const;
 
 export default function CoursesPage() {
-  const router = useRouter();
-  const { activeNodeCode, activeRequest, nodeProgress, selectNode } = useMockState();
-  const [selectedCode, setSelectedCode] = useState(activeNodeCode);
-  const [error, setError] = useState("");
-  const previewHeading = useRef<HTMLHeadingElement>(null);
-  const focusPreviewOnChange = useRef(false);
-
-  const node = SQL_CURRICULUM_NODES.find(({ code }) => code === selectedCode) ?? SQL_CURRICULUM_NODES[0];
-  const status = nodeProgress[node.code]?.status ?? "locked";
-  const questions = MOCK_QUESTIONS_BY_NODE[node.code] ?? [];
-  const masteredCount = SQL_CURRICULUM_NODES.filter(({ code }) => nodeProgress[code]?.status === "mastered").length;
-  const prerequisites = node.prerequisites.map((code) =>
-    SQL_CURRICULUM_NODES.find((item) => item.code === code)?.title ?? code
-  );
-
-  useEffect(() => {
-    if (focusPreviewOnChange.current) {
-      revealPreview(previewHeading.current);
-      focusPreviewOnChange.current = false;
-    }
-  }, [selectedCode]);
-
-  const preview = (code: string) => {
-    if (window.matchMedia("(width < 64rem)").matches) {
-      if (code === selectedCode) revealPreview(previewHeading.current);
-      else focusPreviewOnChange.current = true;
-    }
-    setSelectedCode(code);
-    setError("");
-  };
-
-  const startLesson = () => {
-    if (node.code !== activeNodeCode) {
-      const result = selectNode(node.code);
-      if (!result.ok) {
-        setError(result.error ?? "暂时无法打开这一节。");
-        return;
-      }
-    }
-    router.push("/learn");
-  };
+  const [query, setQuery] = useState("");
+  const [group, setGroup] = useState<(typeof FILTERS)[number]>("全部");
+  const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const courses = COURSES.filter((course) => {
+    const searchable = [course.title, course.group, course.description, ...course.topics, course.keywords].join(" ").toLowerCase();
+    return (group === "全部" || group === course.group) && terms.every((term) => searchable.includes(term));
+  });
 
   return (
-    <PageContainer width="wide" className="pt-8 pb-12 sm:pt-12 sm:pb-16 lg:pt-14">
-      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b border-line pb-5 sm:pb-7">
+    <PageContainer width="wide" className="py-9 sm:py-14 lg:py-16">
+      <header className="flex flex-wrap items-end justify-between gap-5 border-b border-line pb-6 sm:pb-8">
         <div>
-          <h1 className="text-[clamp(1.95rem,4.2vw,3.35rem)] leading-[1.14] font-semibold tracking-[-0.05em] text-ink">
-            {SQL_TRACK_META.title}
-          </h1>
-          <p className="mt-3 max-w-xl text-base leading-relaxed text-ink-muted">从表、行与主键开始，逐步掌握查询、连接与事务。</p>
+          <h1 className="text-[clamp(2rem,4.5vw,3.65rem)] leading-tight font-semibold tracking-[-0.05em] text-ink">探索课程</h1>
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-ink-muted">按领域浏览课程，或直接搜索想弄懂的概念。当前可试学 SQL，其他路线提供样例大纲。</p>
         </div>
-        <p className="whitespace-nowrap text-sm text-ink-muted">
-          已掌握 <span className="num font-mono text-base font-semibold text-ink">{masteredCount} / {SQL_CURRICULUM_NODES.length}</span> 节
-        </p>
+        <Link href="/explore" className={buttonClass({ variant: "secondary", size: "md" })}>
+          <Compass aria-hidden="true" className="size-4 text-brand-ink" />
+          不确定从哪开始？
+          <ArrowRight aria-hidden="true" className="size-4" />
+        </Link>
       </header>
 
-      <div className="grid gap-7 pt-6 sm:pt-8 lg:grid-cols-[minmax(16rem,23rem)_minmax(0,1fr)] lg:gap-12">
-        <nav aria-label="SQL 章节目录" className="min-w-0">
-          <h2 className="mb-2 text-sm font-semibold text-ink">章节目录</h2>
-          <ol className="divide-y divide-line border-y border-line">
-            {SQL_CURRICULUM_NODES.map((item) => {
-              const itemStatus = nodeProgress[item.code]?.status ?? "locked";
-              const selected = item.code === node.code;
-              return (
-                <li key={item.code}>
-                  <button
-                    type="button"
-                    aria-current={selected ? "true" : undefined}
-                    aria-controls="lesson-preview"
-                    onClick={() => preview(item.code)}
-                    className={cn(
-                      "flex min-h-12 w-full items-center gap-3 border-l-2 px-2.5 py-2.5 text-left text-sm outline-offset-[-3px] transition-colors sm:min-h-13.5 sm:px-3",
-                      selected
-                        ? "border-l-brand bg-brand-soft font-semibold text-brand-ink"
-                        : "border-l-transparent text-ink hover:bg-surface-muted"
-                    )}
-                  >
-                    <span className="shrink-0 font-mono text-xs text-ink-muted">{item.code}</span>
-                    <span className="flex-1">{item.title}</span>
-                    {itemStatus === "mastered" && <Check aria-label="已掌握" className="size-4 shrink-0 text-success" />}
-                    {itemStatus === "stuck" && <span className="text-xs text-danger">待纠正</span>}
-                    {itemStatus === "locked" && <LockKeyhole aria-label="未解锁" className="size-3.5 shrink-0 text-ink-subtle" />}
-                    {selected && itemStatus === "learning" && <ChevronRight aria-hidden="true" className="size-4 shrink-0" />}
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
+      <section aria-label="搜索和筛选课程" className="flex flex-col gap-4 py-6 md:flex-row md:items-center md:justify-between">
+        <label className="flex min-h-12 w-full items-center gap-2.5 rounded-control border border-line bg-surface px-3.5 focus-within:border-brand md:max-w-md">
+          <Search aria-hidden="true" className="size-5 shrink-0 text-ink-subtle" />
+          <span className="sr-only">搜索课程、领域或关键词</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="搜索领域或关键词，如网络、Python、JOIN"
+            className="w-full min-w-0 bg-transparent py-2.5 text-base text-ink placeholder:text-ink-subtle focus:outline-none"
+          />
+        </label>
+        <div role="group" aria-label="课程领域" className="flex flex-wrap gap-2">
+          {FILTERS.map((filter) => (
+            <button
+              key={filter}
+              type="button"
+              aria-pressed={group === filter}
+              onClick={() => setGroup(filter)}
+              className={cn(
+                "min-h-10 rounded-pill border px-3.5 text-sm font-medium transition-colors",
+                group === filter ? "border-brand-line bg-brand-soft text-brand-ink" : "border-line bg-surface text-ink-muted hover:text-ink"
+              )}
+            >
+              {filter}
+            </button>
+          ))}
+        </div>
+      </section>
 
-        <article id="lesson-preview" aria-labelledby="preview-heading" className="min-w-0 rounded-panel border border-line bg-surface p-4 shadow-card sm:p-7 lg:p-9">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-ink-muted">
-            <span className="font-mono text-brand-ink">{node.code}</span>
-            <span aria-hidden="true" className="text-ink-subtle">·</span>
-            <span className={status === "mastered" ? "text-success" : undefined}>{nodeStatus(status).label}</span>
-          </div>
-          <h2 id="preview-heading" ref={previewHeading} tabIndex={-1} className="mt-2 scroll-mt-14 text-2xl font-semibold tracking-tight text-ink outline-none sm:text-3xl">
-            {node.title}
-          </h2>
-
-          <section className="mt-6" aria-label="学习目标">
-            <h3 className="text-sm font-semibold text-ink">这一节会学什么</h3>
-            <ul className="mt-2 space-y-1.5 pl-5 text-sm leading-relaxed text-ink-muted marker:text-brand-ink sm:text-base">
-              {node.coreObjectives.map((objective) => <li key={objective} className="list-disc">{objective}</li>)}
-            </ul>
-          </section>
-
-          {questions[0] && (
-            <section className="mt-6 border-t border-line pt-5" aria-label="题目预览">
-              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="text-sm font-semibold text-brand-ink">示例题</h3>
-                <span className="text-xs text-ink-muted">本节 {questions.length} 题</span>
+      <p className="mb-3 text-sm text-ink-muted" role="status">找到 {courses.length} 条路线</p>
+      {courses.length ? (
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {courses.map((course) => (
+            <li
+              id={course.id}
+              key={course.id}
+              className="scroll-mt-14 rounded-panel border border-line bg-surface p-5 shadow-card target:border-brand-line target:bg-brand-soft/35 sm:p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-ink-muted">
+                <span>{course.group}</span>
+                <span className={course.lessonPath ? "text-success" : undefined}>{course.lessonPath ? "可试学" : "样例预览"}</span>
               </div>
-              <div className="text-base leading-[1.8] break-words whitespace-pre-line text-ink">
-                <QuestionText text={questions[0].promptToStudent} />
-              </div>
-              <details className="mt-3 text-sm leading-relaxed text-ink-muted">
-                <summary className="cursor-pointer rounded-sm font-medium hover:text-brand-ink">SQLite / PostgreSQL 备注</summary>
-                <p className="mt-2">{node.dialectNotes}</p>
-              </details>
-            </section>
-          )}
-
-          <div className="mt-6 border-t border-line pt-5">
-            {status === "locked" ? (
-              <p className="flex items-start gap-2 text-sm leading-relaxed text-ink-muted">
-                <LockKeyhole aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-                <span>先掌握「{prerequisites.join("」与「")}」，即可解锁本节。</span>
-              </p>
-            ) : (
-              <button
-                type="button"
-                onClick={startLesson}
-                disabled={Boolean(activeRequest) && node.code !== activeNodeCode}
-                className={buttonClass({ size: "md" })}
-              >
-                {activeRequest && node.code === activeNodeCode ? "返回工作台" : "开始这一节"}
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </button>
-            )}
-            {activeRequest && status !== "locked" && node.code !== activeNodeCode && (
-              <p className="mt-2 text-sm text-ink-muted">请先处理工作台中的在途请求。</p>
-            )}
-            {error && <Alert tone="warning" role="alert" className="mt-3">{error}</Alert>}
+              <h2 className="mt-2 text-xl font-semibold tracking-tight text-ink">{course.title}</h2>
+              <p className="mt-2 text-sm leading-relaxed text-ink-muted">{course.description}</p>
+              {course.lessonPath ? (
+                <Link href={course.lessonPath} className="mt-4 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-brand-ink hover:underline">
+                  查看 8 个章节 <ArrowRight aria-hidden="true" className="size-4" />
+                </Link>
+              ) : (
+                <details className="group mt-4">
+                  <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-control text-sm font-medium text-brand-ink [&::-webkit-details-marker]:hidden">
+                    查看样例大纲
+                    <ChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <ul className="mt-1 list-disc space-y-1.5 border-t border-line pt-3 pl-5 text-sm leading-relaxed text-ink-muted">
+                    {course.topics.map((topic) => <li key={topic}>{topic}</li>)}
+                  </ul>
+                </details>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="rounded-panel border border-line bg-surface p-6 text-ink sm:p-8">
+          <h2 className="font-semibold">没有找到相关课程</h2>
+          <p className="mt-2 text-sm leading-relaxed text-ink-muted">试试更短的关键词，或把你遇到的问题交给学习方向引导。</p>
+          <div className="mt-3 flex flex-wrap gap-3">
+            <button type="button" onClick={() => { setQuery(""); setGroup("全部"); }} className={buttonClass({ variant: "secondary", size: "sm" })}>清空筛选</button>
+            <Link href="/explore" className={buttonClass({ variant: "ghost", size: "sm" })}>从一道题开始</Link>
           </div>
-        </article>
-      </div>
+        </div>
+      )}
     </PageContainer>
   );
 }

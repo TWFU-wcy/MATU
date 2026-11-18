@@ -22,6 +22,7 @@ const NAV_ITEMS = [
 
 export function Navbar() {
   const pathname = usePathname();
+  const activeHref = pathname.startsWith("/courses/") || pathname === "/explore" ? "/courses" : pathname;
   const { isLoggedIn, email, balances, isPackRefundFrozen, misconceptions } = useMockState();
 
   const totalAvailable = balances.reduce((acc, b) => {
@@ -39,12 +40,12 @@ export function Navbar() {
 
           <nav aria-label="主导航" className="hidden items-center gap-0.5 md:flex">
             {NAV_ITEMS.map((item) => {
-              const active = pathname === item.href;
+              const active = activeHref === item.href;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  aria-current={active ? "page" : undefined}
+                  aria-current={active ? (pathname === item.href ? "page" : "location") : undefined}
                   className={cn(
                     "relative inline-flex items-center gap-1.5 rounded-control px-2.5 py-1.5 text-[13px] font-medium transition-colors duration-150",
                     active ? "text-ink" : "text-ink-muted hover:bg-surface-muted hover:text-ink"
@@ -124,12 +125,12 @@ export function Navbar() {
 
       <nav aria-label="主导航" className="flex items-center justify-between gap-1 overflow-x-auto border-t border-line px-4 py-1.5 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
         {NAV_ITEMS.map((item) => {
-          const active = pathname === item.href;
+          const active = activeHref === item.href;
           return (
             <Link
               key={item.href}
               href={item.href}
-              aria-current={active ? "page" : undefined}
+              aria-current={active ? (pathname === item.href ? "page" : "location") : undefined}
               className={cn(
                 "shrink-0 rounded-control px-2.5 py-1 text-[12px] font-medium transition-colors duration-150",
                 active

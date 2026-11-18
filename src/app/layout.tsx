@@ -26,9 +26,9 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "码途 MATU — 苏格拉底式计算机学习工作台",
+  title: "码途 MATU — 计算机学习平台",
   description:
-    "面向计算机学习者的中文苏格拉底学习工作台：结构化课程依赖、Tier 0–3 分层引导、30/30/40 独立验证与盲区间隔复习。",
+    "沿着计算机课程路线学习，跟着导师追问推导思路，通过独立练习验证理解，并复习自己的学习盲区。",
 };
 
 export const viewport: Viewport = {
