@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -19,7 +19,31 @@ export function Tabs({
   className?: string;
   size?: "sm" | "md";
 }) {
+  const listRef = useRef<HTMLDivElement>(null);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
+
+  const measureIndicator = useCallback(() => {
+    const activeIndex = items.findIndex((item) => item.value === value);
+    const activeBtn = refs.current[activeIndex];
+    if (!activeBtn) {
+      setIndicator(null);
+      return;
+    }
+    setIndicator({ left: activeBtn.offsetLeft, width: activeBtn.offsetWidth });
+  }, [items, value]);
+
+  useLayoutEffect(() => {
+    measureIndicator();
+  }, [measureIndicator]);
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => measureIndicator());
+    ro.observe(list);
+    return () => ro.disconnect();
+  }, [measureIndicator]);
 
   const selectAt = (targetIndex: number) => {
     const el = refs.current[targetIndex];
@@ -46,13 +70,24 @@ export function Tabs({
 
   return (
     <div
+      ref={listRef}
       role="tablist"
       aria-label={label}
       className={cn(
-        "inline-flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto rounded-control border border-line bg-surface-muted p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        "relative inline-flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto rounded-control border border-line bg-surface-muted p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         className
       )}
     >
+      {indicator && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0.5 bottom-0.5 left-0 rounded-chip bg-surface shadow-card transition-[transform,width] duration-250 ease-[var(--ease-enter)]"
+          style={{
+            width: `${indicator.width}px`,
+            transform: `translateX(${indicator.left}px)`,
+          }}
+        />
+      )}
       {items.map((item, index) => {
         const active = item.value === value;
         return (
@@ -72,10 +107,12 @@ export function Tabs({
             }}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              "shrink-0 rounded-chip font-medium transition-[background-color,color,box-shadow] duration-150",
+              "relative z-10 shrink-0 rounded-chip font-medium transition-colors duration-150",
               size === "sm" ? "px-2.5 py-1 text-[12px]" : "px-3 py-1.5 text-[13px]",
               active
-                ? "bg-surface text-ink shadow-card"
+                ? indicator
+                  ? "text-ink"
+                  : "bg-surface text-ink shadow-card"
                 : "text-ink-subtle hover:text-ink"
             )}
           >

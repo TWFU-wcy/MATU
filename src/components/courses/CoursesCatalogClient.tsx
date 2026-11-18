@@ -72,8 +72,13 @@ export function CoursesCatalogClient({
       </p>
       {filteredCourses.length ? (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredCourses.map((course) => (
-            <li id={course.id} key={course.id} className="scroll-mt-nav">
+          {filteredCourses.map((course, index) => (
+            <li
+              id={course.id}
+              key={`${group}-${course.id}`}
+              className="matu-enter scroll-mt-nav"
+              style={{ animationDelay: `${Math.min(index, 5) * 45}ms` }}
+            >
               <Card
                 radius="panel"
                 padding="none"

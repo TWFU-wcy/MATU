@@ -44,6 +44,7 @@ export default function RootLayout({
   return (
     <html
       lang="zh-CN"
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`${plexSans.variable} ${notoSansSC.variable} ${plexMono.variable}`}
     >

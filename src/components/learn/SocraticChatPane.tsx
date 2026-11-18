@@ -144,7 +144,11 @@ export function SocraticChatPane({
           className="slim-scroll h-full overflow-y-auto outline-none"
         >
           <div className="mx-auto w-full max-w-3xl px-4 sm:px-7 lg:px-9">
-            <section className="border-b border-line py-5 sm:py-7" aria-labelledby="current-question-heading">
+            <section
+              key={currentQuestion?.questionId ?? activeNodeCode}
+              className="matu-enter border-b border-line py-5 sm:py-7"
+              aria-labelledby="current-question-heading"
+            >
               <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 id="current-question-heading" className="text-sm font-semibold text-brand-ink">
@@ -198,7 +202,16 @@ export function SocraticChatPane({
                         </span>
                       )}
                       {message.status !== "completed" && (
-                        <span className="text-xs text-ink-muted">{MESSAGE_STATUS[message.status].label}</span>
+                        <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
+                          <span>{MESSAGE_STATUS[message.status].label}</span>
+                          {isDraft && (
+                            <span className="matu-typing-dots inline-flex items-center gap-0.5" aria-hidden="true">
+                              <span className="size-1 rounded-full bg-brand" />
+                              <span className="size-1 rounded-full bg-brand" />
+                              <span className="size-1 rounded-full bg-brand" />
+                            </span>
+                          )}
+                        </span>
                       )}
                     </div>
                     <div className="text-base leading-[1.7] break-words whitespace-pre-wrap text-ink">

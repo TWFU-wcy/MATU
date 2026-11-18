@@ -35,9 +35,9 @@ export function EvidenceTriad({
             <div
               key={segment.key}
               className={cn(
-                "rounded-control border px-2 py-2 text-center",
+                "rounded-control border px-2 py-2 text-center transition-colors duration-300",
                 passed
-                  ? "border-success-line bg-success-soft text-success"
+                  ? "matu-pop border-success-line bg-success-soft text-success"
                   : "border-line bg-surface-muted text-ink-subtle"
               )}
             >
@@ -67,15 +67,19 @@ export function EvidenceTriad({
             <span className="w-8 text-[12px] text-ink-subtle">{segment.label}</span>
             <span
               aria-hidden="true"
-              className={cn(
-                "h-1.5 flex-1 rounded-pill border",
-                passed ? "border-success bg-success" : "border-line-strong/40 bg-transparent"
-              )}
-            />
+              className="relative h-1.5 flex-1 overflow-hidden rounded-pill border border-line-strong/40 bg-transparent"
+            >
+              <span
+                className={cn(
+                  "absolute inset-0 origin-left rounded-pill bg-success transition-transform duration-300 ease-[var(--ease-enter)]",
+                  passed ? "scale-x-100" : "scale-x-0"
+                )}
+              />
+            </span>
             <span
               className={cn(
-                "num w-6 text-right font-mono text-[12px]",
-                passed ? "text-success" : "text-ink-subtle"
+                "num w-6 text-right font-mono text-[12px] transition-colors duration-200",
+                passed ? "matu-pop font-semibold text-success" : "text-ink-subtle"
               )}
             >
               {passed ? segment.points : "—"}

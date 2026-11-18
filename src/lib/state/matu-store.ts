@@ -93,7 +93,16 @@ export function createMatuMockStore() {
   let state: MatuStoreSnapshot = createInitialSnapshot();
   let loadedFromStorage = false;
   let replyTimer: number | undefined;
+  let streamInterval: number | undefined;
   const listeners = new Set<() => void>();
+
+  const clearTimers = () => {
+    if (typeof window === "undefined") return;
+    window.clearTimeout(replyTimer);
+    window.clearInterval(streamInterval);
+    replyTimer = undefined;
+    streamInterval = undefined;
+  };
 
   const persist = () => {
     if (typeof window === "undefined") return;
@@ -399,8 +408,20 @@ export function createMatuMockStore() {
           return { ok: true, message: "已模拟网络断流：请求处于 running/预占中，可在工作台恢复或取消。" };
         }
 
-        replyTimer = window.setTimeout(() => {
-          replyTimer = undefined;
+        const previewDraft =
+          outcome === "invalid_schema_release"
+            ? "先对照题干检查条件与数据边界，正在校验评估结构..."
+            : outcome === "pass_step"
+              ? requestHintTier >= 2
+                ? `这一步方向对了！但因为刚才借助了 Tier ${requestHintTier} 提示，系统已记录提示依赖，并为你切换到了另一道独立变式题，请在不看解析下再过一次。`
+                : `回答抓住了核心要点（${targetQuestion?.checkType} 检查通过）。进度已更新，你可以继续下一类检验或进入已解锁节点！`
+              : outcome === "misconception_stuck"
+                ? "这里暴露了一个常见误区（节点已标为 stuck 并记入盲区）：先别急着写最终 SQL，想一想如果输入数据出现空值或重复行，你的前提还成立吗？"
+                : state.learn.noProgressCount + 1 >= 3
+                  ? "连续几次在这里卡壳了（已达 Tier 2 脚手架）。如果你确实需要直接看核心解析，可以点击下方“查看解析”，但看完需要另做一道变式题才算独立掌握。"
+                  : `你的思路接近了，先给你 Tier ${state.learn.noProgressCount + 1 >= 2 ? 2 : 1} 定位提示：把过滤条件和分组/连接键的执行先后顺序分开检查一下，再试着回答。`;
+
+        const finalizeOutcome = () => {
           commit((prev) => {
             if (outcome === "invalid_schema_release") {
               return {
@@ -458,10 +479,7 @@ export function createMatuMockStore() {
                 nextQuestionIndex = passed.switchQuestionIdx;
               }
               nextNoProg = 0;
-              replyText =
-                requestHintTier >= 2
-                  ? `这一步方向对了！但因为刚才借助了 Tier ${requestHintTier} 提示，系统已记录提示依赖，并为你切换到了另一道独立变式题，请在不看解析下再过一次。`
-                  : `回答抓住了核心要点（${targetQuestion?.checkType} 检查通过）。进度已更新，你可以继续下一类检验或进入已解锁节点！`;
+              replyText = previewDraft;
             } else if (outcome === "misconception_stuck") {
               nextNodeProgress = {
                 ...prev.learn.nodeProgress,
@@ -493,17 +511,13 @@ export function createMatuMockStore() {
                 };
               }
               nextNoProg = prev.learn.noProgressCount + 1;
-              replyText =
-                "这里暴露了一个常见误区（节点已标为 stuck 并记入盲区）：先别急着写最终 SQL，想一想如果输入数据出现空值或重复行，你的前提还成立吗？";
+              replyText = previewDraft;
             } else {
               nextNoProg = prev.learn.noProgressCount + 1;
               const escalated = (nextNoProg >= 2 ? 2 : 1) as HintTier;
               nextHintTier = escalated;
               messageHintTier = escalated;
-              replyText =
-                nextNoProg >= 3
-                  ? "连续几次在这里卡壳了（已达 Tier 2 脚手架）。如果你确实需要直接看核心解析，可以点击下方“查看解析”，但看完需要另做一道变式题才算独立掌握。"
-                  : `你的思路接近了，先给你 Tier ${escalated} 定位提示：把过滤条件和分组/连接键的执行先后顺序分开检查一下，再试着回答。`;
+              replyText = previewDraft;
             }
 
             return {
@@ -537,7 +551,34 @@ export function createMatuMockStore() {
               },
             };
           });
-        }, 650);
+        };
+
+        let cursor = 0;
+        replyTimer = window.setTimeout(() => {
+          replyTimer = undefined;
+          streamInterval = window.setInterval(() => {
+            cursor = Math.min(previewDraft.length, cursor + 5);
+            const partial = previewDraft.slice(0, cursor);
+            commit((prev) => ({
+              ...prev,
+              learn: {
+                ...prev.learn,
+                messages: prev.learn.messages.map((m) =>
+                  m.id === draftMsgId ? { ...m, content: partial } : m
+                ),
+                activeRequest: prev.learn.activeRequest
+                  ? { ...prev.learn.activeRequest, draftText: partial }
+                  : null,
+              },
+            }));
+
+            if (cursor >= previewDraft.length) {
+              window.clearInterval(streamInterval);
+              streamInterval = undefined;
+              finalizeOutcome();
+            }
+          }, 26);
+        }, 180);
 
         return { ok: true };
       },
@@ -545,8 +586,7 @@ export function createMatuMockStore() {
       recoverInFlightRequest: (resolveAsSuccess: boolean) => {
         ensureLoaded();
         if (!state.learn.activeRequest) return;
-        window.clearTimeout(replyTimer);
-        replyTimer = undefined;
+        clearTimers();
 
         commit((prev) => {
           const req = prev.learn.activeRequest;
@@ -624,8 +664,7 @@ export function createMatuMockStore() {
       cancelInFlightRequest: () => {
         ensureLoaded();
         if (!state.learn.activeRequest) return;
-        window.clearTimeout(replyTimer);
-        replyTimer = undefined;
+        clearTimers();
 
         commit((prev) => {
           const req = prev.learn.activeRequest;
@@ -851,15 +890,14 @@ export function createMatuMockStore() {
       },
 
       resetAllMock: () => {
+        clearTimers();
         if (typeof window !== "undefined") {
-          window.clearTimeout(replyTimer);
           try {
             window.sessionStorage.removeItem(STORAGE_KEY);
           } catch {
             /* ignore */
           }
         }
-        replyTimer = undefined;
         const fresh = createInitialSnapshot();
         fresh.learn.messages = [
           {
@@ -889,10 +927,7 @@ export function createMatuMockStore() {
     },
 
     dispose: () => {
-      if (typeof window !== "undefined") {
-        window.clearTimeout(replyTimer);
-      }
-      replyTimer = undefined;
+      clearTimers();
     },
   };
 

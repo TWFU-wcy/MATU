@@ -1,12 +1,13 @@
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
+import { PageTransition } from "@/components/ui/PageTransition";
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
       <Navbar />
       <main id="main" className="flex-1">
-        {children}
+        <PageTransition>{children}</PageTransition>
       </main>
       <Footer />
     </>

@@ -461,69 +461,73 @@
     }
   }
 
-  /* 轻量卡片/消息/提示入场（使用 @starting-style，保证无障碍与渐进渲染） */
+  /* 轻量卡片/消息/提示入场（@keyframes 确保 React 动态挂载与状态切换必触发） */
   .matu-enter {
-    opacity: 1;
-    transition-property: opacity, transform;
-    transition-duration: 0.24s;
-    transition-timing-function: var(--ease-enter);
-  }
-
-  @starting-style {
-    .matu-enter {
-      opacity: 0;
-    }
+    animation: matu-fade-in 0.2s ease-out both;
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .matu-enter {
-      transform: translateY(0);
+      animation: matu-enter-slide 0.34s var(--ease-enter) both;
     }
 
-    @starting-style {
-      .matu-enter {
-        transform: translateY(6px);
-      }
+    .matu-page-enter {
+      animation: matu-page-enter 0.32s var(--ease-enter) both;
     }
-  }
 
-  @media (prefers-reduced-motion: reduce) {
-    .matu-enter {
-      transition-duration: 0.1s;
-    }
-  }
-
-  /* 首页与板块温和进场动画（首屏不隐藏，仅在 no-preference 下播放轻位移） */
-  @media (prefers-reduced-motion: no-preference) {
     .matu-hero-stagger > * {
-      animation: matu-fade-up 0.45s var(--ease-enter) both;
+      animation: matu-fade-up 0.55s var(--ease-enter) both;
     }
 
     .matu-hero-stagger > *:nth-child(2) {
-      animation-delay: 60ms;
+      animation-delay: 80ms;
     }
 
     .matu-hero-stagger > *:nth-child(3) {
-      animation-delay: 120ms;
+      animation-delay: 160ms;
     }
 
     .matu-hero-stagger > *:nth-child(4) {
-      animation-delay: 180ms;
+      animation-delay: 240ms;
+    }
+
+    .matu-orb-drift {
+      animation: matu-orb-drift 14s ease-in-out infinite;
     }
 
     .matu-pop {
-      animation: matu-pop 0.28s var(--ease-enter);
+      animation: matu-pop 0.32s var(--ease-enter);
+    }
+
+    .matu-typing-dots > span {
+      animation: matu-dot-bounce 1.2s ease-in-out infinite;
+    }
+
+    .matu-typing-dots > span:nth-child(2) {
+      animation-delay: 160ms;
+    }
+
+    .matu-typing-dots > span:nth-child(3) {
+      animation-delay: 320ms;
     }
   }
 
-  /* 滚动渐入容器（渐进增强：仅在支持 view-timeline 且非减少动效时按视口进入进度显现） */
+  /* 滚动渐入容器（由轻量 IntersectionObserver 控制 data-reveal，首屏立即可见不闪屏） */
+  .matu-reveal {
+    transition-property: opacity, transform;
+    transition-duration: 0.52s;
+    transition-timing-function: var(--ease-enter);
+  }
+
   @media (prefers-reduced-motion: no-preference) {
-    @supports ((animation-timeline: view()) and (animation-range: entry)) {
-      .matu-scroll-reveal {
-        animation: matu-fade-up auto var(--ease-enter) both;
-        animation-timeline: view();
-        animation-range: entry 0% entry 35%;
-      }
+    .matu-reveal[data-reveal="hidden"] {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+
+    .matu-reveal[data-reveal="visible"] {
+      opacity: 1;
+      transform: translateY(0);
     }
   }
 
@@ -562,10 +566,32 @@
   }
 }
 
-@keyframes matu-fade-up {
+@keyframes matu-fade-in {
   from {
     opacity: 0;
-    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes matu-enter-slide {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes matu-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
 
   to {
@@ -574,13 +600,50 @@
   }
 }
 
-@keyframes matu-pop {
-  0% {
-    transform: scale(0.95);
+@keyframes matu-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
   }
 
-  60% {
-    transform: scale(1.03);
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes matu-orb-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  50% {
+    transform: translate3d(-12px, 10px, 0) scale(1.025);
+  }
+}
+
+@keyframes matu-dot-bounce {
+  0%,
+  80%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes matu-pop {
+  0% {
+    transform: scale(0.92);
+  }
+
+  55% {
+    transform: scale(1.06);
   }
 
   100% {

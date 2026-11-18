@@ -2,7 +2,7 @@
 
 import { FlaskConical, RotateCcw, ShieldAlert, Sparkles, UserCheck, UserX, X } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Field";
@@ -25,6 +25,8 @@ const CHAT_OUTCOMES: { value: MockChatOutcome; label: string }[] = [
   { value: "insufficient_quota", label: "额度不足" },
 ];
 
+const emptySubscribe = () => () => {};
+
 export function DemoControlDrawer() {
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -32,8 +34,13 @@ export function DemoControlDrawer() {
   const pathname = usePathname();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const hasNativePopover =
-    typeof HTMLElement !== "undefined" && Object.hasOwn(HTMLElement.prototype, "popover");
+
+  // SSR 与首帧 Hydration 均返回 true，防止服务端 hidden 属性与客户端不一致引发 Hydration Mismatch
+  const hasNativePopover = useSyncExternalStore(
+    emptySubscribe,
+    () => typeof HTMLElement !== "undefined" && Object.hasOwn(HTMLElement.prototype, "popover"),
+    () => true
+  );
 
   const { isLoggedIn, email, setLoggedIn } = useAuthState();
   const { balances, isPackRefundFrozen } = useWalletState();
@@ -152,7 +159,7 @@ export function DemoControlDrawer() {
         className="inline-flex min-h-8 items-center gap-1.5 rounded-control px-2 text-xs font-medium text-ink-muted transition-colors duration-150 hover:bg-surface-muted hover:text-ink sm:px-2.5"
       >
         <FlaskConical aria-hidden="true" className="size-4 text-brand-ink" />
-        <span className="hidden xs:inline sm:inline">演示</span>
+        <span className="hidden sm:inline">演示</span>
       </button>
 
       <div
