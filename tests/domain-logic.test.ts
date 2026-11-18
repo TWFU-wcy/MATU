@@ -11,7 +11,11 @@ import {
   evaluateRedeemCode,
   parseQuestionSegments,
 } from "../src/lib/domain-logic.ts";
-import { MOCK_QUESTIONS_BY_NODE, SQL_CURRICULUM_NODES } from "../src/lib/mock-curriculum.ts";
+import { getPublicSqlCurriculum } from "../src/lib/curriculum-server.ts";
+import { IS_DEMO_MODE } from "../src/lib/state/demo-config.ts";
+
+const { nodes: SQL_CURRICULUM_NODES, questionsByNode: MOCK_QUESTIONS_BY_NODE } =
+  getPublicSqlCurriculum();
 
 describe("parseQuestionSegments", () => {
   it("parses fenced sql blocks, statement blocks, inline code, and bold segments", () => {
@@ -91,18 +95,34 @@ describe("applyLearnPass & applyTier3Confirm", () => {
     assert.equal(tier2Pass.nextProgress.SQL01.status, "learning");
     assert.equal(tier2Pass.switchQuestionIdx, 3);
 
-    const independentPass = applyLearnPass(
+    // TC-11/12 回归：严禁切回刚借助 Tier 2/3 的同一道 app-01 复述答案直接通关
+    const sameQuestionRetry = applyLearnPass(
       SQL_CURRICULUM_NODES,
       MOCK_QUESTIONS_BY_NODE,
       tier2Pass.nextProgress,
+      "SQL01",
+      2,
+      0
+    );
+    assert.equal(sameQuestionRetry.nextProgress.SQL01.needsIndependentCheck, true);
+    assert.equal(sameQuestionRetry.nextProgress.SQL01.applicationPassed, false);
+    assert.equal(sameQuestionRetry.nextProgress.SQL01.status, "learning");
+    assert.equal(sameQuestionRetry.switchQuestionIdx, 3);
+
+    const independentPass = applyLearnPass(
+      SQL_CURRICULUM_NODES,
+      MOCK_QUESTIONS_BY_NODE,
+      sameQuestionRetry.nextProgress,
       "SQL01",
       3,
       0
     );
     assert.equal(independentPass.nextProgress.SQL01.needsIndependentCheck, false);
     assert.equal(independentPass.nextProgress.SQL01.status, "mastered");
+    assert.equal(independentPass.nextProgress.SQL01.assistanceLevel, 2);
     assert.equal(computeMasteryScore(independentPass.nextProgress.SQL01), 100);
 
+    // 在概念题（索引 0）查看 Tier 3 后，重答概念题 + 独立重验应用变式可正常恢复 mastered 且保留历史 assistanceLevel=3
     const afterTier3 = applyTier3Confirm(
       MOCK_QUESTIONS_BY_NODE,
       independentPass.nextProgress,
@@ -113,6 +133,38 @@ describe("applyLearnPass & applyTier3Confirm", () => {
     assert.equal(afterTier3.nextProgress.SQL01.needsIndependentCheck, true);
     assert.equal(afterTier3.nextProgress.SQL01.conceptPassed, false);
     assert.equal(afterTier3.nextProgress.SQL01.status, "learning");
+    assert.equal(afterTier3.nextQuestionIdx, 0);
+
+    const conceptRecovered = applyLearnPass(
+      SQL_CURRICULUM_NODES,
+      MOCK_QUESTIONS_BY_NODE,
+      afterTier3.nextProgress,
+      "SQL01",
+      0,
+      0
+    );
+    assert.equal(conceptRecovered.nextProgress.SQL01.conceptPassed, true);
+    assert.equal(conceptRecovered.nextProgress.SQL01.needsIndependentCheck, true);
+    assert.equal(conceptRecovered.nextProgress.SQL01.status, "learning");
+    assert.equal(conceptRecovered.switchQuestionIdx, 2);
+
+    const reMastered = applyLearnPass(
+      SQL_CURRICULUM_NODES,
+      MOCK_QUESTIONS_BY_NODE,
+      conceptRecovered.nextProgress,
+      "SQL01",
+      2,
+      0
+    );
+    assert.equal(reMastered.nextProgress.SQL01.needsIndependentCheck, false);
+    assert.equal(reMastered.nextProgress.SQL01.status, "mastered");
+    assert.equal(reMastered.nextProgress.SQL01.assistanceLevel, 3);
+  });
+});
+
+describe("demo mode safety default", () => {
+  it("defaults IS_DEMO_MODE to false when NEXT_PUBLIC_DEMO_MODE is unset", () => {
+    assert.equal(IS_DEMO_MODE, process.env.NEXT_PUBLIC_DEMO_MODE === "true");
   });
 });
 

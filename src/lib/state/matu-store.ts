@@ -1,3 +1,4 @@
+import type { PublicSqlCurriculum } from "../curriculum-server";
 import {
   advanceReviewSchedule,
   allocateQuotaSource,
@@ -8,12 +9,12 @@ import {
   evaluateRedeemCode,
   findIndependentVariantIndex,
 } from "../domain-logic";
-import { MOCK_QUESTIONS_BY_NODE, SQL_CURRICULUM_NODES } from "../mock-curriculum";
 import type {
   HintTier,
   LearnerBackground,
   LedgerEntry,
   MockChatOutcome,
+  PublicCourseNode,
 } from "../types";
 import type { MatuClientAdapter, MatuStoreSnapshot } from "./client-adapter";
 
@@ -30,7 +31,7 @@ function nowTimeLabel(): string {
   return new Date().toLocaleTimeString("zh-CN", { hour12: false });
 }
 
-function createInitialSnapshot(): MatuStoreSnapshot {
+function createInitialSnapshot(nodes: PublicCourseNode[]): MatuStoreSnapshot {
   return {
     auth: {
       isLoggedIn: true,
@@ -58,7 +59,7 @@ function createInitialSnapshot(): MatuStoreSnapshot {
       redeemedCodeKeys: {},
     },
     learn: {
-      nodeProgress: createInitialNodeProgress(SQL_CURRICULUM_NODES),
+      nodeProgress: createInitialNodeProgress(nodes),
       activeNodeCode: "SQL01",
       activeQuestionIndex: 0,
       currentHintTier: 0,
@@ -87,10 +88,10 @@ function createInitialSnapshot(): MatuStoreSnapshot {
   };
 }
 
-export const SERVER_STORE_SNAPSHOT: MatuStoreSnapshot = createInitialSnapshot();
-
-export function createMatuMockStore() {
-  let state: MatuStoreSnapshot = createInitialSnapshot();
+export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
+  const { nodes: curriculumNodes, questionsByNode } = curriculum;
+  const serverSnapshot = createInitialSnapshot(curriculumNodes);
+  let state: MatuStoreSnapshot = createInitialSnapshot(curriculumNodes);
   let loadedFromStorage = false;
   let replyTimer: number | undefined;
   let streamInterval: number | undefined;
@@ -149,7 +150,7 @@ export function createMatuMockStore() {
     return state;
   };
 
-  const getServerSnapshot = () => SERVER_STORE_SNAPSHOT;
+  const getServerSnapshot = () => serverSnapshot;
 
   const prependLedger = (
     ledger: LedgerEntry[],
@@ -262,10 +263,14 @@ export function createMatuMockStore() {
         if (!progress || progress.status === "locked") {
           return { ok: false, error: "403 锁定拦截：请先独立掌握前置节点（mastered），再解锁此节点。" };
         }
-        const questions = MOCK_QUESTIONS_BY_NODE[code] ?? [];
-        const nextQIdx = progress.needsIndependentCheck
-          ? findIndependentVariantIndex(questions, -1)
-          : 0;
+        const questions = questionsByNode[code] ?? [];
+        const nextQIdx = !progress.conceptPassed
+          ? 0
+          : !progress.boundaryPassed
+            ? Math.min(1, Math.max(0, questions.length - 1))
+            : progress.needsIndependentCheck
+              ? findIndependentVariantIndex(questions, -1, progress.lastAssistedQuestionId)
+              : 0;
         const nextQuestion = questions[nextQIdx] ?? questions[0];
 
         commit((prev) => ({
@@ -339,7 +344,7 @@ export function createMatuMockStore() {
 
         const targetNodeCode = state.learn.activeNodeCode;
         const targetQuestionIndex = state.learn.activeQuestionIndex;
-        const questions = MOCK_QUESTIONS_BY_NODE[targetNodeCode] ?? [];
+        const questions = questionsByNode[targetNodeCode] ?? [];
         const targetQuestion = questions[targetQuestionIndex] ?? questions[0];
         const requestHintTier = state.learn.currentHintTier;
 
@@ -467,8 +472,8 @@ export function createMatuMockStore() {
 
             if (outcome === "pass_step") {
               const passed = applyLearnPass(
-                SQL_CURRICULUM_NODES,
-                MOCK_QUESTIONS_BY_NODE,
+                curriculumNodes,
+                questionsByNode,
                 prev.learn.nodeProgress,
                 targetNodeCode,
                 targetQuestionIndex,
@@ -485,7 +490,7 @@ export function createMatuMockStore() {
                 ...prev.learn.nodeProgress,
                 [targetNodeCode]: { ...prev.learn.nodeProgress[targetNodeCode], status: "stuck" },
               };
-              const nodeObj = SQL_CURRICULUM_NODES.find((n) => n.code === targetNodeCode);
+              const nodeObj = curriculumNodes.find((n) => n.code === targetNodeCode);
               const variantIdx = findIndependentVariantIndex(questions, targetQuestionIndex);
               const exists = prev.review.misconceptions.some(
                 (m) => m.nodeCode === targetNodeCode && m.mistakeKey === "core_concept_confusion"
@@ -595,8 +600,8 @@ export function createMatuMockStore() {
 
           if (resolveAsSuccess) {
             const passed = applyLearnPass(
-              SQL_CURRICULUM_NODES,
-              MOCK_QUESTIONS_BY_NODE,
+              curriculumNodes,
+              questionsByNode,
               prev.learn.nodeProgress,
               nodeCode,
               questionIndex,
@@ -701,12 +706,12 @@ export function createMatuMockStore() {
 
       confirmViewTier3: () => {
         commit((prev) => {
-          const questions = MOCK_QUESTIONS_BY_NODE[prev.learn.activeNodeCode] ?? [];
+          const questions = questionsByNode[prev.learn.activeNodeCode] ?? [];
           const currentQuestion = questions[prev.learn.activeQuestionIndex] ?? questions[0];
           if (!currentQuestion) return prev;
 
           const { nextProgress, nextQuestionIdx } = applyTier3Confirm(
-            MOCK_QUESTIONS_BY_NODE,
+            questionsByNode,
             prev.learn.nodeProgress,
             prev.learn.activeNodeCode,
             prev.learn.activeQuestionIndex
@@ -875,7 +880,9 @@ export function createMatuMockStore() {
                       reviewStage: 1,
                       nextReviewDate: "今日到期",
                       isDueToday: true,
-                      questionPrompt: MOCK_QUESTIONS_BY_NODE.SQL03[3].promptToStudent,
+                      questionPrompt:
+                        questionsByNode.SQL03?.[3]?.promptToStudent ??
+                        "请说明 WHERE email IS NULL 与 = NULL 的差异。",
                     },
                   ],
           },
@@ -898,7 +905,7 @@ export function createMatuMockStore() {
             /* ignore */
           }
         }
-        const fresh = createInitialSnapshot();
+        const fresh = createInitialSnapshot(curriculumNodes);
         fresh.learn.messages = [
           {
             id: "msg-reset",

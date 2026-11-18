@@ -30,7 +30,9 @@ npm-debug.log*
 pnpm-debug.log*
 yarn-debug.log*
 
-# OS / Editor
+# OS / Editor / Python cache
+__pycache__/
+*.py[cod]
 .DS_Store
 Thumbs.db
 .vscode/*

@@ -65,6 +65,7 @@ export function createInitialNodeProgress(
       masteryScore: 0,
       assistanceLevel: 0,
       needsIndependentCheck: false,
+      lastAssistedQuestionId: null,
       nextReviewAt: null,
     };
   }
@@ -100,8 +101,16 @@ export function clearCheckTypePass(
 
 export function findIndependentVariantIndex(
   questions: NodeQuestionPrompt[],
-  currentIdx: number
+  currentIdx: number,
+  excludeQuestionId?: string | null
 ): number {
+  const unassistedAppIdx = questions.findIndex(
+    (q, idx) =>
+      idx !== currentIdx &&
+      q.checkType === "application" &&
+      (!excludeQuestionId || q.questionId !== excludeQuestionId)
+  );
+  if (unassistedAppIdx >= 0) return unassistedAppIdx;
   const otherAppIdx = questions.findIndex(
     (q, idx) => idx !== currentIdx && q.checkType === "application"
   );
@@ -166,27 +175,65 @@ export function applyLearnPass(
   const cur = progressMap[nodeCode];
   if (!cur || !q) return { nextProgress: progressMap };
 
-  const variantIdx = findIndependentVariantIndex(questions, qIdx);
-  const variantQuestion = questions[variantIdx];
-
   let next: NodeProgressState = {
     ...cur,
     assistanceLevel: Math.max(cur.assistanceLevel, usedTier) as HintTier,
   };
+  let switchQuestionIdx: number | undefined;
 
   if (usedTier >= 2) {
     next = clearCheckTypePass(next, q.checkType);
     next.needsIndependentCheck = true;
-  } else {
-    if (q.checkType === "concept") next.conceptPassed = true;
-    if (q.checkType === "boundary") next.boundaryPassed = true;
+    next.lastAssistedQuestionId = q.questionId;
     if (q.checkType === "application") {
-      next.applicationPassed = true;
+      const variantIdx = findIndependentVariantIndex(questions, qIdx, q.questionId);
+      if (variantIdx >= 0 && variantIdx !== qIdx) {
+        switchQuestionIdx = variantIdx;
+      }
+    }
+  } else {
+    if (q.checkType === "concept") {
+      next.conceptPassed = true;
+      if (next.needsIndependentCheck && next.boundaryPassed) {
+        const variantIdx = findIndependentVariantIndex(
+          questions,
+          qIdx,
+          next.lastAssistedQuestionId
+        );
+        if (variantIdx >= 0) switchQuestionIdx = variantIdx;
+      }
+    } else if (q.checkType === "boundary") {
+      next.boundaryPassed = true;
+      if (next.needsIndependentCheck && next.conceptPassed) {
+        const variantIdx = findIndependentVariantIndex(
+          questions,
+          qIdx,
+          next.lastAssistedQuestionId
+        );
+        if (variantIdx >= 0) switchQuestionIdx = variantIdx;
+      }
+    } else if (q.checkType === "application") {
+      const variantIdx = findIndependentVariantIndex(
+        questions,
+        qIdx,
+        next.lastAssistedQuestionId
+      );
+      const hasDistinctVariant =
+        variantIdx >= 0 && questions[variantIdx]?.questionId !== q.questionId;
+
       if (
         next.needsIndependentCheck &&
-        (!variantQuestion || q.questionId === variantQuestion.questionId || qIdx > 0)
+        next.lastAssistedQuestionId === q.questionId &&
+        hasDistinctVariant
       ) {
-        next.needsIndependentCheck = false;
+        next.applicationPassed = false;
+        switchQuestionIdx = variantIdx;
+      } else {
+        next.applicationPassed = true;
+        if (next.needsIndependentCheck) {
+          next.needsIndependentCheck = false;
+          next.lastAssistedQuestionId = null;
+        }
       }
     }
   }
@@ -202,7 +249,7 @@ export function applyLearnPass(
 
   return {
     nextProgress: unlockReadyDownstream(nodes, { ...progressMap, [nodeCode]: next }),
-    switchQuestionIdx: usedTier >= 2 && variantIdx >= 0 ? variantIdx : undefined,
+    switchQuestionIdx,
   };
 }
 
@@ -219,12 +266,17 @@ export function applyTier3Confirm(
     return { nextProgress: progressMap, nextQuestionIdx: qIdx };
   }
 
-  const nextVariantIdx = findIndependentVariantIndex(questions, qIdx);
+  const nextVariantIdx = findIndependentVariantIndex(
+    questions,
+    qIdx,
+    currentQuestion.questionId
+  );
   let nextNode = clearCheckTypePass(cur, currentQuestion.checkType);
   nextNode = {
     ...nextNode,
     assistanceLevel: 3,
     needsIndependentCheck: true,
+    lastAssistedQuestionId: currentQuestion.questionId,
   };
   nextNode.masteryScore = computeMasteryScore(nextNode);
   if (nextNode.status === "mastered") {

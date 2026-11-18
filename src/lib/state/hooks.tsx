@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
+import type { PublicSqlCurriculum } from "../curriculum-server";
 import type { MatuClientAdapter, MatuStoreSnapshot } from "./client-adapter";
 import { createMatuMockStore } from "./matu-store";
 
@@ -13,8 +14,14 @@ interface StoreContextValue {
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
-export function MatuStateProvider({ children }: { children: React.ReactNode }) {
-  const [store] = useState(createMatuMockStore);
+export function MatuStateProvider({
+  curriculum,
+  children,
+}: {
+  curriculum: PublicSqlCurriculum;
+  children: React.ReactNode;
+}) {
+  const [store] = useState(() => createMatuMockStore(curriculum));
 
   useEffect(() => {
     return () => store.adapter.dispose();

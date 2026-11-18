@@ -6,7 +6,6 @@ import { ArrowUpRight, BookOpen, ChevronDown } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
 import { EvidenceTriad } from "@/components/ui/EvidenceTriad";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { SQL_CURRICULUM_NODES, SQL_TRACK_META } from "@/lib/mock-curriculum";
 import { useLearnState } from "@/lib/state/hooks";
 import { nodeStatus } from "@/lib/status-presentation";
 import type { PublicCourseNode } from "@/lib/types";
@@ -14,12 +13,12 @@ import { cn } from "@/lib/utils";
 
 export function KnowledgeTreePane({
   onNodeSelected,
-  trackTitle = SQL_TRACK_META.title,
-  nodes = SQL_CURRICULUM_NODES,
+  trackTitle,
+  nodes,
 }: {
   onNodeSelected: () => void;
-  trackTitle?: string;
-  nodes?: PublicCourseNode[];
+  trackTitle: string;
+  nodes: PublicCourseNode[];
 }) {
   const { activeNodeCode, activeRequest, nodeProgress, selectNode } = useLearnState();
   const [error, setError] = useState("");

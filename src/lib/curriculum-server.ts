@@ -1,4 +1,4 @@
-import seedData from "../../docs/specs/sql-curriculum-seed.json";
+import seedData from "../../docs/specs/sql-curriculum-seed.json" with { type: "json" };
 import type { CheckType, NodeQuestionPrompt, PublicCourseNode } from "./types";
 
 export interface PublicCourseTrackMeta {
@@ -8,15 +8,17 @@ export interface PublicCourseTrackMeta {
   dialectPolicy: string;
 }
 
+export interface PublicSqlCurriculum {
+  track: PublicCourseTrackMeta;
+  nodes: PublicCourseNode[];
+  questionsByNode: Record<string, NodeQuestionPrompt[]>;
+}
+
 /**
  * 服务端单一事实来源投影：从 sql-curriculum-seed.json 仅提取允许下发浏览器的公开字段，
  * 严格剥离 reference_key_points、misconception_catalog 与 hint_ladder。
  */
-export function getPublicSqlCurriculum(): {
-  track: PublicCourseTrackMeta;
-  nodes: PublicCourseNode[];
-  questionsByNode: Record<string, NodeQuestionPrompt[]>;
-} {
+export function getPublicSqlCurriculum(): PublicSqlCurriculum {
   const track: PublicCourseTrackMeta = {
     slug: seedData.track.slug,
     title: seedData.track.title,

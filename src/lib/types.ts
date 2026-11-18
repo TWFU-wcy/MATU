@@ -47,6 +47,7 @@ export interface NodeProgressState {
   masteryScore: number; // 0-100: concept 30 + boundary 30 + application 40
   assistanceLevel: HintTier; // max historical hint tier used
   needsIndependentCheck: boolean;
+  lastAssistedQuestionId?: string | null;
   nextReviewAt: string | null;
 }
 

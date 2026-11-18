@@ -9,7 +9,6 @@ import { buttonClass } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { QuestionText } from "@/components/ui/QuestionText";
 import { Tabs } from "@/components/ui/Tabs";
-import { MOCK_QUESTIONS_BY_NODE, SQL_CURRICULUM_NODES } from "@/lib/mock-curriculum";
 import { useDemoControls, useLearnState } from "@/lib/state/hooks";
 import { MESSAGE_STATUS } from "@/lib/status-presentation";
 import type { NodeQuestionPrompt, PublicCourseNode } from "@/lib/types";
@@ -24,12 +23,12 @@ const CHECK_TYPE_LABEL: Record<string, string> = {
 };
 
 export function SocraticChatPane({
-  nodes = SQL_CURRICULUM_NODES,
-  questionsByNode = MOCK_QUESTIONS_BY_NODE,
+  nodes,
+  questionsByNode,
 }: {
-  nodes?: PublicCourseNode[];
-  questionsByNode?: Record<string, NodeQuestionPrompt[]>;
-} = {}) {
+  nodes: PublicCourseNode[];
+  questionsByNode: Record<string, NodeQuestionPrompt[]>;
+}) {
   const {
     activeNodeCode,
     activeQuestionIndex,

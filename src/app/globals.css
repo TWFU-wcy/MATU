@@ -130,10 +130,10 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-plex-sans), var(--font-noto-sans-sc), ui-sans-serif, system-ui,
-    -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
-    monospace;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "PingFang SC",
+    "HarmonyOS Sans SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo,
+    Consolas, monospace;
 
   --color-canvas: var(--matu-canvas);
   --color-surface: var(--matu-surface);

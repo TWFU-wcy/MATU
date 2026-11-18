@@ -1,4 +1,4 @@
-import { SQL_TRACK_META } from "@/lib/mock-curriculum";
+export const SQL_FOUNDATIONS_TITLE = "SQL 与数据库基础";
 
 export const COURSE_GROUPS = ["计算机基础", "开发", "数据"] as const;
 
@@ -16,7 +16,7 @@ export const COURSES: readonly Course[] = [
   {
     id: "sql-foundations",
     group: "数据",
-    title: SQL_TRACK_META.title,
+    title: SQL_FOUNDATIONS_TITLE,
     description: "从表和主键出发，掌握查询、连接、聚合与事务。",
     topics: ["表与主键", "SELECT 与 WHERE", "JOIN 与事务"],
     keywords: "SQL SQLite PostgreSQL 数据库 表 查询 索引 数据建模",
