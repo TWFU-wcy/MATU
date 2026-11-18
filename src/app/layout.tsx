@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans, Noto_Sans_SC } from "next/font/google";
-import { DemoControlDrawer } from "@/components/DemoControlDrawer";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { ThemeScript } from "@/components/ThemeScript";
@@ -66,7 +65,6 @@ export default function RootLayout({
             {children}
           </main>
           <Footer />
-          <DemoControlDrawer />
         </MockStateProvider>
       </body>
     </html>

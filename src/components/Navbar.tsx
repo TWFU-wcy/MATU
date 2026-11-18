@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, Coins, ShieldAlert, User } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { DemoControlDrawer } from "@/components/DemoControlDrawer";
 import { Logo } from "@/components/ui/Logo";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
@@ -111,12 +112,13 @@ export function Navbar() {
             </Link>
           )}
 
-          {pathname !== "/learn" && (
-            <Link href="/learn" className={buttonClass({ size: "sm", className: "shrink-0" })}>
+          {pathname !== "/learn" && pathname !== "/" && (
+            <Link href="/learn" className={buttonClass({ size: "sm", className: "hidden shrink-0 sm:inline-flex" })}>
               <span>开始学习</span>
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
             </Link>
           )}
+          <DemoControlDrawer key={pathname} />
         </div>
       </div>
 

@@ -1,152 +1,101 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, ExternalLink, ShieldCheck } from "lucide-react";
+import { useState } from "react";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { Alert } from "@/components/ui/Alert";
 import { EvidenceTriad } from "@/components/ui/EvidenceTriad";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { StatusIcon } from "@/components/ui/StatusBadge";
 import { SQL_CURRICULUM_NODES } from "@/lib/mock-curriculum";
 import { useMockState } from "@/lib/mock-state";
 import { nodeStatus } from "@/lib/status-presentation";
 import { cn } from "@/lib/utils";
 
-export function KnowledgeTreePane({ onError }: { onError: (msg: string) => void }) {
-  const { nodeProgress, activeNodeCode, selectNode } = useMockState();
-  const activeNode = SQL_CURRICULUM_NODES.find((n) => n.code === activeNodeCode);
-  const activeProg = nodeProgress[activeNodeCode];
+export function KnowledgeTreePane({ onNodeSelected }: { onNodeSelected: () => void }) {
+  const { activeNodeCode, activeRequest, nodeProgress, selectNode } = useMockState();
+  const [error, setError] = useState("");
+  const activeNode = SQL_CURRICULUM_NODES.find((node) => node.code === activeNodeCode);
+  const progress = nodeProgress[activeNodeCode];
+
+  if (!activeNode || !progress) return null;
 
   const handleSelect = (code: string) => {
-    const res = selectNode(code);
-    onError(res.ok ? "" : res.error ?? "");
+    const result = code === activeNodeCode ? { ok: true } : selectNode(code);
+    setError(result.error ?? "");
+    if (result.ok) onNodeSelected();
   };
 
   return (
-    <aside className="flex h-full min-h-[520px] flex-col overflow-hidden rounded-card border border-line bg-surface">
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
-        <div className="min-w-0">
-          <h2 className="text-[13px] font-semibold text-ink">SQL 知识树与掌握证据</h2>
-          <p className="mt-0.5 text-[12px] text-ink-subtle">mastered 与提示依赖独立记录</p>
+    <aside aria-label="课程进度" className="slim-scroll space-y-5 lg:max-h-full lg:overflow-y-auto">
+      <section className="rounded-panel border border-line bg-surface px-5 py-5 shadow-card">
+        <div className="text-xs font-medium text-ink-muted">当前节点</div>
+        <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span className="font-mono text-xs font-medium text-brand-ink">{activeNode.code}</span>
+          <h2 className="text-lg font-semibold tracking-tight text-ink">{activeNode.title}</h2>
         </div>
-        <Link
-          href="/courses"
-          className="inline-flex shrink-0 items-center gap-1 rounded-control border border-line px-2 py-1 text-[12px] font-medium text-ink-muted transition-colors duration-150 hover:border-line-strong hover:text-ink"
-        >
-          <span>DAG 全景</span>
-          <ExternalLink aria-hidden="true" className="h-3 w-3" />
+
+        <div className="mt-6 flex items-baseline justify-between gap-2">
+          <h3 className="text-sm font-semibold text-ink">掌握证据</h3>
+          <span className="num font-mono text-lg font-semibold text-ink">
+            {progress.masteryScore}<span className="ml-1 text-xs font-normal text-ink-muted">/ 100</span>
+          </span>
+        </div>
+        <ProgressBar
+          value={progress.masteryScore}
+          label="节点掌握分"
+          tone={progress.status === "mastered" ? "success" : "brand"}
+          className="mt-2"
+        />
+        <EvidenceTriad
+          className="mt-4"
+          values={{
+            concept: progress.conceptPassed,
+            boundary: progress.boundaryPassed,
+            application: progress.applicationPassed,
+          }}
+        />
+        {progress.needsIndependentCheck && (
+          <p className="mt-4 border-t border-line pt-3 text-sm text-warning">需要独立通过变式题</p>
+        )}
+      </section>
+
+      <details className="group rounded-panel border border-line bg-surface">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-panel px-5 py-3 text-sm font-medium text-ink hover:text-brand-ink [&::-webkit-details-marker]:hidden">
+          章节目录
+          <ChevronDown aria-hidden="true" className="size-4 text-ink-muted transition-transform group-open:rotate-180" />
+        </summary>
+        <ul className="divide-y divide-line border-t border-line">
+          {SQL_CURRICULUM_NODES.map((node) => {
+            const status = nodeProgress[node.code]?.status ?? "locked";
+            const isCurrent = node.code === activeNodeCode;
+            return (
+              <li key={node.code}>
+                <button
+                  type="button"
+                  aria-current={isCurrent ? "step" : undefined}
+                  disabled={Boolean(activeRequest)}
+                  onClick={() => handleSelect(node.code)}
+                  className={cn(
+                    "flex min-h-11 w-full items-center gap-2.5 px-4 py-2 text-left text-sm outline-offset-[-3px]",
+                    isCurrent ? "bg-brand-soft font-semibold text-brand-ink" : "text-ink-muted hover:bg-surface-muted"
+                  )}
+                >
+                  <span className="shrink-0 font-mono text-xs">{node.code}</span>
+                  <span className="flex-1">{node.title}</span>
+                  {status !== "learning" && (
+                    <span className={cn("shrink-0 text-xs", status === "mastered" && "text-success")}>{nodeStatus(status).short}</span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {error && <Alert className="m-3" tone="warning" role="alert">{error}</Alert>}
+        <Link href="/courses" className="flex items-center gap-1.5 border-t border-line px-5 py-3 text-sm font-medium text-brand-ink hover:underline">
+          查看课程路线
+          <ArrowUpRight aria-hidden="true" className="size-3.5" />
         </Link>
-      </div>
-
-      {activeNode && activeProg && (
-        <div className="shrink-0 space-y-3 border-b border-line bg-surface-muted/60 px-4 py-3.5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="rounded-chip bg-brand px-1.5 py-0.5 font-mono text-[12px] font-semibold text-on-brand">
-                {activeNode.code}
-              </span>
-              <span className="truncate text-[13px] font-medium text-ink">{activeNode.title}</span>
-            </div>
-            <span className="num shrink-0 font-mono text-[13px] font-semibold text-ink">
-              {activeProg.masteryScore}
-              <span className="text-[12px] font-normal text-ink-subtle"> / 100</span>
-            </span>
-          </div>
-
-          <ProgressBar
-            value={activeProg.masteryScore}
-            label="节点掌握分"
-            tone={activeProg.masteryScore >= 100 ? "success" : "brand"}
-          />
-
-          <EvidenceTriad
-            variant="bar"
-            values={{
-              concept: activeProg.conceptPassed,
-              boundary: activeProg.boundaryPassed,
-              application: activeProg.applicationPassed,
-            }}
-          />
-
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-muted">
-            <span className="num">
-              历史最大提示：Tier {activeProg.assistanceLevel}
-            </span>
-            {activeProg.needsIndependentCheck && (
-              <span className="inline-flex items-center gap-1 rounded-pill border border-warning-line bg-warning-soft px-2 py-0.5 font-medium text-warning">
-                <AlertTriangle aria-hidden="true" className="h-3 w-3" />
-                需独立复测
-              </span>
-            )}
-          </div>
-
-          <p className="rounded-control border border-line bg-surface px-2.5 py-2 text-[12px] leading-relaxed text-ink-muted">
-            <strong className="font-medium text-ink">方言备注：</strong>
-            {activeNode.dialectNotes}
-          </p>
-        </div>
-      )}
-
-      <ul className="slim-scroll flex-1 overflow-y-auto">
-        {SQL_CURRICULUM_NODES.map((node) => {
-          const prog = nodeProgress[node.code];
-          const isCurrent = node.code === activeNodeCode;
-          const meta = nodeStatus(prog?.status);
-          const isLocked = (prog?.status ?? "locked") === "locked";
-
-          return (
-            <li key={node.code}>
-              <button
-                type="button"
-                onClick={() => handleSelect(node.code)}
-                aria-current={isCurrent ? "true" : undefined}
-                className={cn(
-                  "w-full border-b border-line px-4 py-2.5 text-left transition-colors duration-150",
-                  isCurrent
-                    ? "bg-brand-soft"
-                    : "bg-surface hover:bg-surface-muted",
-                  isLocked && !isCurrent && "opacity-70"
-                )}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <StatusIcon
-                      status={prog?.status ?? "locked"}
-                      className={cn(
-                        meta.tone === "success" && "text-success",
-                        meta.tone === "danger" && "text-danger",
-                        meta.tone === "brand" && "text-brand",
-                        meta.tone === "neutral" && "text-ink-subtle"
-                      )}
-                    />
-                    <span
-                      className={cn(
-                        "rounded-chip px-1.5 py-0.5 font-mono text-[12px] font-semibold",
-                        isCurrent ? "bg-brand text-on-brand" : "bg-surface-sunken text-ink-muted"
-                      )}
-                    >
-                      {node.code}
-                    </span>
-                    <span className="truncate text-[12px] font-medium text-ink">{node.title}</span>
-                  </span>
-                  <span className="num shrink-0 font-mono text-[12px] text-ink-muted">
-                    {prog?.masteryScore ?? 0}%
-                  </span>
-                </div>
-                <div className="mt-1 flex items-center justify-between gap-2 pl-6 text-[12px] text-ink-subtle">
-                  <span className="truncate">
-                    前置：{node.prerequisites.length ? node.prerequisites.join(" + ") : "无"}
-                  </span>
-                  <span className="shrink-0">{meta.label}</span>
-                </div>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-
-      <div className="flex shrink-0 items-start gap-2 border-t border-line bg-surface-muted/70 px-4 py-2.5 text-[12px] text-ink-subtle">
-        <ShieldCheck aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
-        <span>流式草稿阶段不点亮节点，结算事务确认后同步刷新进度。</span>
-      </div>
+      </details>
     </aside>
   );
 }

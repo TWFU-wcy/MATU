@@ -1,22 +1,39 @@
 "use client";
 
 import { FlaskConical, RotateCcw, ShieldAlert, Sparkles, UserCheck, UserX, X } from "lucide-react";
-import { useId, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useId, useRef, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
 import { GRANT_KIND_LABEL } from "@/lib/status-presentation";
 import { useMockState } from "@/lib/mock-state";
-import { cn } from "@/lib/utils";
+import type { MockChatOutcome } from "@/lib/types";
+
+const CHAT_OUTCOMES: { value: MockChatOutcome; label: string }[] = [
+  { value: "pass_step", label: "通过当前检查点" },
+  { value: "misconception_stuck", label: "暴露误区并记录盲区" },
+  { value: "need_tier2_or_tier3", label: "无进展，提升提示层级" },
+  { value: "invalid_schema_release", label: "评估失败，释放预占" },
+  { value: "stream_disconnect", label: "断流，等待恢复或取消" },
+  { value: "insufficient_quota", label: "额度不足" },
+];
 
 export function DemoControlDrawer() {
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  const outcomeId = useId();
+  const pathname = usePathname();
+  const trigger = useRef<HTMLButtonElement>(null);
   const {
     isLoggedIn,
     email,
     balances,
     misconceptions,
     isPackRefundFrozen,
+    activeRequest,
+    simulatedChatOutcome,
+    setSimulatedChatOutcome,
+    recoverInFlightRequest,
     setLoggedIn,
     toggleSampleDueMisconception,
     togglePackRefundFrozen,
@@ -53,12 +70,31 @@ export function DemoControlDrawer() {
     },
   ];
 
+  const close = () => {
+    setOpen(false);
+    trigger.current?.focus();
+  };
+
   return (
-    <div className="fixed bottom-4 right-4 z-30 print:hidden">
-      {open ? (
+    <div className="relative shrink-0 print:hidden" onKeyDown={(event) => {
+      if (event.key === "Escape" && open) close();
+    }}>
+      <button
+        ref={trigger}
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label="演示控制台"
+        className="inline-flex min-h-9 items-center gap-1.5 rounded-control px-2.5 text-xs font-medium text-ink-muted hover:bg-surface-muted hover:text-ink"
+      >
+        <FlaskConical aria-hidden="true" className="size-4 text-brand-ink" />
+        <span>演示</span>
+      </button>
+      {open && (
         <div
           id={panelId}
-          className="w-[19rem] space-y-3 rounded-card border border-line bg-surface/97 p-3.5 shadow-pop backdrop-blur"
+          className="slim-scroll absolute right-0 top-full z-10 mt-2 max-h-[calc(100dvh-5rem)] w-[min(19rem,calc(100vw-2rem))] space-y-3 overflow-y-auto rounded-panel border border-line bg-surface p-3.5 shadow-pop"
         >
           <div className="flex items-start justify-between gap-3 border-b border-line pb-2.5">
             <div className="flex items-center gap-2">
@@ -72,7 +108,7 @@ export function DemoControlDrawer() {
             </div>
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={close}
               className="rounded-control p-1 text-ink-subtle transition-colors duration-150 hover:bg-surface-muted hover:text-ink"
               aria-label="关闭演示面板"
             >
@@ -110,6 +146,36 @@ export function DemoControlDrawer() {
             </div>
           </dl>
 
+          {pathname === "/learn" && (
+            <div className="space-y-2 border-y border-line py-3">
+              <label htmlFor={outcomeId} className="block text-xs font-semibold text-ink">模拟导师响应</label>
+              <select
+                id={outcomeId}
+                value={simulatedChatOutcome}
+                disabled={Boolean(activeRequest)}
+                onChange={(event) => setSimulatedChatOutcome(event.target.value as MockChatOutcome)}
+                className="w-full rounded-control border border-line bg-canvas px-2 py-2 text-sm text-ink"
+              >
+                {CHAT_OUTCOMES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+              </select>
+              {activeRequest && (
+                <div className="space-y-2 text-xs text-ink-muted">
+                  <p>处理中 <code className="font-mono">{activeRequest.requestId}</code> · 预占 1 轮</p>
+                  {simulatedChatOutcome === "stream_disconnect" && (
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" onClick={() => recoverInFlightRequest(true)} className={buttonClass({ size: "sm" })}>
+                        恢复已完成回复
+                      </button>
+                      <button type="button" onClick={() => recoverInFlightRequest(false)} className={buttonClass({ variant: "secondary", size: "sm" })}>
+                        模拟过期释放
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="grid gap-1.5">
             {actions.map(({ key, onClick, icon: Icon, label, tag }) => (
               <button
@@ -136,20 +202,6 @@ export function DemoControlDrawer() {
             </button>
           </div>
         </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-expanded={false}
-          aria-controls={panelId}
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface/95 px-3 py-1.5 text-[12px] font-medium text-ink-muted shadow-pop backdrop-blur transition-colors duration-150 hover:border-line-strong hover:text-ink"
-          )}
-          title="展开原型边界测试面板"
-        >
-          <FlaskConical aria-hidden="true" className="h-3.5 w-3.5 text-brand" />
-          <span>演示控制台</span>
-        </button>
       )}
     </div>
   );

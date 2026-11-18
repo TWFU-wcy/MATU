@@ -1,337 +1,205 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import {
-  AlertCircle,
-  Bot,
-  Eye,
-  FlaskConical,
-  Loader2,
-  RefreshCw,
-  Send,
-  Sparkles,
-  XCircle,
-} from "lucide-react";
-import { Badge } from "@/components/ui/Badge";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUp, Eye, Loader2 } from "lucide-react";
+import { Alert } from "@/components/ui/Alert";
 import { buttonClass } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
+import { QuestionText } from "@/components/ui/QuestionText";
 import { Tabs } from "@/components/ui/Tabs";
-import { MOCK_QUESTIONS_BY_NODE } from "@/lib/mock-curriculum";
+import { MOCK_QUESTIONS_BY_NODE, SQL_CURRICULUM_NODES } from "@/lib/mock-curriculum";
 import { useMockState } from "@/lib/mock-state";
 import { MESSAGE_STATUS } from "@/lib/status-presentation";
-import { MockChatOutcome } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const OUTCOME_OPTIONS: { value: MockChatOutcome; label: string }[] = [
-  { value: "pass_step", label: "通过当前检查点" },
-  { value: "misconception_stuck", label: "暴露误区 → stuck & 盲区" },
-  { value: "need_tier2_or_tier3", label: "无进展 → 升级 Hint Tier" },
-  { value: "invalid_schema_release", label: "评估异常 → 释放预占" },
-  { value: "stream_disconnect", label: "断流挂起 → 测试恢复/取消" },
-  { value: "insufficient_quota", label: "402 额度不足拦截" },
-];
+const CHECK_LABELS = ["概念", "边界", "应用", "变式"];
 
-const TIER_LABELS: Record<number, string> = {
-  0: "Tier 0 · 概念唤醒",
-  1: "Tier 1 · 矛盾定位",
-  2: "Tier 2 · 结构脚手架",
-  3: "Tier 3 · 核心解析",
-};
-
-const CHECK_LABELS: Record<string, string> = {
-  concept: "概念解释 · 30分",
-  boundary: "边界判断 · 30分",
-  application: "变式应用 · 40分",
-};
-
-const CHECK_TONE: Record<string, "brand" | "info" | "warning"> = {
-  concept: "brand",
-  boundary: "info",
-  application: "warning",
-};
-
-export function SocraticChatPane({
-  externalError,
-  onClearExternalError,
-}: {
-  externalError: string;
-  onClearExternalError: () => void;
-}) {
+export function SocraticChatPane() {
   const {
     activeNodeCode,
     activeQuestionIndex,
     setActiveQuestionIndex,
     currentHintTier,
-    noProgressCount,
     messages,
     activeRequest,
+    simulatedChatOutcome,
     nodeProgress,
     sendLearnMessage,
-    recoverInFlightRequest,
     cancelInFlightRequest,
     confirmViewTier3,
   } = useMockState();
 
   const [input, setInput] = useState("");
-  const [outcome, setOutcome] = useState<MockChatOutcome>("pass_step");
   const [errorBanner, setErrorBanner] = useState<{ code?: number; text: string } | null>(null);
   const [showTier3Modal, setShowTier3Modal] = useState(false);
+  const readingPane = useRef<HTMLDivElement>(null);
 
+  const node = SQL_CURRICULUM_NODES.find((item) => item.code === activeNodeCode);
   const questions = MOCK_QUESTIONS_BY_NODE[activeNodeCode] ?? [];
   const currentQuestion = questions[activeQuestionIndex] ?? questions[0];
-  const curProg = nodeProgress[activeNodeCode];
-  const canSend = input.trim().length > 0 && input.length <= 4000;
+  const needsIndependentCheck = nodeProgress[activeNodeCode]?.needsIndependentCheck;
+  const canSend = !activeRequest && input.trim().length > 0;
 
-  const handleSend = (e: React.FormEvent) => {
-    e.preventDefault();
-    onClearExternalError();
-    const res = sendLearnMessage(input, outcome);
-    if (!res.ok) {
-      setErrorBanner({ code: res.code, text: res.message ?? "发送失败" });
+  useEffect(() => {
+    const pane = readingPane.current;
+    if (pane && messages.length > 1) pane.scrollTop = pane.scrollHeight;
+  }, [messages]);
+
+  useEffect(() => {
+    const pane = readingPane.current;
+    if (pane) pane.scrollTop = 0;
+  }, [activeNodeCode, activeQuestionIndex]);
+
+  const handleSend = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!canSend) return;
+    const result = sendLearnMessage(input, simulatedChatOutcome);
+    if (!result.ok) {
+      setErrorBanner({ code: result.code, text: result.message ?? "发送失败" });
       return;
     }
-    setErrorBanner(res.message ? { text: res.message } : null);
+
+    setErrorBanner(null);
     setInput("");
   };
 
-  const questionTabs = questions.map((q, idx) => ({
-    value: String(idx),
-    label:
-      q.checkType === "concept"
-        ? "概念"
-        : q.checkType === "boundary"
-          ? "边界"
-          : idx === 2
-            ? "应用1"
-            : "变式2",
-  }));
-
   return (
-    <section className="flex h-full min-h-[520px] flex-col overflow-hidden rounded-card border border-line bg-surface">
-      <div className="shrink-0 space-y-2.5 border-b border-line bg-surface-muted/50 px-4 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-chip bg-brand px-2 py-0.5 font-mono text-[12px] font-semibold text-on-brand">
-              {currentQuestion?.questionId}
-            </span>
-            <Badge tone={CHECK_TONE[currentQuestion?.checkType ?? "concept"]}>
-              {CHECK_LABELS[currentQuestion?.checkType ?? "concept"]}
-            </Badge>
-            <Badge tone="warning">
-              {TIER_LABELS[currentHintTier]}
-              <span className="num opacity-80">无进展 {noProgressCount}</span>
-            </Badge>
-          </div>
-
+    <section aria-label="习题与对话" className="flex h-full min-h-0 flex-col overflow-hidden rounded-panel border border-line bg-surface shadow-card">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-5 gap-y-3 border-b border-line px-4 py-3.5 sm:px-7">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span className="font-mono text-xs font-medium text-brand-ink">{activeNodeCode}</span>
+          <h2 className="text-base font-semibold tracking-tight text-ink">{node?.title}</h2>
+        </div>
+        <fieldset disabled={Boolean(activeRequest)} className="min-w-0 disabled:opacity-70">
           <Tabs
-            label="检查点"
+            label="题型"
             size="sm"
             value={String(activeQuestionIndex)}
             onChange={(next) => setActiveQuestionIndex(Number(next))}
-            items={questionTabs}
+            items={questions.map((question, index) => ({
+              value: String(index),
+              label: CHECK_LABELS[index] ?? question.checkType,
+            }))}
           />
-        </div>
-
-        <div className="rounded-control border border-line bg-surface px-3.5 py-2.5 text-[13px] leading-relaxed text-ink">
-          <div className="mb-1 flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-[0.12em] text-ink-subtle">
-            <Sparkles aria-hidden="true" className="h-3 w-3" />
-            <span>当前挑战题面</span>
-          </div>
-          {currentQuestion?.promptToStudent}
-        </div>
-
-        {curProg?.needsIndependentCheck && (
-          <div className="rounded-control border-l-2 border-warning bg-warning-soft px-3 py-2 text-[12px] leading-relaxed text-warning">
-            提示依赖提醒：你此前查看过 Tier 2/3 解析，需在 <strong>Tier 0/1</strong> 下独立答对{" "}
-            <span className="font-mono font-semibold">{questions[3]?.questionId}</span>
-            ，方可清除依赖并点亮 mastered。
-          </div>
-        )}
+        </fieldset>
       </div>
 
-      {activeRequest && (
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-warning-line bg-warning-soft px-4 py-2 text-[12px] text-warning">
-          <div className="flex items-center gap-2">
-            <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
-            <span>
-              请求 <span className="font-mono">{activeRequest.requestId}</span> 处理中（已原子预占{" "}
-              <strong className="font-mono">{activeRequest.sourceKind}</strong> 1 轮，等待服务端确认）
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => recoverInFlightRequest(true)}
-              className={buttonClass({ variant: "success", size: "sm" })}
-            >
-              <RefreshCw aria-hidden="true" className="h-3 w-3" />
-              恢复（已结算）
-            </button>
-            <button
-              type="button"
-              onClick={() => recoverInFlightRequest(false)}
-              className={buttonClass({ variant: "secondary", size: "sm" })}
-            >
-              恢复（过期释放）
-            </button>
-            <button
-              type="button"
-              onClick={cancelInFlightRequest}
-              className={buttonClass({ variant: "danger", size: "sm" })}
-            >
-              <XCircle aria-hidden="true" className="h-3 w-3" />
-              取消并退回
-            </button>
-          </div>
-        </div>
-      )}
+      <div ref={readingPane} className="slim-scroll min-h-0 flex-1 lg:overflow-y-auto">
+        <div className="mx-auto w-full max-w-3xl px-4 sm:px-7 lg:px-9">
+          <section className="border-b border-line py-5 sm:py-7" aria-labelledby="current-question-heading">
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+              <h3 id="current-question-heading" className="text-sm font-semibold text-brand-ink">当前问题</h3>
+              {currentHintTier > 0 && <span className="text-xs text-ink-muted">提示级别 {currentHintTier}</span>}
+            </div>
+            <div className="text-base leading-[1.8] break-words whitespace-pre-line text-ink sm:text-[17px]">
+              <QuestionText text={currentQuestion?.promptToStudent ?? ""} />
+            </div>
+            {needsIndependentCheck && (
+              <p className="mt-3 text-sm leading-relaxed text-warning">需要在低级别提示（Tier 0–1）下独立通过变式题。</p>
+            )}
+          </section>
 
-      <div
-        role="log"
-        aria-live="polite"
-        aria-relevant="additions"
-        aria-label="对话记录"
-        className="slim-scroll flex-1 space-y-3.5 overflow-y-auto px-4 py-4"
-      >
-        {messages.map((msg) => {
-          const isUser = msg.role === "user";
-          const statusMeta = MESSAGE_STATUS[msg.status];
-          const isDraft = msg.status === "streaming_draft";
-          const isFailed = msg.status === "failed" || msg.status === "cancelled";
-
-          return (
-            <div key={msg.id} className={cn("flex flex-col gap-1", isUser ? "items-end" : "items-start")}>
-              <div className={cn("flex max-w-[90%] items-start gap-2", isUser && "flex-row-reverse")}>
-                {!isUser && (
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-surface-muted text-ink-muted">
-                    <Bot aria-hidden="true" className="h-3.5 w-3.5" />
-                  </span>
-                )}
+          <div role="log" aria-relevant="additions text" aria-label="对话记录" className="space-y-5 py-5 sm:py-6">
+            {messages.map((message) => {
+              const isUser = message.role === "user";
+              const isDraft = message.status === "streaming_draft";
+              return (
                 <div
+                  key={message.id}
                   className={cn(
-                    "rounded-card px-3.5 py-2.5 text-[13px] leading-relaxed",
-                    isUser
-                      ? "border border-brand-line bg-brand-soft text-ink"
-                      : isDraft
-                        ? "border border-info-line bg-info-soft text-ink"
-                        : isFailed
-                          ? "border border-danger-line bg-danger-soft text-ink"
-                          : "border border-line bg-surface text-ink"
+                    "max-w-[96%] space-y-1.5 sm:max-w-[90%]",
+                    isUser ? "ml-auto rounded-card bg-brand-soft px-4 py-3" : "border-l-2 border-line pl-4"
                   )}
                 >
-                  {msg.content}
-                  {isDraft && <span className="stream-caret" aria-hidden="true" />}
+                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                    <span className="text-xs font-semibold text-brand-ink">{isUser ? "我的回答" : "导师"}</span>
+                    {message.status !== "completed" && (
+                      <span className="text-xs text-ink-muted">{MESSAGE_STATUS[message.status].label}</span>
+                    )}
+                  </div>
+                  <p className="text-base leading-[1.7] break-words whitespace-pre-wrap text-ink">
+                    {message.content}
+                    {isDraft && <span className="stream-caret" aria-hidden="true" />}
+                  </p>
                 </div>
-              </div>
-              <span className={cn("px-8 text-[12px] text-ink-subtle", isUser && "pr-1")}>
-                <span className="num">{msg.createdAt}</span>
-                {" · "}
-                {statusMeta.label}
-              </span>
-            </div>
-          );
-        })}
+              );
+            })}
+          </div>
+        </div>
       </div>
 
-      {(errorBanner || externalError) && (
-        <div
-          role="alert"
-          className="mx-4 mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-control border border-danger-line border-l-2 border-l-danger bg-danger-soft px-3 py-2 text-[12px] text-danger"
-        >
-          <div className="flex items-center gap-2">
-            <AlertCircle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-            <span>{externalError || errorBanner?.text}</span>
-          </div>
-          {errorBanner?.code === 402 && (
-            <div className="flex gap-1.5">
-              <Link href="/billing" className={buttonClass({ size: "sm" })}>
-                购买 ¥9.9 算力包
-              </Link>
-              <Link href="/review" className={buttonClass({ variant: "secondary", size: "sm" })}>
-                去盲区复习
-              </Link>
+      <form onSubmit={handleSend} className="shrink-0 border-t border-line bg-surface px-4 py-3.5 sm:px-7">
+        <div className="mx-auto max-w-3xl space-y-2.5">
+          {activeRequest && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-ink-muted">
+              <span role="status" className="flex items-center gap-2">
+                <Loader2 aria-hidden="true" className="size-4 animate-spin text-brand" />
+                {simulatedChatOutcome === "stream_disconnect" ? "连接已中断，可在演示面板模拟恢复。" : "正在生成回复"}
+              </span>
+              <button type="button" onClick={cancelInFlightRequest} className="font-medium text-brand-ink hover:underline">
+                取消请求
+              </button>
             </div>
           )}
-        </div>
-      )}
 
-      <form onSubmit={handleSend} className="shrink-0 space-y-2.5 border-t border-line bg-surface-muted/50 px-4 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 rounded-control border border-line bg-surface px-2 py-1 text-[12px] text-ink-subtle">
-            <FlaskConical aria-hidden="true" className="h-3 w-3 text-ink-subtle" />
-            <label htmlFor="mock-outcome">Mock 响应</label>
-            <select
-              id="mock-outcome"
-              value={outcome}
-              onChange={(e) => setOutcome(e.target.value as MockChatOutcome)}
-              className="cursor-pointer bg-transparent font-medium text-ink focus:outline-none"
-            >
-              {OUTCOME_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          {errorBanner && (
+            <Alert tone="danger" role="alert">
+              {errorBanner.text}
+              {errorBanner.code === 402 && (
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+                  <Link href="/billing" className="font-medium underline underline-offset-4">查看算力额度</Link>
+                  <Link href="/review" className="font-medium underline underline-offset-4">去盲区复习</Link>
+                </div>
+              )}
+            </Alert>
+          )}
 
-          <div className="flex items-center gap-2">
-            <span className="num font-mono text-[12px] text-ink-subtle">{input.length} / 4000</span>
-            <button
-              type="button"
-              onClick={() => setShowTier3Modal(true)}
-              className={buttonClass({ variant: "secondary", size: "sm" })}
-            >
-              <Eye aria-hidden="true" className="h-3.5 w-3.5" />
-              <span>查看核心解析（Tier 3）</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="flex gap-2">
-          <label htmlFor="chat-input" className="sr-only">
-            你的回答
-          </label>
+          <label htmlFor="chat-input" className="block text-sm font-semibold text-ink">我的回答</label>
           <textarea
             id="chat-input"
             rows={2}
             value={input}
             maxLength={4000}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && canSend) {
-                e.preventDefault();
-                handleSend(e);
+            onChange={(event) => setInput(event.target.value)}
+            onKeyDown={(event) => {
+              if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && !event.nativeEvent.isComposing) {
+                handleSend(event);
               }
             }}
-            placeholder="用自己的话写出你的判断依据或 SQL 表达式（留空提交可测试 422 校验）…"
-            className="flex-1 resize-none rounded-control border border-line-strong/70 bg-surface px-3.5 py-2.5 text-[13px] text-ink placeholder:text-ink-subtle transition-colors duration-150 hover:border-line-strong focus:border-brand focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand"
+            placeholder="写下你的判断依据，或用 SQL 表达思路"
+            className="block w-full resize-y rounded-control border border-line bg-canvas px-3.5 py-2.5 text-base leading-relaxed text-ink placeholder:text-ink-subtle"
           />
-          <button
-            type="submit"
-            disabled={!canSend}
-            className={buttonClass({ className: "self-end", size: "lg" })}
-          >
-            <Send aria-hidden="true" className="h-4 w-4" />
-            <span>发送</span>
-          </button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              disabled={Boolean(activeRequest)}
+              onClick={() => setShowTier3Modal(true)}
+              className={buttonClass({ variant: "ghost", size: "sm", className: "-ml-2" })}
+            >
+              <Eye aria-hidden="true" className="size-4" />
+              查看解析
+            </button>
+            <div className="flex items-center gap-3">
+              {input.length >= 3800 && <span className="num font-mono text-xs text-ink-muted">{input.length} / 4000</span>}
+              <button type="submit" disabled={!canSend} className={buttonClass({ size: "sm" })} title="Ctrl / ⌘ + Enter">
+                发送回答
+                <ArrowUp aria-hidden="true" className="size-4" />
+              </button>
+            </div>
+          </div>
         </div>
-        <p className="text-[12px] text-ink-subtle">⌘ / Ctrl + Enter 快速发送；单次上限 4000 字。</p>
       </form>
 
       <Dialog
         open={showTier3Modal}
         onClose={() => setShowTier3Modal(false)}
-        title="确认查看核心解析（Tier 3）？"
-        description="查看解析后系统会记录提示依赖，当前节点暂不点亮为 mastered。"
+        title="查看核心解析？"
+        description="查看解析后，需要独立通过一道变式题才能取得掌握证据。"
         footer={
           <>
-            <button
-              type="button"
-              onClick={() => setShowTier3Modal(false)}
-              className={buttonClass({ variant: "secondary", size: "md" })}
-            >
-              我再想想
+            <button type="button" onClick={() => setShowTier3Modal(false)} className={buttonClass({ variant: "secondary" })}>
+              再想一想
             </button>
             <button
               type="button"
@@ -339,25 +207,13 @@ export function SocraticChatPane({
                 confirmViewTier3();
                 setShowTier3Modal(false);
               }}
-              className={buttonClass({ size: "md" })}
+              className={buttonClass()}
             >
               确认查看解析
             </button>
           </>
         }
-      >
-        <p className="text-[13px] leading-relaxed text-ink-muted">
-          系统会记录{" "}
-          <code className="rounded-chip bg-surface-muted px-1.5 py-0.5 font-mono text-[12px]">
-            needs_independent_check=true
-          </code>
-          ，当前节点暂不点亮为{" "}
-          <code className="rounded-chip bg-surface-muted px-1.5 py-0.5 font-mono text-[12px]">
-            mastered
-          </code>
-          ，需在 Tier 0/1 下独立答对新变式题才算掌握。
-        </p>
-      </Dialog>
+      />
     </section>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useRef, useState } from "react";
 import { SQL_CURRICULUM_NODES, MOCK_QUESTIONS_BY_NODE } from "./mock-curriculum";
 import {
   ActiveChatRequest,
@@ -27,6 +27,7 @@ interface MockContextValue {
   noProgressCount: number;
   messages: ChatMessageItem[];
   activeRequest: ActiveChatRequest | null;
+  simulatedChatOutcome: MockChatOutcome;
   misconceptions: MisconceptionItem[];
   checkedInToday: boolean;
   isPackRefundFrozen: boolean;
@@ -36,6 +37,7 @@ interface MockContextValue {
   verifyEmailGrantOnce: (emailInput: string) => { granted: boolean; message: string };
   selectNode: (code: string) => { ok: boolean; error?: string };
   setActiveQuestionIndex: (idx: number) => void;
+  setSimulatedChatOutcome: (outcome: MockChatOutcome) => void;
   sendLearnMessage: (content: string, simulatedOutcome: MockChatOutcome) => { ok: boolean; code?: number; message?: string };
   recoverInFlightRequest: (resolveAsSuccess: boolean) => void;
   cancelInFlightRequest: () => void;
@@ -106,13 +108,15 @@ export function MockStateProvider({ children }: { children: React.ReactNode }) {
     {
       id: "msg-welcome",
       role: "assistant",
-      content: "你好！我是你的 SQL 苏格拉底导师（循循善诱模式）。我们先看当前题目，请说说你的判断依据，不用急着背标准定义。",
+      content: "先选一个你认为合适的字段。假如两名学生用了同一个值，还能靠这个字段找到其中一人吗？",
       status: "completed",
       hintTier: 0,
       createdAt: "09:00:05",
     },
   ]);
   const [activeRequest, setActiveRequest] = useState<ActiveChatRequest | null>(null);
+  const replyTimer = useRef<number | undefined>(undefined);
+  const [simulatedChatOutcome, setSimulatedChatOutcome] = useState<MockChatOutcome>("pass_step");
   const [misconceptions, setMisconceptions] = useState<MisconceptionItem[]>([]);
   const [checkedInToday, setCheckedInToday] = useState(false);
   const [isPackRefundFrozen, setIsPackRefundFrozen] = useState(false);
@@ -162,6 +166,7 @@ export function MockStateProvider({ children }: { children: React.ReactNode }) {
   };
 
   const selectNode = (code: string) => {
+    if (activeRequest) return { ok: false, error: "请先等待当前回复完成，或取消请求后再切换节点。" };
     const progress = nodeProgress[code];
     if (!progress || progress.status === "locked") {
       return { ok: false, error: "403 锁定拦截：请先独立掌握前置节点（mastered），再解锁此节点。" };
@@ -174,7 +179,7 @@ export function MockStateProvider({ children }: { children: React.ReactNode }) {
       {
         id: `msg-switch-${Date.now()}`,
         role: "assistant",
-        content: `已切换到节点 ${code}。请阅读上方题目，用你自己的话写出判断或思路。`,
+        content: "先写下你的判断，再用题目中的一个细节说明理由。",
         status: "completed",
         hintTier: 0,
         createdAt: nowTimeLabel(),
@@ -326,7 +331,8 @@ export function MockStateProvider({ children }: { children: React.ReactNode }) {
       return { ok: true, message: "已模拟网络断流：请求处于 running/预占中，可点击上方“恢复请求状态”或“取消”。" };
     }
 
-    window.setTimeout(() => {
+    replyTimer.current = window.setTimeout(() => {
+      replyTimer.current = undefined;
       if (simulatedOutcome === "invalid_schema_release") {
         setBalances((prev) =>
           prev.map((b) =>
@@ -485,6 +491,8 @@ export function MockStateProvider({ children }: { children: React.ReactNode }) {
 
   const cancelInFlightRequest = () => {
     if (!activeRequest) return;
+    window.clearTimeout(replyTimer.current);
+    replyTimer.current = undefined;
     const { sourceKind } = activeRequest;
     setBalances((prev) =>
       prev.map((b) =>
@@ -702,6 +710,9 @@ export function MockStateProvider({ children }: { children: React.ReactNode }) {
   };
 
   const resetAllMock = () => {
+    window.clearTimeout(replyTimer.current);
+    replyTimer.current = undefined;
+    setSimulatedChatOutcome("pass_step");
     setIsLoggedIn(true);
     setHasClaimedTrial(true);
     setBalances(createInitialBalances());
@@ -719,7 +730,7 @@ export function MockStateProvider({ children }: { children: React.ReactNode }) {
       {
         id: "msg-reset",
         role: "assistant",
-        content: "Mock 状态已重置为新验证用户初始态（50 轮体验包，SQL01 已解锁）。",
+        content: "先选一个你认为合适的字段。假如两名学生用了同一个值，还能靠这个字段找到其中一人吗？",
         status: "completed",
         hintTier: 0,
         createdAt: nowTimeLabel(),
@@ -753,6 +764,7 @@ export function MockStateProvider({ children }: { children: React.ReactNode }) {
         noProgressCount,
         messages,
         activeRequest,
+        simulatedChatOutcome,
         misconceptions,
         checkedInToday,
         isPackRefundFrozen,
@@ -761,6 +773,7 @@ export function MockStateProvider({ children }: { children: React.ReactNode }) {
         verifyEmailGrantOnce,
         selectNode,
         setActiveQuestionIndex,
+        setSimulatedChatOutcome,
         sendLearnMessage,
         recoverInFlightRequest,
         cancelInFlightRequest,
