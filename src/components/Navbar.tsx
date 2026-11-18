@@ -12,12 +12,12 @@ import { useMockState } from "@/lib/mock-state";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
-  { href: "/", label: "首页" },
-  { href: "/courses", label: "课程路线" },
-  { href: "/learn", label: "学习工作台" },
-  { href: "/review", label: "盲区复习" },
-  { href: "/billing", label: "算力包" },
-  { href: "/account", label: "个人账本" },
+  { href: "/", label: "首页", mobileLabel: "首页" },
+  { href: "/courses", label: "课程路线", mobileLabel: "课程" },
+  { href: "/learn", label: "学习工作台", mobileLabel: "工作台" },
+  { href: "/review", label: "盲区复习", mobileLabel: "复习" },
+  { href: "/billing", label: "算力包", mobileLabel: "算力" },
+  { href: "/account", label: "个人账本", mobileLabel: "账本" },
 ];
 
 export function Navbar() {
@@ -70,7 +70,7 @@ export function Navbar() {
         </div>
 
         <div className="flex min-w-0 items-center gap-2">
-          <ThemeToggle className="hidden sm:inline-flex" />
+          <ThemeToggle className="shrink-0" />
 
           {isLoggedIn ? (
             <Link
@@ -122,8 +122,7 @@ export function Navbar() {
         </div>
       </div>
 
-      <div className="flex items-center gap-1 overflow-x-auto border-t border-line px-4 py-1.5 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
-        <ThemeToggle className="mr-1 shrink-0 sm:hidden" />
+      <nav aria-label="主导航" className="flex items-center justify-between gap-1 overflow-x-auto border-t border-line px-4 py-1.5 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
         {NAV_ITEMS.map((item) => {
           const active = pathname === item.href;
           return (
@@ -138,11 +137,11 @@ export function Navbar() {
                   : "text-ink-muted hover:bg-surface-muted hover:text-ink"
               )}
             >
-              {item.label}
+              {item.mobileLabel}
             </Link>
           );
         })}
-      </div>
+      </nav>
     </header>
   );
 }
