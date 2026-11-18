@@ -9,8 +9,8 @@ export default function LearnPage() {
   const [mobilePane, setMobilePane] = useState<"chat" | "tree">("chat");
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col px-4 pt-5 pb-6 sm:px-6 lg:h-[calc(100dvh-var(--nav-h))] lg:min-h-[540px] lg:px-8 lg:pt-7">
-      <header className="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-3 lg:mb-5">
+    <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)] px-4 pt-5 pb-6 sm:px-6 lg:h-[calc(100dvh-var(--nav-h))] lg:min-h-[540px] lg:grid-cols-[17.5rem_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:p-0 xl:grid-cols-[19rem_minmax(0,1fr)]">
+      <header className="mx-auto mb-4 flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 lg:col-start-2 lg:row-start-1 lg:mb-0 lg:px-8 lg:pt-6 lg:pb-4">
         <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">学习工作台</h1>
         <Tabs
           label="工作台视图"
@@ -25,17 +25,15 @@ export default function LearnPage() {
         />
       </header>
 
-      <div className="grid min-h-0 flex-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,24%)] lg:gap-7">
-        <div
-          className={`min-h-0 min-w-0 ${mobilePane === "tree" ? "hidden lg:block" : "block"}`}
-        >
-          <SocraticChatPane />
-        </div>
-        <div
-          className={`min-h-0 min-w-0 ${mobilePane === "chat" ? "hidden lg:block" : "block"}`}
-        >
-          <KnowledgeTreePane onNodeSelected={() => setMobilePane("chat")} />
-        </div>
+      <div
+        className={`min-h-0 min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:border-r lg:border-line lg:bg-surface ${mobilePane === "chat" ? "hidden lg:block" : "block"}`}
+      >
+        <KnowledgeTreePane onNodeSelected={() => setMobilePane("chat")} />
+      </div>
+      <div
+        className={`mx-auto min-h-0 w-full max-w-5xl lg:col-start-2 lg:row-start-2 lg:px-8 lg:pb-6 ${mobilePane === "tree" ? "hidden lg:block" : "block"}`}
+      >
+        <SocraticChatPane />
       </div>
     </div>
   );

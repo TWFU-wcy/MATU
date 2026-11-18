@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowUpRight, BookOpen, ChevronDown } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
 import { EvidenceTriad } from "@/components/ui/EvidenceTriad";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { SQL_CURRICULUM_NODES } from "@/lib/mock-curriculum";
+import { SQL_CURRICULUM_NODES, SQL_TRACK_META } from "@/lib/mock-curriculum";
 import { useMockState } from "@/lib/mock-state";
 import { nodeStatus } from "@/lib/status-presentation";
 import { cn } from "@/lib/utils";
@@ -26,15 +26,20 @@ export function KnowledgeTreePane({ onNodeSelected }: { onNodeSelected: () => vo
   };
 
   return (
-    <aside aria-label="课程进度" className="slim-scroll space-y-5 lg:max-h-full lg:overflow-y-auto">
-      <section className="rounded-panel border border-line bg-surface px-5 py-5 shadow-card">
+    <aside aria-label="课程导航和进度" className="slim-scroll overflow-hidden rounded-panel border border-line bg-surface lg:h-full lg:overflow-y-auto lg:rounded-none lg:border-0">
+      <Link href="/courses/sql-foundations" className="flex min-h-12 items-center gap-2 border-b border-line px-5 py-3 text-sm font-semibold text-ink hover:text-brand-ink lg:min-h-14">
+        <BookOpen aria-hidden="true" className="size-4 shrink-0 text-brand-ink" />
+        <span className="flex-1">{SQL_TRACK_META.title}</span>
+        <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0 text-ink-muted" />
+      </Link>
+      <section className="border-b border-line px-5 py-4">
         <div className="text-xs font-medium text-ink-muted">当前节点</div>
         <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className="font-mono text-xs font-medium text-brand-ink">{activeNode.code}</span>
           <h2 className="text-lg font-semibold tracking-tight text-ink">{activeNode.title}</h2>
         </div>
 
-        <div className="mt-6 flex items-baseline justify-between gap-2">
+        <div className="mt-4 flex items-baseline justify-between gap-2">
           <h3 className="text-sm font-semibold text-ink">掌握证据</h3>
           <span className="num font-mono text-lg font-semibold text-ink">
             {progress.masteryScore}<span className="ml-1 text-xs font-normal text-ink-muted">/ 100</span>
@@ -62,12 +67,12 @@ export function KnowledgeTreePane({ onNodeSelected }: { onNodeSelected: () => vo
         )}
       </section>
 
-      <details className="group rounded-panel border border-line bg-surface">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-panel px-5 py-3 text-sm font-medium text-ink hover:text-brand-ink [&::-webkit-details-marker]:hidden">
+      <details open className="group pb-3">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-5 py-3 text-sm font-medium text-ink outline-offset-[-3px] hover:text-brand-ink [&::-webkit-details-marker]:hidden">
           章节目录
           <ChevronDown aria-hidden="true" className="size-4 text-ink-muted transition-transform group-open:rotate-180" />
         </summary>
-        <ul className="divide-y divide-line border-t border-line">
+        <ul className="space-y-0.5 px-2">
           {SQL_CURRICULUM_NODES.map((node) => {
             const status = nodeProgress[node.code]?.status ?? "locked";
             const isCurrent = node.code === activeNodeCode;
@@ -79,7 +84,7 @@ export function KnowledgeTreePane({ onNodeSelected }: { onNodeSelected: () => vo
                   disabled={Boolean(activeRequest)}
                   onClick={() => handleSelect(node.code)}
                   className={cn(
-                    "flex min-h-11 w-full items-center gap-2.5 px-4 py-2 text-left text-sm outline-offset-[-3px]",
+                    "flex min-h-10 w-full items-center gap-2.5 rounded-control px-3 py-2 text-left text-sm outline-offset-[-3px]",
                     isCurrent ? "bg-brand-soft font-semibold text-brand-ink" : "text-ink-muted hover:bg-surface-muted"
                   )}
                 >
@@ -94,10 +99,6 @@ export function KnowledgeTreePane({ onNodeSelected }: { onNodeSelected: () => vo
           })}
         </ul>
         {error && <Alert className="m-3" tone="warning" role="alert">{error}</Alert>}
-        <Link href="/courses" className="flex items-center gap-1.5 border-t border-line px-5 py-3 text-sm font-medium text-brand-ink hover:underline">
-          查看课程路线
-          <ArrowUpRight aria-hidden="true" className="size-3.5" />
-        </Link>
       </details>
     </aside>
   );
