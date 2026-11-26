@@ -1,9 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { RotateCcw } from "lucide-react";
+import { useRef, useState } from "react";
+import { Code2, Columns2, PanelBottom, RotateCcw } from "lucide-react";
+import {
+  CodeSandboxPanel,
+  type SendCodeToTutorPayload,
+} from "@/components/learn/CodeSandboxPanel";
 import { KnowledgeTreePane } from "@/components/learn/KnowledgeTreePane";
-import { SocraticChatPane } from "@/components/learn/SocraticChatPane";
+import {
+  SocraticChatPane,
+  type SocraticChatPaneHandle,
+} from "@/components/learn/SocraticChatPane";
 import { LearningSetupWizard } from "@/components/onboarding/LearningSetupWizard";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
@@ -11,6 +18,7 @@ import { Tabs } from "@/components/ui/Tabs";
 import type { PublicCourseTrackMeta } from "@/lib/curriculum-server";
 import { useLearnState } from "@/lib/state/hooks";
 import type { NodeQuestionPrompt, PublicCourseNode } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 export function LearnWorkbenchClient({
   track: fallbackTrack,
@@ -32,7 +40,10 @@ export function LearnWorkbenchClient({
     resetRoadmap,
   } = useLearnState();
 
-  const [mobilePane, setMobilePane] = useState<"chat" | "tree">("chat");
+  const [mobilePane, setMobilePane] = useState<"chat" | "code" | "tree">("chat");
+  const [showSandboxDesktop, setShowSandboxDesktop] = useState(true);
+  const [desktopSplit, setDesktopSplit] = useState<"side" | "stack">("side");
+  const chatPaneRef = useRef<SocraticChatPaneHandle>(null);
 
   // 参赛版无跳过捷径：首次进入 /learn 先完成领域选择 + 3 题摸底 + 路线生成闭环
   if (!hasCompletedOnboarding) {
@@ -49,9 +60,14 @@ export function LearnWorkbenchClient({
     Object.keys(storeQuestionsByNode).length > 0 ? storeQuestionsByNode : fallbackQuestionsByNode;
   const remainingTurns = Math.max(0, guestMaxTurns - guestTurnsUsed);
 
+  const handleSendCodeToTutor = (payload: SendCodeToTutorPayload) => {
+    setMobilePane("chat");
+    chatPaneRef.current?.receiveCodePayload(payload);
+  };
+
   return (
-    <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)] px-4 pt-5 pb-6 sm:px-6 lg:h-[calc(100dvh-var(--nav-h))] lg:min-h-[540px] lg:grid-cols-[17.5rem_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:p-0 xl:grid-cols-[19rem_minmax(0,1fr)]">
-      <header className="mx-auto mb-4 flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 lg:col-start-2 lg:row-start-1 lg:mb-0 lg:px-8 lg:pt-5 lg:pb-3">
+    <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)] px-4 pt-5 pb-6 sm:px-6 lg:h-[calc(100dvh-var(--nav-h))] lg:min-h-[580px] lg:grid-cols-[16.5rem_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:p-0 xl:grid-cols-[17.5rem_minmax(0,1fr)]">
+      <header className="mb-4 flex w-full flex-wrap items-center justify-between gap-3 lg:col-start-2 lg:row-start-1 lg:mb-0 lg:px-6 lg:pt-4 lg:pb-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">学习工作台</h1>
           <Badge tone={hasUserApiKey ? "success" : remainingTurns <= 3 ? "warning" : "info"} mono>
@@ -60,7 +76,46 @@ export function LearnWorkbenchClient({
               : `剩余 ${remainingTurns} / ${guestMaxTurns} 轮`}
           </Badge>
         </div>
+
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowSandboxDesktop((prev) => !prev)}
+            className={buttonClass({
+              variant: "secondary",
+              size: "sm",
+              className: "hidden lg:inline-flex",
+            })}
+          >
+            <Code2 aria-hidden="true" className="size-3.5" />
+            {showSandboxDesktop ? "收起代码台" : "展开代码台"}
+          </button>
+
+          {showSandboxDesktop && (
+            <button
+              type="button"
+              onClick={() => setDesktopSplit((prev) => (prev === "side" ? "stack" : "side"))}
+              className={buttonClass({
+                variant: "ghost",
+                size: "sm",
+                className: "hidden xl:inline-flex",
+              })}
+              title="切换代码台分栏方向"
+            >
+              {desktopSplit === "side" ? (
+                <>
+                  <PanelBottom aria-hidden="true" className="size-3.5" />
+                  上下分栏
+                </>
+              ) : (
+                <>
+                  <Columns2 aria-hidden="true" className="size-3.5" />
+                  左右分栏
+                </>
+              )}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={resetRoadmap}
@@ -69,14 +124,16 @@ export function LearnWorkbenchClient({
             <RotateCcw aria-hidden="true" className="size-3.5" />
             重新定制路线
           </button>
+
           <Tabs
             label="工作台视图"
             size="sm"
             className="lg:hidden"
             value={mobilePane}
-            onChange={(next) => setMobilePane(next as "chat" | "tree")}
+            onChange={(next) => setMobilePane(next as "chat" | "code" | "tree")}
             items={[
               { value: "chat", label: "答题" },
+              { value: "code", label: "代码台" },
               { value: "tree", label: "进度" },
             ]}
           />
@@ -84,7 +141,10 @@ export function LearnWorkbenchClient({
       </header>
 
       <div
-        className={`min-h-0 min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:border-r lg:border-line lg:bg-surface ${mobilePane === "chat" ? "hidden lg:block" : "block"}`}
+        className={cn(
+          "min-h-0 min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:border-r lg:border-line lg:bg-surface",
+          mobilePane === "tree" ? "block" : "hidden lg:block"
+        )}
       >
         <KnowledgeTreePane
           trackTitle={activeTrack.title}
@@ -92,10 +152,42 @@ export function LearnWorkbenchClient({
           onNodeSelected={() => setMobilePane("chat")}
         />
       </div>
+
       <div
-        className={`mx-auto min-h-0 w-full max-w-5xl lg:col-start-2 lg:row-start-2 lg:px-8 lg:pb-6 ${mobilePane === "tree" ? "hidden lg:block" : "block"}`}
+        className={cn(
+          "grid min-h-0 min-w-0 gap-4 lg:col-start-2 lg:row-start-2 lg:px-6 lg:pb-5",
+          showSandboxDesktop
+            ? desktopSplit === "side"
+              ? "grid-cols-1 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]"
+              : "grid-cols-1 lg:grid-rows-[minmax(0,1.05fr)_minmax(0,0.95fr)]"
+            : "grid-cols-1"
+        )}
       >
-        <SocraticChatPane nodes={activeNodes} questionsByNode={activeQuestionsByNode} />
+        <div
+          className={cn(
+            "min-h-0 min-w-0",
+            mobilePane === "chat" ? "block" : "hidden lg:block"
+          )}
+        >
+          <SocraticChatPane
+            ref={chatPaneRef}
+            nodes={activeNodes}
+            questionsByNode={activeQuestionsByNode}
+          />
+        </div>
+
+        <div
+          className={cn(
+            "min-h-0 min-w-0",
+            mobilePane === "code"
+              ? "block"
+              : showSandboxDesktop
+                ? "hidden lg:block"
+                : "hidden"
+          )}
+        >
+          <CodeSandboxPanel onSendCodeToTutor={handleSendCodeToTutor} />
+        </div>
       </div>
     </div>
   );
