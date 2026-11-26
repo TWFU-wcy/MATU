@@ -72,10 +72,20 @@ export function createInitialNodeProgress(
   return map;
 }
 
-export function createInitialBalances(): EntitlementBalance[] {
+export const GUEST_DEFAULT_TRIAL_TURNS = 15;
+
+export function createInitialBalances(trialTurns = 50): EntitlementBalance[] {
   return [
-    { kind: "trial", label: "一次性新手体验包", available: 50, reserved: 0, expiresLabel: "一次性发放" },
+    { kind: "trial", label: "一次性新手体验包", available: trialTurns, reserved: 0, expiresLabel: "一次性发放" },
     { kind: "pack", label: "¥9.9 基础算力包", available: 0, reserved: 0, expiresLabel: "不设额度到期日" },
+    { kind: "review", label: "今日盲区复习额度", available: 0, reserved: 0, expiresLabel: "当日 24:00 失效（上海时间）" },
+  ];
+}
+
+export function createGuestBalances(maxTurns = GUEST_DEFAULT_TRIAL_TURNS): EntitlementBalance[] {
+  return [
+    { kind: "trial", label: "免登录访客体验额度", available: maxTurns, reserved: 0, expiresLabel: `单访客限 ${maxTurns} 轮` },
+    { kind: "pack", label: "算力包（商业版）", available: 0, reserved: 0, expiresLabel: "参赛演示版暂未开启" },
     { kind: "review", label: "今日盲区复习额度", available: 0, reserved: 0, expiresLabel: "当日 24:00 失效（上海时间）" },
   ];
 }

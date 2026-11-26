@@ -1,0 +1,248 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import {
+  validateAndNormalizeRoadmap,
+  validateGeneratedQuiz,
+} from "../src/lib/server/onboarding-schemas.ts";
+
+function makeNode(
+  idx: number,
+  overrides: Partial<{
+    code: string;
+    slug: string;
+    prerequisites: string[];
+    initialStatus: string;
+    starterCode: string;
+    questions: Array<{ questionId: string; checkType: string; promptToStudent: string }>;
+  }> = {}
+) {
+  const code = overrides.code ?? `PY0${idx}`;
+  return {
+    code,
+    slug: overrides.slug ?? `py0${idx}-topic-${idx}`,
+    title: `Python 核心主题 ${idx}`,
+    prerequisites: overrides.prerequisites ?? (idx === 1 ? [] : [`PY0${idx - 1}`]),
+    initialStatus: overrides.initialStatus ?? "learning",
+    coreObjectives: [`掌握主题 ${idx} 核心概念`, `排查主题 ${idx} 常见边界坑`],
+    dialectNotes: "以 Python 3.11+ 标准语义为准。",
+    starterCode: overrides.starterCode ?? `# ${code} 练习\nprint("hello ${code}")`,
+    questions: overrides.questions ?? [
+      {
+        questionId: `${code}-concept-01`,
+        checkType: "concept",
+        promptToStudent: `请解释 ${code} 的核心概念。`,
+      },
+      {
+        questionId: `${code}-boundary-01`,
+        checkType: "boundary",
+        promptToStudent: `请指出 ${code} 的典型边界陷阱。`,
+      },
+      {
+        questionId: `${code}-app-01`,
+        checkType: "application",
+        promptToStudent: `请写出 ${code} 的实战代码实现。`,
+      },
+    ],
+  };
+}
+
+describe("validateGeneratedQuiz", () => {
+  it("accepts a valid 3-question quiz and orders checkTypes concept -> boundary -> application", () => {
+    const raw = {
+      domainTitle: "Docker 与容器化",
+      domainSummary: "掌握镜像分层、容器网络与多阶段构建。",
+      sandboxMode: "ai-dry-run",
+      language: "dockerfile",
+      questions: [
+        {
+          id: "dk-3",
+          checkType: "application",
+          prompt: "如何减小 Go 服务的 Docker 镜像体积？",
+          options: ["A. 使用多阶段构建", "B. 把源码全打包进去"],
+          conceptTag: "multi-stage",
+          sampleBeginnerAnswer: "直接 FROM ubuntu 装全套工具。",
+          sampleProficientAnswer: "使用多阶段构建，在构建阶段编译后仅拷贝二进制到精简基础镜像。",
+        },
+        {
+          id: "dk-1",
+          checkType: "concept",
+          prompt: "镜像（Image）和容器（Container）的核心区别是什么？",
+          options: ["A. 镜像是只读模板，容器是运行实例", "B. 两者完全等价"],
+          conceptTag: "image-vs-container",
+          sampleBeginnerAnswer: "镜像和容器好像差不多。",
+          sampleProficientAnswer: "镜像是只读分层模板，容器是在镜像之上叠加可写层的运行实例。",
+        },
+        {
+          id: "dk-2",
+          checkType: "boundary",
+          prompt: "为什么在 Dockerfile 中把 COPY . . 写在 RUN npm install 前面会拖慢构建？",
+          options: ["A. 会破坏依赖层缓存", "B. 会导致语法报错"],
+          conceptTag: "layer-cache",
+          sampleBeginnerAnswer: "顺序应该不影响吧。",
+          sampleProficientAnswer: "任意业务代码改动都会让 COPY . . 及其后续依赖安装层缓存失效。",
+        },
+      ],
+    };
+
+    const res = validateGeneratedQuiz(raw);
+    assert.equal(res.ok, true);
+    if (res.ok) {
+      assert.deepEqual(
+        res.value.questions.map((q) => q.checkType),
+        ["concept", "boundary", "application"]
+      );
+      assert.equal(res.value.sandboxMode, "ai-dry-run");
+    }
+  });
+
+  it("rejects quizzes missing required checkTypes or having wrong question count", () => {
+    const missingBoundary = {
+      domainTitle: "Rust",
+      questions: [
+        { id: "1", checkType: "concept", prompt: "Q1", options: ["A", "B"] },
+        { id: "2", checkType: "concept", prompt: "Q2", options: ["A", "B"] },
+        { id: "3", checkType: "application", prompt: "Q3", options: ["A", "B"] },
+      ],
+    };
+    assert.equal(validateGeneratedQuiz(missingBoundary).ok, false);
+    assert.equal(validateGeneratedQuiz({ domainTitle: "Rust", questions: [] }).ok, false);
+  });
+});
+
+describe("validateAndNormalizeRoadmap", () => {
+  it("validates a 5-node DAG, marks mastered roots, and unlocks recommended starting node", () => {
+    const raw = {
+      diagnosisSummary: "已掌握基础语法，建议直接从默认参数陷阱 PY02 开始学习。",
+      sandboxMode: "python",
+      sandboxLanguage: "python",
+      track: {
+        slug: "python-engineering",
+        title: "Python 编程与工程",
+        dialectPolicy: "采用 Python 3.11 标准语义。",
+      },
+      nodes: [
+        makeNode(1, { initialStatus: "mastered" }),
+        makeNode(2, { initialStatus: "learning" }),
+        makeNode(3, { initialStatus: "locked" }),
+        makeNode(4, { initialStatus: "locked" }),
+        makeNode(5, { initialStatus: "locked" }),
+      ],
+    };
+
+    const res = validateAndNormalizeRoadmap(raw, { domainTitle: "Python 编程与工程" });
+    assert.equal(res.ok, true);
+    if (res.ok) {
+      assert.equal(res.value.nodes.length, 5);
+      assert.equal(res.value.nodeProgress.PY01.status, "mastered");
+      assert.equal(res.value.nodeProgress.PY01.masteryScore, 100);
+      assert.equal(res.value.nodeProgress.PY02.status, "learning");
+      assert.equal(res.value.nodeProgress.PY03.status, "locked");
+      assert.equal(res.value.recommendedStartNodeCode, "PY02");
+      assert.ok(res.value.starterCodeByNode.PY02.includes("PY02"));
+    }
+  });
+
+  it("prevents skipping unmastered prerequisites and never leaves 0 learning nodes", () => {
+    const skipAttempt = {
+      nodes: [
+        makeNode(1, { initialStatus: "learning" }),
+        makeNode(2, { initialStatus: "mastered" }), // Prerequisite PY01 not mastered!
+        makeNode(3),
+        makeNode(4),
+        makeNode(5),
+      ],
+    };
+    const skipRes = validateAndNormalizeRoadmap(skipAttempt, { domainTitle: "Python" });
+    assert.equal(skipRes.ok, true);
+    if (skipRes.ok) {
+      assert.equal(skipRes.value.nodeProgress.PY01.status, "learning");
+      assert.equal(skipRes.value.nodeProgress.PY02.status, "locked");
+      assert.equal(skipRes.value.recommendedStartNodeCode, "PY01");
+    }
+
+    const allMastered = {
+      nodes: [
+        makeNode(1, { initialStatus: "mastered" }),
+        makeNode(2, { initialStatus: "mastered" }),
+        makeNode(3, { initialStatus: "mastered" }),
+        makeNode(4, { initialStatus: "mastered" }),
+        makeNode(5, { initialStatus: "mastered" }),
+      ],
+    };
+    const allRes = validateAndNormalizeRoadmap(allMastered, { domainTitle: "Python" });
+    assert.equal(allRes.ok, true);
+    if (allRes.ok) {
+      assert.equal(allRes.value.nodeProgress.PY05.status, "learning");
+      assert.equal(allRes.value.recommendedStartNodeCode, "PY05");
+    }
+  });
+
+  it("rejects roadmaps with <5 or >6 nodes, cyclic DAGs, self-dependencies, or missing questions", () => {
+    // Only 4 nodes
+    assert.equal(
+      validateAndNormalizeRoadmap(
+        { nodes: [makeNode(1), makeNode(2), makeNode(3), makeNode(4)] },
+        { domainTitle: "Python" }
+      ).ok,
+      false
+    );
+
+    // Cycle: PY02 <-> PY03
+    const cyclic = {
+      nodes: [
+        makeNode(1, { prerequisites: [] }),
+        makeNode(2, { prerequisites: ["PY01", "PY03"] }),
+        makeNode(3, { prerequisites: ["PY02"] }),
+        makeNode(4, { prerequisites: ["PY03"] }),
+        makeNode(5, { prerequisites: ["PY04"] }),
+      ],
+    };
+    const cyclicRes = validateAndNormalizeRoadmap(cyclic, { domainTitle: "Python" });
+    assert.equal(cyclicRes.ok, false);
+    if (!cyclicRes.ok) {
+      assert.match(cyclicRes.reason, /cycle/);
+    }
+
+    // Self-dependency
+    const selfDep = {
+      nodes: [
+        makeNode(1, { prerequisites: [] }),
+        makeNode(2, { prerequisites: ["PY02"] }),
+        makeNode(3),
+        makeNode(4),
+        makeNode(5),
+      ],
+    };
+    assert.equal(validateAndNormalizeRoadmap(selfDep, { domainTitle: "Python" }).ok, false);
+
+    // Unknown prerequisite
+    const unknownPrereq = {
+      nodes: [
+        makeNode(1, { prerequisites: [] }),
+        makeNode(2, { prerequisites: ["NON_EXISTENT"] }),
+        makeNode(3),
+        makeNode(4),
+        makeNode(5),
+      ],
+    };
+    assert.equal(validateAndNormalizeRoadmap(unknownPrereq, { domainTitle: "Python" }).ok, false);
+
+    // Missing application question
+    const missingApp = {
+      nodes: [
+        makeNode(1, {
+          questions: [
+            { questionId: "q1", checkType: "concept", promptToStudent: "c" },
+            { questionId: "q2", checkType: "boundary", promptToStudent: "b" },
+            { questionId: "q3", checkType: "boundary", promptToStudent: "b2" },
+          ],
+        }),
+        makeNode(2),
+        makeNode(3),
+        makeNode(4),
+        makeNode(5),
+      ],
+    };
+    assert.equal(validateAndNormalizeRoadmap(missingApp, { domainTitle: "Python" }).ok, false);
+  });
+});

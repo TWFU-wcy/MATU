@@ -116,3 +116,20 @@ export type MockChatOutcome =
   | "invalid_schema_release"
   | "stream_disconnect"
   | "insufficient_quota";
+
+export type SandboxMode = "sql" | "js" | "python" | "ai-dry-run";
+
+export type UserLlmProvider = "dashscope" | "deepseek";
+
+export interface CodeSandboxPayload {
+  language?: string;
+  code?: string;
+  output?: string;
+  error?: string;
+}
+
+export interface ApiErrorNotice {
+  code?: number;
+  errorCode?: string;
+  message: string;
+}

@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Eye, Loader2, RefreshCw } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, KeyRound, Loader2 } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { QuestionText } from "@/components/ui/QuestionText";
 import { Tabs } from "@/components/ui/Tabs";
-import { useDemoControls, useLearnState } from "@/lib/state/hooks";
+import { useLearnState } from "@/lib/state/hooks";
 import { MESSAGE_STATUS } from "@/lib/status-presentation";
-import type { NodeQuestionPrompt, PublicCourseNode } from "@/lib/types";
+import type { NodeQuestionPrompt, PublicCourseNode, UserLlmProvider } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const CHECK_LABELS = ["概念", "边界", "应用", "变式"];
@@ -37,16 +37,22 @@ export function SocraticChatPane({
     messages,
     activeRequest,
     nodeProgress,
+    lastApiError,
+    clearLastApiError,
+    hasUserApiKey,
+    userProvider,
+    setUserApiKey,
+    clearUserApiKey,
     sendLearnMessage,
-    recoverInFlightRequest,
     cancelInFlightRequest,
     confirmViewTier3,
   } = useLearnState();
-  const { simulatedChatOutcome } = useDemoControls();
 
   const [input, setInput] = useState("");
-  const [errorBanner, setErrorBanner] = useState<{ code?: number; text: string } | null>(null);
+  const [localError, setLocalError] = useState<{ code?: number; text: string } | null>(null);
   const [showTier3Modal, setShowTier3Modal] = useState(false);
+  const [byokInput, setByokInput] = useState("");
+  const [byokProvider, setByokProvider] = useState<UserLlmProvider>(userProvider);
   const [isAtBottom, setIsAtBottom] = useState(true);
   const readingPane = useRef<HTMLDivElement>(null);
   const bottomSentinel = useRef<HTMLDivElement>(null);
@@ -58,6 +64,17 @@ export function SocraticChatPane({
   const currentQuestion = questions[activeQuestionIndex] ?? questions[0];
   const needsIndependentCheck = nodeProgress[activeNodeCode]?.needsIndependentCheck;
   const canSend = !activeRequest && input.trim().length > 0;
+
+  const displayedError = localError
+    ? localError
+    : lastApiError
+      ? { code: lastApiError.code, text: lastApiError.message }
+      : null;
+
+  const shouldHighlightByok =
+    displayedError?.code === 402 ||
+    displayedError?.code === 429 ||
+    displayedError?.code === 503;
 
   // 监测是否接近底部，避免流式输出时强行抢走用户正在回看的滚动位置
   useEffect(() => {
@@ -99,19 +116,30 @@ export function SocraticChatPane({
     pane.scrollTo({ top: pane.scrollHeight, behavior: "smooth" });
   };
 
-  const handleSend = (event: React.FormEvent) => {
+  const handleSend = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!canSend) return;
-    const result = sendLearnMessage(input, simulatedChatOutcome);
-    if (!result.ok) {
-      setErrorBanner({ code: result.code, text: result.message ?? "发送失败" });
-      return;
-    }
-
-    setErrorBanner(null);
+    const textToSend = input;
+    setLocalError(null);
+    clearLastApiError();
     setInput("");
     isAtBottomRef.current = true;
     setIsAtBottom(true);
+
+    const result = await sendLearnMessage(textToSend);
+    if (!result.ok && result.code !== 499) {
+      setLocalError({ code: result.code, text: result.message ?? "发送失败，请重试。" });
+      if (result.code === 422 || result.code === 402 || result.code === 429) {
+        setInput(textToSend);
+      }
+    }
+  };
+
+  const handleSaveByok = () => {
+    if (!byokInput.trim()) return;
+    setUserApiKey(byokInput.trim(), byokProvider);
+    setByokInput("");
+    setLocalError(null);
   };
 
   return (
@@ -129,7 +157,7 @@ export function SocraticChatPane({
             onChange={(next) => setActiveQuestionIndex(Number(next))}
             items={questions.map((question, index) => ({
               value: String(index),
-              label: CHECK_LABELS[index] ?? question.checkType,
+              label: CHECK_LABELS[index] ?? CHECK_TYPE_LABEL[question.checkType] ?? question.checkType,
               hint: question.questionId,
             }))}
           />
@@ -249,58 +277,80 @@ export function SocraticChatPane({
             <div className="matu-enter flex flex-wrap items-center justify-between gap-2 rounded-control border border-info-line bg-info-soft px-3 py-2 text-xs text-info sm:text-sm">
               <span role="status" className="flex items-center gap-2">
                 <Loader2 aria-hidden="true" className="size-4 shrink-0 animate-spin" />
-                <span>
-                  {simulatedChatOutcome === "stream_disconnect"
-                    ? `在途请求 ${activeRequest.requestId}（预占 1 轮）：连接中断或页面恢复中`
-                    : "正在生成回复（预占 1 轮，完成事件前暂不推进进度）"}
-                </span>
+                <span>正在评估思路并流式生成苏格拉底追问（完成确认前暂不推进进度）</span>
               </span>
-              <div className="flex flex-wrap items-center gap-2">
-                {simulatedChatOutcome === "stream_disconnect" && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => recoverInFlightRequest(true)}
-                      className="inline-flex items-center gap-1 font-medium text-brand-ink hover:underline"
-                    >
-                      <RefreshCw aria-hidden="true" className="size-3.5" />
-                      查询并恢复完成
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => recoverInFlightRequest(false)}
-                      className="font-medium text-ink-muted hover:underline"
-                    >
-                      模拟失败释放
-                    </button>
-                  </>
-                )}
-                <button
-                  type="button"
-                  onClick={cancelInFlightRequest}
-                  className="font-medium text-brand-ink hover:underline"
-                >
-                  取消请求
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={cancelInFlightRequest}
+                className="font-medium text-brand-ink hover:underline"
+              >
+                取消请求
+              </button>
             </div>
           )}
 
-          {errorBanner && (
+          {displayedError && (
             <Alert tone="danger" role="alert">
-              {errorBanner.text}
-              {errorBanner.code === 402 && (
-                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
-                  <Link href="/billing" className="font-medium underline underline-offset-4">
-                    查看算力额度
-                  </Link>
+              <p>{displayedError.text}</p>
+              {displayedError.code === 402 && (
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-xs">
                   <Link href="/review" className="font-medium underline underline-offset-4">
-                    去盲区复习
+                    去盲区复习中心
                   </Link>
                 </div>
               )}
             </Alert>
           )}
+
+          {/* 折叠式自备 API Key 兜底入口（仅存当前内存，不落盘） */}
+          <details open={shouldHighlightByok} className="rounded-control border border-line bg-surface-muted/50 px-3 py-2">
+            <summary className="flex cursor-pointer items-center justify-between gap-2 text-xs font-medium text-ink-muted hover:text-brand-ink">
+              <span className="inline-flex items-center gap-1.5">
+                <KeyRound aria-hidden="true" className="size-3.5 text-brand-ink" />
+                {hasUserApiKey
+                  ? "已启用自备 API Key（仅存当前内存，刷新自动清除）"
+                  : "15 轮用完或遇频控？展开填入自备 API Key（仅存内存，不落盘）"}
+              </span>
+              {hasUserApiKey && (
+                <span className="font-mono text-[11px] text-success">{userProvider}</span>
+              )}
+            </summary>
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <select
+                aria-label="模型服务商"
+                value={byokProvider}
+                onChange={(e) => setByokProvider(e.target.value as UserLlmProvider)}
+                className="h-8 rounded-control border border-line bg-surface px-2 text-xs text-ink"
+              >
+                <option value="dashscope">阿里云百炼（DashScope）</option>
+                <option value="deepseek">DeepSeek</option>
+              </select>
+              <input
+                type="password"
+                value={byokInput}
+                onChange={(e) => setByokInput(e.target.value)}
+                placeholder="输入 sk-...（仅本次内存透传）"
+                className="h-8 min-w-[12rem] flex-1 rounded-control border border-line bg-surface px-2.5 font-mono text-xs text-ink"
+              />
+              <button
+                type="button"
+                onClick={handleSaveByok}
+                disabled={!byokInput.trim()}
+                className={buttonClass({ size: "sm" })}
+              >
+                启用
+              </button>
+              {hasUserApiKey && (
+                <button
+                  type="button"
+                  onClick={clearUserApiKey}
+                  className={buttonClass({ variant: "ghost", size: "sm" })}
+                >
+                  清除
+                </button>
+              )}
+            </div>
+          </details>
 
           <label htmlFor="chat-input" className="block text-sm font-semibold text-ink">
             我的回答
@@ -319,10 +369,10 @@ export function SocraticChatPane({
                 event.keyCode !== 229
               ) {
                 event.preventDefault();
-                handleSend(event);
+                void handleSend(event);
               }
             }}
-            placeholder="写下你的判断依据，或用 SQL 表达思路"
+            placeholder="写下你的判断依据、边界分析或代码推导思路"
             className="matu-autogrow block w-full resize-y rounded-control border border-line bg-canvas px-3.5 py-2.5 text-base leading-relaxed text-ink placeholder:text-ink-subtle transition-colors duration-150 focus:border-brand focus:outline-none"
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -355,8 +405,8 @@ export function SocraticChatPane({
         <Dialog
           open
           onClose={() => setShowTier3Modal(false)}
-          title="查看核心解析？"
-          description="查看解析后，将清除当前题型通过证据，并需要独立通过一道变式题才能恢复掌握认证。"
+          title="查看 Tier 3 核心解析？"
+          description="确认后将请求 AI 拆解本题核心结论，同时清除当前题型通过证据；需在低级别提示下独立通过一道变式题才能恢复掌握认证。"
           footer={
             <>
               <button
@@ -369,8 +419,8 @@ export function SocraticChatPane({
               <button
                 type="button"
                 onClick={() => {
-                  confirmViewTier3();
                   setShowTier3Modal(false);
+                  void confirmViewTier3();
                 }}
                 className={buttonClass()}
               >

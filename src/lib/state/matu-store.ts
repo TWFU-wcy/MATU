@@ -4,21 +4,28 @@ import {
   allocateQuotaSource,
   applyLearnPass,
   applyTier3Confirm,
-  createInitialBalances,
+  createGuestBalances,
   createInitialNodeProgress,
   evaluateRedeemCode,
   findIndependentVariantIndex,
-} from "../domain-logic";
+  GUEST_DEFAULT_TRIAL_TURNS,
+} from "../domain-logic.ts";
 import type {
   HintTier,
   LearnerBackground,
   LedgerEntry,
   MockChatOutcome,
-  PublicCourseNode,
+  UserLlmProvider,
 } from "../types";
-import type { MatuClientAdapter, MatuStoreSnapshot } from "./client-adapter";
+import type {
+  MatuClientAdapter,
+  MatuStoreSnapshot,
+  RoadmapApplyPayload,
+  SendLearnMessageOptions,
+  SendLearnMessageResult,
+} from "./client-adapter";
 
-const STORAGE_KEY = "matu-stage2-store-v3";
+const STORAGE_KEY = "matu-competition-store-v1";
 
 function makeId(prefix: string): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -31,36 +38,77 @@ function nowTimeLabel(): string {
   return new Date().toLocaleTimeString("zh-CN", { hour12: false });
 }
 
-function createInitialSnapshot(nodes: PublicCourseNode[]): MatuStoreSnapshot {
+interface ParsedSseEvent {
+  event: string;
+  data: Record<string, unknown>;
+}
+
+function parseSseBlock(block: string): ParsedSseEvent | null {
+  let eventName = "message";
+  const dataLines: string[] = [];
+  for (const rawLine of block.split(/\r?\n/)) {
+    if (!rawLine || rawLine.startsWith(":")) continue;
+    if (rawLine.startsWith("event:")) {
+      eventName = rawLine.slice(6).trim();
+    } else if (rawLine.startsWith("data:")) {
+      dataLines.push(rawLine.slice(5).trim());
+    }
+  }
+  if (dataLines.length === 0) return null;
+  try {
+    const parsed = JSON.parse(dataLines.join("\n"));
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return { event: eventName, data: parsed as Record<string, unknown> };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function createInitialSnapshot(curriculum: PublicSqlCurriculum): MatuStoreSnapshot {
+  const firstNodeCode = curriculum.nodes[0]?.code ?? "SQL01";
+  const firstQuestion = curriculum.questionsByNode[firstNodeCode]?.[0];
+
   return {
     auth: {
       isLoggedIn: true,
-      email: "student@matu.example",
+      email: "guest@matu.study",
       hasClaimedTrial: true,
       learnerBg: {
         roleTag: "在校学生",
-        goalNote: "准备数据库课程期中与校招基础",
+        goalNote: "通过 3 题摸底定制专属计算机学习路线",
       },
     },
     wallet: {
-      balances: createInitialBalances(),
+      balances: createGuestBalances(GUEST_DEFAULT_TRIAL_TURNS),
       ledger: [
         {
           id: "led-init",
-          createdAt: "今天 09:00:00",
+          createdAt: "本次访问",
           grantKind: "trial",
           event: "grant",
-          deltaAvailable: 50,
+          deltaAvailable: GUEST_DEFAULT_TRIAL_TURNS,
           deltaReserved: 0,
-          summary: "邮箱验证通过，一次性发放 50 轮体验额度",
+          summary: `免登录访客直达：赠送 ${GUEST_DEFAULT_TRIAL_TURNS} 轮免费苏格拉底 AI 体验额度`,
         },
       ],
       isPackRefundFrozen: false,
       redeemedCodeKeys: {},
     },
     learn: {
-      nodeProgress: createInitialNodeProgress(nodes),
-      activeNodeCode: "SQL01",
+      hasCompletedOnboarding: false,
+      selectedDomainId: null,
+      selectedDomainTitle: curriculum.track.title,
+      sandboxMode: "sql",
+      sandboxLanguage: "sql",
+      diagnosisSummary: "",
+      track: curriculum.track,
+      nodes: curriculum.nodes,
+      questionsByNode: curriculum.questionsByNode,
+      starterCodeByNode: {},
+      nodeProgress: createInitialNodeProgress(curriculum.nodes),
+      activeNodeCode: firstNodeCode,
       activeQuestionIndex: 0,
       currentHintTier: 0,
       noProgressCount: 0,
@@ -68,15 +116,21 @@ function createInitialSnapshot(nodes: PublicCourseNode[]): MatuStoreSnapshot {
         {
           id: "msg-welcome",
           role: "assistant",
-          content: "先选一个你认为合适的字段。假如两名学生用了同一个值，还能靠这个字段找到其中一人吗？",
+          content: "先写下你的判断，再用题目中的一个具体细节说明理由。",
           status: "completed",
           hintTier: 0,
-          questionId: "SQL01-concept-01",
-          checkType: "concept",
-          createdAt: "09:00:05",
+          questionId: firstQuestion?.questionId,
+          checkType: firstQuestion?.checkType,
+          createdAt: "准备就绪",
         },
       ],
       activeRequest: null,
+      lastApiError: null,
+      guestTurnsUsed: 0,
+      guestMaxTurns: GUEST_DEFAULT_TRIAL_TURNS,
+      guestQuotaToken: null,
+      hasUserApiKey: false,
+      userProvider: "dashscope",
     },
     review: {
       misconceptions: [],
@@ -89,26 +143,34 @@ function createInitialSnapshot(nodes: PublicCourseNode[]): MatuStoreSnapshot {
 }
 
 export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
-  const { nodes: curriculumNodes, questionsByNode } = curriculum;
-  const serverSnapshot = createInitialSnapshot(curriculumNodes);
-  let state: MatuStoreSnapshot = createInitialSnapshot(curriculumNodes);
+  const serverSnapshot = createInitialSnapshot(curriculum);
+  let state: MatuStoreSnapshot = createInitialSnapshot(curriculum);
   let loadedFromStorage = false;
-  let replyTimer: number | undefined;
-  let streamInterval: number | undefined;
+  // In-memory ONLY BYOK key — NEVER persisted to sessionStorage or serialized to snapshots
+  let memoryUserApiKey = "";
+  let inFlightAbortController: AbortController | null = null;
   const listeners = new Set<() => void>();
 
-  const clearTimers = () => {
-    if (typeof window === "undefined") return;
-    window.clearTimeout(replyTimer);
-    window.clearInterval(streamInterval);
-    replyTimer = undefined;
-    streamInterval = undefined;
+  const abortInFlight = () => {
+    if (inFlightAbortController) {
+      inFlightAbortController.abort();
+      inFlightAbortController = null;
+    }
   };
 
   const persist = () => {
     if (typeof window === "undefined") return;
     try {
-      window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      // Never persist transient activeRequest or any secret key
+      const snapshotToSave: MatuStoreSnapshot = {
+        ...state,
+        learn: {
+          ...state.learn,
+          activeRequest: null,
+          hasUserApiKey: false,
+        },
+      };
+      window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(snapshotToSave));
     } catch {
       /* 隐私模式写入失败时静默忽略 */
     }
@@ -121,10 +183,35 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
       const raw = window.sessionStorage.getItem(STORAGE_KEY);
       if (!raw) return;
       const saved = JSON.parse(raw) as Partial<MatuStoreSnapshot>;
+
+      // Release any dangling reserved turns if browser was refreshed mid-stream
+      const restoredBalances = saved.wallet?.balances
+        ? saved.wallet.balances.map((b) =>
+            b.reserved > 0
+              ? { ...b, available: b.available + b.reserved, reserved: 0 }
+              : b
+          )
+        : state.wallet.balances;
+
+      const restoredNodes =
+        Array.isArray(saved.learn?.nodes) && saved.learn.nodes.length > 0
+          ? saved.learn.nodes
+          : state.learn.nodes;
+
       state = {
         auth: saved.auth ? { ...state.auth, ...saved.auth } : state.auth,
-        wallet: saved.wallet ? { ...state.wallet, ...saved.wallet } : state.wallet,
-        learn: saved.learn ? { ...state.learn, ...saved.learn } : state.learn,
+        wallet: saved.wallet
+          ? { ...state.wallet, ...saved.wallet, balances: restoredBalances }
+          : state.wallet,
+        learn: saved.learn
+          ? {
+              ...state.learn,
+              ...saved.learn,
+              nodes: restoredNodes,
+              activeRequest: null,
+              hasUserApiKey: memoryUserApiKey.length > 0,
+            }
+          : state.learn,
         review: saved.review ? { ...state.review, ...saved.review } : state.review,
         demo: saved.demo ? { ...state.demo, ...saved.demo } : state.demo,
       };
@@ -160,6 +247,55 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
     ...ledger,
   ];
 
+  const releaseLocalReservation = (
+    sourceKind: "trial" | "pack" | "review" | null,
+    draftMsgId: string,
+    failedText: string,
+    summary: string,
+    apiError?: { code?: number; errorCode?: string; message: string },
+    serverRemainingTurns?: number
+  ) => {
+    commit((prev) => ({
+      ...prev,
+      wallet: sourceKind
+        ? {
+            ...prev.wallet,
+            balances: prev.wallet.balances.map((b) => {
+              if (b.kind !== sourceKind) return b;
+              const nextAvail =
+                sourceKind === "trial" && typeof serverRemainingTurns === "number"
+                  ? serverRemainingTurns
+                  : b.available + 1;
+              return {
+                ...b,
+                available: Math.max(0, nextAvail),
+                reserved: Math.max(0, b.reserved - 1),
+              };
+            }),
+            ledger: prependLedger(prev.wallet.ledger, {
+              grantKind: sourceKind,
+              event: "release",
+              deltaAvailable: 1,
+              deltaReserved: -1,
+              summary,
+            }),
+          }
+        : prev.wallet,
+      learn: {
+        ...prev.learn,
+        messages: prev.learn.messages.map((m) =>
+          m.id === draftMsgId ? { ...m, status: "failed", content: failedText } : m
+        ),
+        activeRequest: null,
+        lastApiError: apiError ?? prev.learn.lastApiError,
+        guestTurnsUsed:
+          typeof serverRemainingTurns === "number"
+            ? Math.max(0, prev.learn.guestMaxTurns - serverRemainingTurns)
+            : prev.learn.guestTurnsUsed,
+      },
+    }));
+  };
+
   const adapter: MatuClientAdapter = {
     auth: {
       setLoggedIn: (loggedIn: boolean, nextEmail?: string) => {
@@ -182,7 +318,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
           }));
           return {
             granted: false,
-            message: "重复验证回调：该稳定身份标识已领过一次性 50 轮体验包，本次不重复发放。",
+            message: "当前访客已具备体验额度，本次不重复发放。",
           };
         }
         commit((prev) => ({
@@ -196,18 +332,23 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
           wallet: {
             ...prev.wallet,
             balances: prev.wallet.balances.map((b) =>
-              b.kind === "trial" ? { ...b, available: b.available + 50 } : b
+              b.kind === "trial"
+                ? { ...b, available: b.available + GUEST_DEFAULT_TRIAL_TURNS }
+                : b
             ),
             ledger: prependLedger(prev.wallet.ledger, {
               grantKind: "trial",
               event: "grant",
-              deltaAvailable: 50,
+              deltaAvailable: GUEST_DEFAULT_TRIAL_TURNS,
               deltaReserved: 0,
-              summary: "首次邮箱验证通过，发放 50 轮一次性体验额度",
+              summary: `发放 ${GUEST_DEFAULT_TRIAL_TURNS} 轮免费体验额度`,
             }),
           },
         }));
-        return { granted: true, message: "验证通过！已发放一次性 50 轮体验额度。" };
+        return {
+          granted: true,
+          message: `验证通过！已发放 ${GUEST_DEFAULT_TRIAL_TURNS} 轮免费体验额度。`,
+        };
       },
 
       updateLearnerBg: (bg: LearnerBackground) => {
@@ -263,7 +404,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
         if (!progress || progress.status === "locked") {
           return { ok: false, error: "403 锁定拦截：请先独立掌握前置节点（mastered），再解锁此节点。" };
         }
-        const questions = questionsByNode[code] ?? [];
+        const questions = state.learn.questionsByNode[code] ?? [];
         const nextQIdx = !progress.conceptPassed
           ? 0
           : !progress.boundaryPassed
@@ -281,11 +422,12 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
             activeQuestionIndex: nextQIdx,
             currentHintTier: 0,
             noProgressCount: 0,
+            lastApiError: null,
             messages: [
               {
                 id: makeId("msg-switch"),
                 role: "assistant",
-                content: "先写下你的判断，再用题目中的一个细节说明理由。",
+                content: `已切换到节点 **${code}**。先写下你的判断，并用题目中的关键边界说明理由；你也可以直接在代码台先实验再发给我。`,
                 status: "completed",
                 hintTier: 0,
                 questionId: nextQuestion?.questionId,
@@ -301,78 +443,201 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
       setActiveQuestionIndex: (idx: number) => {
         commit((prev) => ({
           ...prev,
-          learn: { ...prev.learn, activeQuestionIndex: idx },
+          learn: { ...prev.learn, activeQuestionIndex: idx, lastApiError: null },
         }));
       },
 
-      sendLearnMessage: (content: string, simulatedOutcome?: MockChatOutcome) => {
+      applyCustomRoadmap: (payload: RoadmapApplyPayload) => {
+        abortInFlight();
+        const startCode =
+          payload.nodes.find((n) => n.code === payload.recommendedStartNodeCode)?.code ??
+          payload.nodes[0]?.code ??
+          "SQL01";
+        const startNode = payload.nodes.find((n) => n.code === startCode);
+        const startQuestion = payload.questionsByNode[startCode]?.[0];
+
+        commit((prev) => ({
+          ...prev,
+          learn: {
+            ...prev.learn,
+            hasCompletedOnboarding: true,
+            selectedDomainId: payload.domainId,
+            selectedDomainTitle: payload.domainTitle,
+            diagnosisSummary: payload.diagnosisSummary,
+            sandboxMode: payload.sandboxMode,
+            sandboxLanguage: payload.sandboxLanguage,
+            track: payload.track,
+            nodes: payload.nodes,
+            nodeProgress: payload.nodeProgress,
+            questionsByNode: payload.questionsByNode,
+            starterCodeByNode: payload.starterCodeByNode,
+            activeNodeCode: startCode,
+            activeQuestionIndex: 0,
+            currentHintTier: 0,
+            noProgressCount: 0,
+            activeRequest: null,
+            lastApiError: null,
+            messages: [
+              {
+                id: makeId("msg-intro"),
+                role: "assistant",
+                content: `专属路线「**${payload.track.title}**」已生成！${payload.diagnosisSummary}\n\n我们从 **${startCode} ${startNode?.title ?? ""}** 开始：先读上方当前问题，写出你的第一直觉与判断理由，我会根据你的思路逐层追问，不直接剧透答案。`,
+                status: "completed",
+                hintTier: 0,
+                questionId: startQuestion?.questionId,
+                checkType: startQuestion?.checkType,
+                createdAt: nowTimeLabel(),
+              },
+            ],
+          },
+        }));
+      },
+
+      resetRoadmap: () => {
+        abortInFlight();
+        commit((prev) => ({
+          ...prev,
+          learn: {
+            ...prev.learn,
+            hasCompletedOnboarding: false,
+            activeRequest: null,
+            lastApiError: null,
+          },
+        }));
+      },
+
+      setUserApiKey: (apiKey: string, provider: UserLlmProvider = "dashscope") => {
+        memoryUserApiKey = apiKey.trim();
+        commit((prev) => ({
+          ...prev,
+          learn: {
+            ...prev.learn,
+            hasUserApiKey: memoryUserApiKey.length > 0,
+            userProvider: provider,
+            lastApiError: memoryUserApiKey.length > 0 ? null : prev.learn.lastApiError,
+          },
+        }));
+      },
+
+      clearUserApiKey: () => {
+        memoryUserApiKey = "";
+        commit((prev) => ({
+          ...prev,
+          learn: {
+            ...prev.learn,
+            hasUserApiKey: false,
+          },
+        }));
+      },
+
+      getUserApiKeyConfig: () => ({
+        userApiKey: memoryUserApiKey || undefined,
+        userProvider: state.learn.userProvider,
+      }),
+
+      clearLastApiError: () => {
+        commit((prev) => ({
+          ...prev,
+          learn: { ...prev.learn, lastApiError: null },
+        }));
+      },
+
+      sendLearnMessage: async (
+        content: string,
+        options: SendLearnMessageOptions = {}
+      ): Promise<SendLearnMessageResult> => {
         ensureLoaded();
-        const outcome = simulatedOutcome ?? state.demo.simulatedChatOutcome;
-        if (!state.auth.isLoggedIn) {
-          return { ok: false, code: 401, message: "401 未登录：请先前往登录页完成邮箱验证。" };
-        }
         const trimmed = content.trim();
         if (!trimmed) {
-          return { ok: false, code: 422, message: "422 参数错误：请输入你的思路后再发送。" };
+          return { ok: false, code: 422, message: "请输入你的思路或代码结论后再发送。" };
         }
         if (trimmed.length > 4000) {
-          return { ok: false, code: 422, message: "422 参数错误：单次正文最多 4000 字符。" };
+          return { ok: false, code: 422, message: "单次回答最多 4000 字符。" };
         }
-        const curNode = state.learn.nodeProgress[state.learn.activeNodeCode];
-        if (!curNode || curNode.status === "locked") {
-          return { ok: false, code: 403, message: "403 越权/锁定：前置节点尚未掌握。" };
+
+        const targetNodeCode = state.learn.activeNodeCode;
+        const curNodeProgress = state.learn.nodeProgress[targetNodeCode];
+        if (!curNodeProgress || curNodeProgress.status === "locked") {
+          return { ok: false, code: 403, message: "请先独立掌握前置节点，再解锁此节点。" };
         }
         if (
           state.learn.activeRequest &&
           (state.learn.activeRequest.status === "pending" ||
             state.learn.activeRequest.status === "running")
         ) {
-          return { ok: false, code: 409, message: "409 在途请求：同一时间最多 1 个在途请求，请等待完成或取消。" };
+          return { ok: false, code: 409, message: "当前已有导师回复正在生成，请稍候或取消后再发送。" };
         }
 
-        const sourceKind =
-          outcome === "insufficient_quota"
-            ? null
-            : allocateQuotaSource(state.wallet.balances, "learn", state.wallet.isPackRefundFrozen);
-        if (!sourceKind || sourceKind === "review") {
-          return {
-            ok: false,
+        const usingUserApiKey = memoryUserApiKey.length > 0;
+        const sourceKind = usingUserApiKey
+          ? null
+          : allocateQuotaSource(state.wallet.balances, "learn", state.wallet.isPackRefundFrozen);
+
+        if (!usingUserApiKey && (!sourceKind || sourceKind === "review")) {
+          const notice = {
             code: 402,
-            message: "402 额度不足：当前体验与算力包可用余额为 0（review 额度不可用于学习新课），请前往购买或兑换算力包。",
+            errorCode: "GUEST_QUOTA_EXCEEDED",
+            message: `未登录访客免费体验额度（${state.learn.guestMaxTurns} 轮）已用完。可展开下方「自备 API Key（仅存内存）」继续体验。`,
           };
+          commit((prev) => ({
+            ...prev,
+            learn: { ...prev.learn, lastApiError: notice },
+          }));
+          return { ok: false, ...notice };
         }
 
-        const targetNodeCode = state.learn.activeNodeCode;
-        const targetQuestionIndex = state.learn.activeQuestionIndex;
-        const questions = questionsByNode[targetNodeCode] ?? [];
+        const questions = state.learn.questionsByNode[targetNodeCode] ?? [];
+        const targetQuestionIndex =
+          typeof options.questionIndexOverride === "number"
+            ? options.questionIndexOverride
+            : state.learn.activeQuestionIndex;
         const targetQuestion = questions[targetQuestionIndex] ?? questions[0];
-        const requestHintTier = state.learn.currentHintTier;
+        const targetNode = state.learn.nodes.find((n) => n.code === targetNodeCode);
+        if (!targetQuestion || !targetNode) {
+          return { ok: false, code: 400, message: "当前节点缺少有效题目，请重新定制路线。" };
+        }
 
+        const requestHintTier = options.tier3Confirmed ? 3 : state.learn.currentHintTier;
         const reqId = makeId("req");
         const clientReqId = makeId("cli");
         const userMsgId = makeId("u");
         const draftMsgId = makeId("a");
         const resolvedSourceKind = sourceKind;
 
+        // Collect recent history for context before appending current user message
+        const recentHistory = state.learn.messages
+          .filter((m) => (m.role === "user" || m.role === "assistant") && m.status === "completed")
+          .slice(-6)
+          .map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
+
+        const usedTurnsSnapshot = state.learn.guestTurnsUsed;
+        const guestTokenSnapshot = state.learn.guestQuotaToken;
+        const noProgressSnapshot = state.learn.noProgressCount;
+        const domainTitleSnapshot = state.learn.selectedDomainTitle || state.learn.track.title;
+
+        // Optimistically reserve 1 turn (unless BYOK) and append user + streaming draft messages
         commit((prev) => ({
           ...prev,
-          wallet: {
-            ...prev.wallet,
-            balances: prev.wallet.balances.map((b) =>
-              b.kind === resolvedSourceKind
-                ? { ...b, available: b.available - 1, reserved: b.reserved + 1 }
-                : b
-            ),
-            ledger: prependLedger(prev.wallet.ledger, {
-              grantKind: resolvedSourceKind,
-              event: "reserve",
-              deltaAvailable: -1,
-              deltaReserved: 1,
-              summary: `预占 1 轮（${targetNodeCode}），等待模型流式回复与校验`,
-            }),
-          },
+          wallet: resolvedSourceKind
+            ? {
+                ...prev.wallet,
+                balances: prev.wallet.balances.map((b) =>
+                  b.kind === resolvedSourceKind
+                    ? { ...b, available: Math.max(0, b.available - 1), reserved: b.reserved + 1 }
+                    : b
+                ),
+                ledger: prependLedger(prev.wallet.ledger, {
+                  grantKind: resolvedSourceKind,
+                  event: "reserve",
+                  deltaAvailable: -1,
+                  deltaReserved: 1,
+                  summary: `预占 1 轮（${targetNodeCode}），等待服务端评估与流式追问`,
+                }),
+              }
+            : prev.wallet,
           learn: {
             ...prev.learn,
+            lastApiError: null,
             messages: [
               ...prev.learn.messages,
               {
@@ -380,18 +645,18 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
                 role: "user",
                 content: trimmed,
                 status: "completed",
-                questionId: targetQuestion?.questionId,
-                checkType: targetQuestion?.checkType,
+                questionId: targetQuestion.questionId,
+                checkType: targetQuestion.checkType,
                 createdAt: nowTimeLabel(),
               },
               {
                 id: draftMsgId,
                 role: "assistant",
-                content: "正在生成苏格拉底引导思考（流式草稿阶段，右侧节点暂不推进）...",
+                content: "正在评估思路并组织苏格拉底追问...",
                 status: "streaming_draft",
                 hintTier: requestHintTier,
-                questionId: targetQuestion?.questionId,
-                checkType: targetQuestion?.checkType,
+                questionId: targetQuestion.questionId,
+                checkType: targetQuestion.checkType,
                 createdAt: nowTimeLabel(),
               },
             ],
@@ -399,199 +664,406 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
               requestId: reqId,
               clientRequestId: clientReqId,
               nodeCode: targetNodeCode,
-              questionId: targetQuestion?.questionId ?? "",
+              questionId: targetQuestion.questionId,
               questionIndex: targetQuestionIndex,
               hintTier: requestHintTier,
               status: "running",
-              sourceKind: resolvedSourceKind,
-              draftText: "正在生成苏格拉底引导思考...",
+              sourceKind: resolvedSourceKind ?? "trial",
+              draftText: "",
             },
           },
         }));
 
-        if (outcome === "stream_disconnect") {
-          return { ok: true, message: "已模拟网络断流：请求处于 running/预占中，可在工作台恢复或取消。" };
+        const controller = new AbortController();
+        inFlightAbortController = controller;
+
+        const headers: Record<string, string> = {
+          "Content-Type": "application/json",
+        };
+        if (guestTokenSnapshot) {
+          headers["x-matu-guest-token"] = guestTokenSnapshot;
         }
 
-        const previewDraft =
-          outcome === "invalid_schema_release"
-            ? "先对照题干检查条件与数据边界，正在校验评估结构..."
-            : outcome === "pass_step"
-              ? requestHintTier >= 2
-                ? `这一步方向对了！但因为刚才借助了 Tier ${requestHintTier} 提示，系统已记录提示依赖，并为你切换到了另一道独立变式题，请在不看解析下再过一次。`
-                : `回答抓住了核心要点（${targetQuestion?.checkType} 检查通过）。进度已更新，你可以继续下一类检验或进入已解锁节点！`
-              : outcome === "misconception_stuck"
-                ? "这里暴露了一个常见误区（节点已标为 stuck 并记入盲区）：先别急着写最终 SQL，想一想如果输入数据出现空值或重复行，你的前提还成立吗？"
-                : state.learn.noProgressCount + 1 >= 3
-                  ? "连续几次在这里卡壳了（已达 Tier 2 脚手架）。如果你确实需要直接看核心解析，可以点击下方“查看解析”，但看完需要另做一道变式题才算独立掌握。"
-                  : `你的思路接近了，先给你 Tier ${state.learn.noProgressCount + 1 >= 2 ? 2 : 1} 定位提示：把过滤条件和分组/连接键的执行先后顺序分开检查一下，再试着回答。`;
+        const requestPayload = {
+          clientRequestId: clientReqId,
+          mode: "learn" as const,
+          nodeCode: targetNodeCode,
+          questionId: targetQuestion.questionId,
+          message: trimmed,
+          history: recentHistory,
+          noProgressCount: noProgressSnapshot,
+          tier3Confirmed: Boolean(options.tier3Confirmed),
+          usedTurns: usedTurnsSnapshot,
+          nodeContext: {
+            domainTitle: domainTitleSnapshot,
+            nodeTitle: targetNode.title,
+            coreObjectives: targetNode.coreObjectives,
+            dialectNotes: targetNode.dialectNotes,
+            checkType: targetQuestion.checkType,
+            promptToStudent: targetQuestion.promptToStudent,
+          },
+          codeContext: options.codeContext,
+          userApiKey: usingUserApiKey ? memoryUserApiKey : undefined,
+          userProvider: usingUserApiKey ? state.learn.userProvider : undefined,
+        };
 
-        const finalizeOutcome = () => {
-          commit((prev) => {
-            if (outcome === "invalid_schema_release") {
-              return {
+        try {
+          const response = await fetch("/api/chat", {
+            method: "POST",
+            headers,
+            body: JSON.stringify(requestPayload),
+            signal: controller.signal,
+          });
+
+          if (!response.ok) {
+            type ChatErrorBody = {
+              error?: {
+                code?: string;
+                message?: string;
+                remainingGuestTurns?: number;
+              };
+            };
+            let errBody: ChatErrorBody | null = null;
+            try {
+              errBody = (await response.json()) as ChatErrorBody;
+            } catch {
+              errBody = null;
+            }
+            const errMsg =
+              errBody?.error?.message ??
+              (response.status === 402
+                ? "免费体验额度已用完，可填入自备 API Key 继续体验。"
+                : response.status === 429
+                  ? "请求过于频繁或达到今日网络上限，请稍后再试或填入自备 API Key。"
+                  : "导师服务暂时不可用，本次额度已释放，请重试。");
+            const apiError = {
+              code: response.status,
+              errorCode: errBody?.error?.code,
+              message: errMsg,
+            };
+
+            releaseLocalReservation(
+              resolvedSourceKind,
+              draftMsgId,
+              `【未完成】${errMsg}`,
+              `请求被拒绝（HTTP ${response.status}）：释放预占 1 轮`,
+              apiError,
+              errBody?.error?.remainingGuestTurns
+            );
+            return { ok: false, ...apiError };
+          }
+
+          if (!response.body) {
+            const apiError = {
+              code: 502,
+              errorCode: "EMPTY_STREAM",
+              message: "服务端未返回流式响应，本次额度已释放，请重试。",
+            };
+            releaseLocalReservation(
+              resolvedSourceKind,
+              draftMsgId,
+              `【未完成】${apiError.message}`,
+              "流式通道为空：释放预占 1 轮",
+              apiError
+            );
+            return { ok: false, ...apiError };
+          }
+
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder("utf-8");
+          let buffer = "";
+          let accumulatedReply = "";
+          let terminalHandled = false;
+          let finalResult: SendLearnMessageResult = { ok: true };
+
+          const handleSseEvent = (evt: ParsedSseEvent) => {
+            if (evt.event === "request") {
+              const serverReqId =
+                typeof evt.data.requestId === "string" ? evt.data.requestId : reqId;
+              commit((prev) => ({
                 ...prev,
-                wallet: {
-                  ...prev.wallet,
-                  balances: prev.wallet.balances.map((b) =>
-                    b.kind === resolvedSourceKind
-                      ? { ...b, available: b.available + 1, reserved: Math.max(0, b.reserved - 1) }
-                      : b
-                  ),
-                  ledger: prependLedger(prev.wallet.ledger, {
-                    grantKind: resolvedSourceKind,
-                    event: "release",
-                    deltaAvailable: 1,
-                    deltaReserved: -1,
-                    summary: "评估 Schema 校验失败或证据引用无效：释放预占 1 轮（不扣轮数，不改进度）",
-                  }),
+                learn: {
+                  ...prev.learn,
+                  activeRequest: prev.learn.activeRequest
+                    ? { ...prev.learn.activeRequest, requestId: serverReqId }
+                    : null,
                 },
+              }));
+              return;
+            }
+
+            if (evt.event === "fragment") {
+              const delta = typeof evt.data.delta === "string" ? evt.data.delta : "";
+              if (!delta) return;
+              accumulatedReply += delta;
+              const currentText = accumulatedReply;
+              commit((prev) => ({
+                ...prev,
                 learn: {
                   ...prev.learn,
                   messages: prev.learn.messages.map((m) =>
-                    m.id === draftMsgId
-                      ? {
-                          ...m,
-                          status: "failed",
-                          content: "【草稿未完成】模型评估结构校验失败，服务端已退回预占额度，本次不计入进度。",
-                        }
-                      : m
+                    m.id === draftMsgId ? { ...m, content: currentText } : m
                   ),
-                  activeRequest: null,
+                  activeRequest: prev.learn.activeRequest
+                    ? { ...prev.learn.activeRequest, draftText: currentText }
+                    : null,
                 },
-              };
+              }));
+              return;
             }
 
-            let nextNodeProgress = prev.learn.nodeProgress;
-            let nextQuestionIndex = prev.learn.activeQuestionIndex;
-            let nextHintTier = prev.learn.currentHintTier;
-            let nextNoProg = prev.learn.noProgressCount;
-            let nextReview = prev.review;
-            let replyText = "";
-            let messageHintTier: HintTier = requestHintTier;
+            if (evt.event === "completed") {
+              terminalHandled = true;
+              const assessment = evt.data.assessment as
+                | {
+                    result?: "pass" | "fail" | "insufficient";
+                    misconception_keys?: string[];
+                    rationale?: string;
+                  }
+                | undefined;
+              const verdict = assessment?.result ?? "insufficient";
+              const effectiveHintTier = (
+                typeof evt.data.effectiveHintTier === "number"
+                  ? evt.data.effectiveHintTier
+                  : requestHintTier
+              ) as HintTier;
+              const replyText =
+                typeof evt.data.reply === "string" && evt.data.reply.trim()
+                  ? evt.data.reply.trim()
+                  : accumulatedReply.trim();
+              const misconceptions = Array.isArray(evt.data.misconceptions)
+                ? (evt.data.misconceptions as Array<{ key: string; summary: string }>)
+                : [];
+              const remainingGuestTurns =
+                typeof evt.data.remainingGuestTurns === "number"
+                  ? evt.data.remainingGuestTurns
+                  : undefined;
+              const guestMaxTurns =
+                typeof evt.data.guestMaxTurns === "number"
+                  ? evt.data.guestMaxTurns
+                  : state.learn.guestMaxTurns;
+              const nextQuotaToken =
+                typeof evt.data.guestQuotaToken === "string" ? evt.data.guestQuotaToken : null;
 
-            if (outcome === "pass_step") {
-              const passed = applyLearnPass(
-                curriculumNodes,
-                questionsByNode,
-                prev.learn.nodeProgress,
-                targetNodeCode,
-                targetQuestionIndex,
-                requestHintTier
-              );
-              nextNodeProgress = passed.nextProgress;
-              if (passed.switchQuestionIdx !== undefined) {
-                nextQuestionIndex = passed.switchQuestionIdx;
-              }
-              nextNoProg = 0;
-              replyText = previewDraft;
-            } else if (outcome === "misconception_stuck") {
-              nextNodeProgress = {
-                ...prev.learn.nodeProgress,
-                [targetNodeCode]: { ...prev.learn.nodeProgress[targetNodeCode], status: "stuck" },
-              };
-              const nodeObj = curriculumNodes.find((n) => n.code === targetNodeCode);
-              const variantIdx = findIndependentVariantIndex(questions, targetQuestionIndex);
-              const exists = prev.review.misconceptions.some(
-                (m) => m.nodeCode === targetNodeCode && m.mistakeKey === "core_concept_confusion"
-              );
-              if (!exists) {
-                nextReview = {
-                  ...prev.review,
-                  misconceptions: [
-                    {
-                      id: makeId("misc"),
-                      nodeCode: targetNodeCode,
-                      nodeTitle: nodeObj?.title ?? targetNodeCode,
-                      mistakeKey: "core_concept_confusion",
-                      summary: `在 ${targetNodeCode} 暴露了核心概念边界误区`,
-                      reviewStage: 1,
-                      nextReviewDate: "次日（已模拟加入到期队列）",
-                      isDueToday: true,
-                      questionPrompt:
-                        questions[variantIdx]?.promptToStudent ?? "请独立说明该节点的关键约束。",
-                    },
-                    ...prev.review.misconceptions,
-                  ],
+              commit((prev) => {
+                let nextNodeProgress = prev.learn.nodeProgress;
+                let nextQuestionIndex = prev.learn.activeQuestionIndex;
+                let nextHintTier: HintTier = effectiveHintTier;
+                let nextNoProg = prev.learn.noProgressCount;
+                let nextReview = prev.review;
+
+                if (options.tier3Confirmed) {
+                  // Tier 3 explanation viewed: keep independence requirement and variant index already set
+                  nextNoProg = 0;
+                  nextHintTier = 3;
+                } else if (verdict === "pass") {
+                  const passed = applyLearnPass(
+                    prev.learn.nodes,
+                    prev.learn.questionsByNode,
+                    prev.learn.nodeProgress,
+                    targetNodeCode,
+                    targetQuestionIndex,
+                    effectiveHintTier
+                  );
+                  nextNodeProgress = passed.nextProgress;
+                  if (passed.switchQuestionIdx !== undefined) {
+                    nextQuestionIndex = passed.switchQuestionIdx;
+                  }
+                  nextNoProg = 0;
+                  nextHintTier = 0;
+                } else {
+                  nextNoProg = prev.learn.noProgressCount + 1;
+                  nextHintTier = effectiveHintTier;
+
+                  if (misconceptions.length > 0) {
+                    const existingNodeProg = prev.learn.nodeProgress[targetNodeCode];
+                    if (existingNodeProg && existingNodeProg.status !== "mastered") {
+                      nextNodeProgress = {
+                        ...prev.learn.nodeProgress,
+                        [targetNodeCode]: { ...existingNodeProg, status: "stuck" },
+                      };
+                    }
+
+                    const variantIdx = findIndependentVariantIndex(questions, targetQuestionIndex);
+                    const nextMiscList = [...prev.review.misconceptions];
+                    for (const item of misconceptions) {
+                      const exists = nextMiscList.some(
+                        (m) => m.nodeCode === targetNodeCode && m.mistakeKey === item.key
+                      );
+                      if (!exists) {
+                        nextMiscList.unshift({
+                          id: makeId("misc"),
+                          nodeCode: targetNodeCode,
+                          nodeTitle: targetNode.title,
+                          mistakeKey: item.key,
+                          summary: item.summary,
+                          reviewStage: 1,
+                          nextReviewDate: "今日到期",
+                          isDueToday: true,
+                          questionPrompt:
+                            questions[variantIdx]?.promptToStudent ?? targetQuestion.promptToStudent,
+                        });
+                      }
+                    }
+                    nextReview = { ...prev.review, misconceptions: nextMiscList };
+                  }
+                }
+
+                const nextWallet = resolvedSourceKind
+                  ? {
+                      ...prev.wallet,
+                      balances: prev.wallet.balances.map((b) => {
+                        if (b.kind !== resolvedSourceKind) return b;
+                        const syncedAvailable =
+                          resolvedSourceKind === "trial" && typeof remainingGuestTurns === "number"
+                            ? Math.max(0, remainingGuestTurns)
+                            : b.available;
+                        return {
+                          ...b,
+                          available: syncedAvailable,
+                          reserved: Math.max(0, b.reserved - 1),
+                        };
+                      }),
+                      ledger: prependLedger(prev.wallet.ledger, {
+                        grantKind: resolvedSourceKind,
+                        event: "settle",
+                        deltaAvailable: 0,
+                        deltaReserved: -1,
+                        summary: `完成结算 1 轮（${targetNodeCode} · ${verdict.toUpperCase()}）`,
+                      }),
+                    }
+                  : prev.wallet;
+
+                return {
+                  ...prev,
+                  wallet: nextWallet,
+                  review: nextReview,
+                  learn: {
+                    ...prev.learn,
+                    nodeProgress: nextNodeProgress,
+                    activeQuestionIndex: nextQuestionIndex,
+                    currentHintTier: nextHintTier,
+                    noProgressCount: nextNoProg,
+                    guestMaxTurns,
+                    guestTurnsUsed:
+                      typeof remainingGuestTurns === "number" && !usingUserApiKey
+                        ? Math.max(0, guestMaxTurns - remainingGuestTurns)
+                        : prev.learn.guestTurnsUsed,
+                    guestQuotaToken: nextQuotaToken ?? prev.learn.guestQuotaToken,
+                    messages: prev.learn.messages.map((m) =>
+                      m.id === draftMsgId
+                        ? {
+                            ...m,
+                            status: "completed",
+                            content: replyText,
+                            hintTier: effectiveHintTier,
+                          }
+                        : m
+                    ),
+                    activeRequest: null,
+                    lastApiError: null,
+                  },
                 };
+              });
+              finalResult = { ok: true };
+              return;
+            }
+
+            if (evt.event === "failed") {
+              terminalHandled = true;
+              const errCode = typeof evt.data.code === "string" ? evt.data.code : "STREAM_FAILED";
+              const errMsg =
+                typeof evt.data.message === "string"
+                  ? evt.data.message
+                  : "导师响应中断，本次额度已释放，请重试。";
+              const restoredRemaining =
+                typeof evt.data.remainingGuestTurns === "number"
+                  ? evt.data.remainingGuestTurns
+                  : undefined;
+              const apiError = { code: 502, errorCode: errCode, message: errMsg };
+              releaseLocalReservation(
+                resolvedSourceKind,
+                draftMsgId,
+                `【未完成】${errMsg}`,
+                `服务端评估或流式失败（${errCode}）：释放预占 1 轮`,
+                apiError,
+                restoredRemaining
+              );
+              finalResult = { ok: false, ...apiError };
+            }
+          };
+
+          try {
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              buffer += decoder.decode(value, { stream: true });
+
+              const parts = buffer.split(/\r?\n\r?\n/);
+              buffer = parts.pop() ?? "";
+              for (const part of parts) {
+                const parsed = parseSseBlock(part);
+                if (parsed) handleSseEvent(parsed);
               }
-              nextNoProg = prev.learn.noProgressCount + 1;
-              replyText = previewDraft;
-            } else {
-              nextNoProg = prev.learn.noProgressCount + 1;
-              const escalated = (nextNoProg >= 2 ? 2 : 1) as HintTier;
-              nextHintTier = escalated;
-              messageHintTier = escalated;
-              replyText = previewDraft;
             }
+            const trailing = decoder.decode();
+            if (trailing) buffer += trailing;
+            if (buffer.trim()) {
+              const parsed = parseSseBlock(buffer);
+              if (parsed) handleSseEvent(parsed);
+            }
+          } finally {
+            reader.releaseLock();
+          }
 
-            return {
-              ...prev,
-              wallet: {
-                ...prev.wallet,
-                balances: prev.wallet.balances.map((b) =>
-                  b.kind === resolvedSourceKind ? { ...b, reserved: Math.max(0, b.reserved - 1) } : b
-                ),
-                ledger: prependLedger(prev.wallet.ledger, {
-                  grantKind: resolvedSourceKind,
-                  event: "settle",
-                  deltaAvailable: 0,
-                  deltaReserved: -1,
-                  summary: `完成结算 1 轮（${targetNodeCode}）并写入评估证据`,
-                }),
-              },
-              review: nextReview,
-              learn: {
-                ...prev.learn,
-                nodeProgress: nextNodeProgress,
-                activeQuestionIndex: nextQuestionIndex,
-                currentHintTier: nextHintTier,
-                noProgressCount: nextNoProg,
-                messages: prev.learn.messages.map((m) =>
-                  m.id === draftMsgId
-                    ? { ...m, status: "completed", content: replyText, hintTier: messageHintTier }
-                    : m
-                ),
-                activeRequest: null,
-              },
+          if (!terminalHandled) {
+            const apiError = {
+              code: 502,
+              errorCode: "INCOMPLETE_STREAM",
+              message: "流式连接意外中断，未收到服务端完成确认，预占额度已自动释放。",
             };
-          });
-        };
+            releaseLocalReservation(
+              resolvedSourceKind,
+              draftMsgId,
+              `【连接中断】${apiError.message}`,
+              "SSE 未收到完成事件：释放预占 1 轮",
+              apiError
+            );
+            return { ok: false, ...apiError };
+          }
 
-        let cursor = 0;
-        replyTimer = window.setTimeout(() => {
-          replyTimer = undefined;
-          streamInterval = window.setInterval(() => {
-            cursor = Math.min(previewDraft.length, cursor + 5);
-            const partial = previewDraft.slice(0, cursor);
-            commit((prev) => ({
-              ...prev,
-              learn: {
-                ...prev.learn,
-                messages: prev.learn.messages.map((m) =>
-                  m.id === draftMsgId ? { ...m, content: partial } : m
-                ),
-                activeRequest: prev.learn.activeRequest
-                  ? { ...prev.learn.activeRequest, draftText: partial }
-                  : null,
-              },
-            }));
-
-            if (cursor >= previewDraft.length) {
-              window.clearInterval(streamInterval);
-              streamInterval = undefined;
-              finalizeOutcome();
-            }
-          }, 26);
-        }, 180);
-
-        return { ok: true };
+          return finalResult;
+        } catch (err) {
+          if (controller.signal.aborted) {
+            return { ok: false, code: 499, errorCode: "ABORTED", message: "已取消本次请求。" };
+          }
+          const apiError = {
+            code: 502,
+            errorCode: "NETWORK_ERROR",
+            message:
+              err instanceof Error && err.message
+                ? "网络请求失败，本次额度已释放，请稍后重试。"
+                : "连接导师接口失败，本次额度已释放，请重试。",
+          };
+          releaseLocalReservation(
+            resolvedSourceKind,
+            draftMsgId,
+            `【网络异常】${apiError.message}`,
+            "网络异常：释放预占 1 轮",
+            apiError
+          );
+          return { ok: false, ...apiError };
+        } finally {
+          if (inFlightAbortController === controller) {
+            inFlightAbortController = null;
+          }
+        }
       },
 
       recoverInFlightRequest: (resolveAsSuccess: boolean) => {
         ensureLoaded();
         if (!state.learn.activeRequest) return;
-        clearTimers();
+        abortInFlight();
 
         commit((prev) => {
           const req = prev.learn.activeRequest;
@@ -600,8 +1072,8 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
 
           if (resolveAsSuccess) {
             const passed = applyLearnPass(
-              curriculumNodes,
-              questionsByNode,
+              prev.learn.nodes,
+              prev.learn.questionsByNode,
               prev.learn.nodeProgress,
               nodeCode,
               questionIndex,
@@ -628,7 +1100,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
                 activeQuestionIndex: passed.switchQuestionIdx ?? prev.learn.activeQuestionIndex,
                 messages: prev.learn.messages.map((m) =>
                   m.status === "streaming_draft"
-                    ? { ...m, status: "completed", content: "【断流恢复】服务端已完成评估并确认通过本项检查！" }
+                    ? { ...m, status: "completed", content: "【断流恢复】已完成评估并确认通过本项检查。" }
                     : m
                 ),
                 activeRequest: null,
@@ -650,14 +1122,14 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
                 event: "expire",
                 deltaAvailable: 1,
                 deltaReserved: -1,
-                summary: "断流恢复查询：租约过期/失败，释放预占 1 轮",
+                summary: "断流恢复查询：释放预占 1 轮",
               }),
             },
             learn: {
               ...prev.learn,
               messages: prev.learn.messages.map((m) =>
                 m.status === "streaming_draft"
-                  ? { ...m, status: "failed", content: "【已释放】服务端未产生有效评估，预占额度已退还，请重新发送。" }
+                  ? { ...m, status: "failed", content: "【已释放】未产生有效评估，预占额度已退还，请重新发送。" }
                   : m
               ),
               activeRequest: null,
@@ -669,33 +1141,36 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
       cancelInFlightRequest: () => {
         ensureLoaded();
         if (!state.learn.activeRequest) return;
-        clearTimers();
+        abortInFlight();
 
         commit((prev) => {
           const req = prev.learn.activeRequest;
           if (!req) return prev;
+          const usingUserApiKey = memoryUserApiKey.length > 0;
           return {
             ...prev,
-            wallet: {
-              ...prev.wallet,
-              balances: prev.wallet.balances.map((b) =>
-                b.kind === req.sourceKind
-                  ? { ...b, available: b.available + 1, reserved: Math.max(0, b.reserved - 1) }
-                  : b
-              ),
-              ledger: prependLedger(prev.wallet.ledger, {
-                grantKind: req.sourceKind,
-                event: "release",
-                deltaAvailable: 1,
-                deltaReserved: -1,
-                summary: `用户取消在途请求 ${req.requestId}，释放预占 1 轮`,
-              }),
-            },
+            wallet: usingUserApiKey
+              ? prev.wallet
+              : {
+                  ...prev.wallet,
+                  balances: prev.wallet.balances.map((b) =>
+                    b.kind === req.sourceKind
+                      ? { ...b, available: b.available + 1, reserved: Math.max(0, b.reserved - 1) }
+                      : b
+                  ),
+                  ledger: prependLedger(prev.wallet.ledger, {
+                    grantKind: req.sourceKind,
+                    event: "release",
+                    deltaAvailable: 1,
+                    deltaReserved: -1,
+                    summary: `用户取消在途请求 ${req.requestId}，释放预占 1 轮`,
+                  }),
+                },
             learn: {
               ...prev.learn,
               messages: prev.learn.messages.map((m) =>
                 m.status === "streaming_draft"
-                  ? { ...m, status: "cancelled", content: "【已取消】请求已取消并退回预占额度。" }
+                  ? { ...m, status: "cancelled", content: "【已取消】请求已中止并退回预占额度。" }
                   : m
               ),
               activeRequest: null,
@@ -704,50 +1179,78 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
         });
       },
 
-      confirmViewTier3: () => {
-        commit((prev) => {
-          const questions = questionsByNode[prev.learn.activeNodeCode] ?? [];
-          const currentQuestion = questions[prev.learn.activeQuestionIndex] ?? questions[0];
-          if (!currentQuestion) return prev;
+      confirmViewTier3: async () => {
+        ensureLoaded();
+        const originalQIdx = state.learn.activeQuestionIndex;
+        const activeNodeCode = state.learn.activeNodeCode;
+        const questions = state.learn.questionsByNode[activeNodeCode] ?? [];
+        const currentQuestion = questions[originalQIdx] ?? questions[0];
+        if (!currentQuestion) return;
 
-          const { nextProgress, nextQuestionIdx } = applyTier3Confirm(
-            questionsByNode,
+        let nextQIdx = originalQIdx;
+        commit((prev) => {
+          const applied = applyTier3Confirm(
+            prev.learn.questionsByNode,
             prev.learn.nodeProgress,
             prev.learn.activeNodeCode,
             prev.learn.activeQuestionIndex
           );
-
+          nextQIdx = applied.nextQuestionIdx;
           return {
             ...prev,
             learn: {
               ...prev.learn,
               currentHintTier: 3,
-              nodeProgress: nextProgress,
-              activeQuestionIndex: nextQuestionIdx,
-              messages: [
-                ...prev.learn.messages,
-                {
-                  id: makeId("tier3"),
-                  role: "assistant",
-                  status: "completed",
-                  hintTier: 3,
-                  questionId: currentQuestion.questionId,
-                  checkType: currentQuestion.checkType,
-                  createdAt: nowTimeLabel(),
-                  content:
-                    "【Tier 3 核心解析已展示】核心逻辑已拆解给你。注意：系统已记录提示依赖（assistance_level=3, needs_independent_check=true），已清除本题通过证据，请在不看解析（Tier 0/1）下独立完成变式复测以清除依赖。",
-                },
-              ],
+              nodeProgress: applied.nextProgress,
             },
           };
         });
+
+        const hasQuotaOrKey =
+          memoryUserApiKey.length > 0 ||
+          Boolean(allocateQuotaSource(state.wallet.balances, "learn", state.wallet.isPackRefundFrozen));
+
+        if (hasQuotaOrKey) {
+          await adapter.learn.sendLearnMessage(
+            "我已确认查看本题 Tier 3 核心解析，请结合当前题目拆解核心结论与关键推理步骤。",
+            { tier3Confirmed: true, questionIndexOverride: originalQIdx }
+          );
+          if (nextQIdx !== originalQIdx) {
+            commit((prev) => ({
+              ...prev,
+              learn: { ...prev.learn, activeQuestionIndex: nextQIdx },
+            }));
+          }
+          return;
+        }
+
+        commit((prev) => ({
+          ...prev,
+          learn: {
+            ...prev.learn,
+            activeQuestionIndex: nextQIdx,
+            messages: [
+              ...prev.learn.messages,
+              {
+                id: makeId("tier3"),
+                role: "assistant",
+                status: "completed",
+                hintTier: 3,
+                questionId: currentQuestion.questionId,
+                checkType: currentQuestion.checkType,
+                createdAt: nowTimeLabel(),
+                content:
+                  "【已记录 Tier 3 查看标记】当前剩余体验轮次为 0，暂无法调用模型生成详细解析。填入自备 API Key 后即可继续请求解析，且需独立通过变式题恢复掌握度。",
+              },
+            ],
+          },
+        }));
       },
     },
 
     review: {
       performDailyCheckin: () => {
         ensureLoaded();
-        if (!state.auth.isLoggedIn) return { ok: false, message: "请先登录后签到。" };
         if (state.review.checkedInToday) {
           return { ok: false, message: "今日已领取过 3 轮复习额度，上海时间每日仅发一次且不累计。" };
         }
@@ -780,16 +1283,13 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
 
       submitReviewAttempt: (misconceptionId: string, pass: boolean, answerText?: string) => {
         ensureLoaded();
-        if (!state.auth.isLoggedIn) {
-          return { ok: false, message: "请先登录后再提交盲区复习作答。" };
-        }
         const sourceKind = allocateQuotaSource(
           state.wallet.balances,
           "review",
           state.wallet.isPackRefundFrozen
         );
         if (!sourceKind) {
-          return { ok: false, message: "可用额度不足，请先签到（若未领）或前往购买算力包。" };
+          return { ok: false, message: "可用额度不足，请先签到（若未领）或填入自备 API Key。" };
         }
 
         const target = state.review.misconceptions.find((m) => m.id === misconceptionId);
@@ -881,7 +1381,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
                       nextReviewDate: "今日到期",
                       isDueToday: true,
                       questionPrompt:
-                        questionsByNode.SQL03?.[3]?.promptToStudent ??
+                        curriculum.questionsByNode.SQL03?.[3]?.promptToStudent ??
                         "请说明 WHERE email IS NULL 与 = NULL 的差异。",
                     },
                   ],
@@ -897,7 +1397,8 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
       },
 
       resetAllMock: () => {
-        clearTimers();
+        abortInFlight();
+        memoryUserApiKey = "";
         if (typeof window !== "undefined") {
           try {
             window.sessionStorage.removeItem(STORAGE_KEY);
@@ -905,36 +1406,13 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
             /* ignore */
           }
         }
-        const fresh = createInitialSnapshot(curriculumNodes);
-        fresh.learn.messages = [
-          {
-            id: "msg-reset",
-            role: "assistant",
-            content: "先选一个你认为合适的字段。假如两名学生用了同一个值，还能靠这个字段找到其中一人吗？",
-            status: "completed",
-            hintTier: 0,
-            questionId: "SQL01-concept-01",
-            checkType: "concept",
-            createdAt: nowTimeLabel(),
-          },
-        ];
-        fresh.wallet.ledger = [
-          {
-            id: "led-reset",
-            createdAt: `今天 ${nowTimeLabel()}`,
-            grantKind: "trial",
-            event: "grant",
-            deltaAvailable: 50,
-            deltaReserved: 0,
-            summary: "重置为初始态：一次性 50 轮体验额度",
-          },
-        ];
+        const fresh = createInitialSnapshot(curriculum);
         commit(() => fresh);
       },
     },
 
     dispose: () => {
-      clearTimers();
+      abortInFlight();
     },
   };
 

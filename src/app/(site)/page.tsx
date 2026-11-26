@@ -1,31 +1,43 @@
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUpRight, BookOpen, ChevronRight, Compass, GitBranch, MessageCircle, RotateCcw } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUpRight,
+  ChevronRight,
+  Code2,
+  Compass,
+  GitBranch,
+  MessageCircle,
+  RotateCcw,
+  Sparkles,
+} from "lucide-react";
 import { HeroInteractiveTrial } from "@/components/home/HeroInteractiveTrial";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { Reveal } from "@/components/ui/Reveal";
+import { ONBOARDING_DOMAINS } from "@/lib/onboarding-domains";
 
 const LEARNING_STEPS = [
   {
-    title: "沿着路线找到起点",
-    description: "按前置知识组织课程。打开当前节点，就知道这节要弄懂什么、后面能学什么。",
+    title: "① 选领域 + 3 题秒测水平",
+    description: "覆盖 SQL、Python、Go、前端、算法、网络等 14 大主流领域本地秒出 3 题（0 模型消耗），也支持输入任意冷门方向。",
+    icon: Compass,
+  },
+  {
+    title: "② AI 排布专属前置知识树",
+    description: "基于 3 道阶梯作答识别已掌握与盲区，动态生成 5~6 个前置有序节点、推荐起点与每节初始练习代码。",
     icon: GitBranch,
   },
   {
-    title: "用追问理清思路",
-    description: "先写下自己的判断。卡住时，导师从概念、边界到关键步骤逐层提示，留出自己推导的空间。",
+    title: "③ 苏格拉底追问 + 盲区复习",
+    description: "先严格评估再流式追问，绝不直接贴答案；暴露误区自动沉淀到期复习队列，独立过关才点亮掌握度。",
     icon: MessageCircle,
-  },
-  {
-    title: "把盲区变成下一次练习",
-    description: "用独立变式检查能否迁移。没弄清楚的部分进入复习，下一次从具体卡点继续。",
-    icon: RotateCcw,
   },
 ];
 
 const EXAMPLE_ROUTE = [
-  { title: "定位问题", detail: "先找出请求、查询还是页面渲染变慢", colorClass: "bg-hero-dot-1" },
-  { title: "拆开知识点", detail: "请求流程、数据库查询、数据量与开销", colorClass: "bg-hero-dot-2" },
-  { title: "找到学习方向", detail: "计算机网络 · 数据库 · 前端开发", colorClass: "bg-hero-dot-3" },
+  { title: "Step 1 · 14 大领域或自定义选题", detail: "主流领域 3 题本地秒出，附快捷示范作答体验", colorClass: "bg-hero-dot-1" },
+  { title: "Step 2 · AI 诊断生成前置知识树", detail: "已掌握基础自动跳过，精准定位卡点起点", colorClass: "bg-hero-dot-2" },
+  { title: "Step 3 · 实时追问 + 盲区复查闭环", detail: "免登录即赠 15 轮真实 AI 苏格拉底对话体验", colorClass: "bg-hero-dot-3" },
 ];
 
 export default function HomePage() {
@@ -42,34 +54,38 @@ export default function HomePage() {
         />
         <PageContainer width="wide" className="grid items-center gap-11 py-14 sm:gap-14 sm:py-20 lg:grid-cols-[1fr_minmax(0,0.87fr)] lg:gap-20 lg:py-24">
           <div className="matu-hero-stagger min-w-0">
-            <p className="mb-4 text-sm font-medium tracking-wide text-hero-ink-muted">码途 MATU · 计算机学习平台</p>
-            <h1 id="home-heading" className="text-[clamp(2.6rem,5.65vw,4.9rem)] leading-[1.13] font-semibold tracking-[-0.055em]">
-              <span className="block">从一个问题，</span>
-              <span className="block text-hero-ink-accent">学会一类问题。</span>
+            <p className="mb-4 text-sm font-medium tracking-wide text-hero-ink-muted">
+              码途 MATU · 全学科苏格拉底编程导师
+            </p>
+            <h1 id="home-heading" className="text-[clamp(2.5rem,5.4vw,4.65rem)] leading-[1.13] font-semibold tracking-[-0.055em]">
+              <span className="block">先诊水平再造路线，</span>
+              <span className="block text-hero-ink-accent">用追问学会一类题。</span>
             </h1>
-            <p className="mt-5 max-w-[30rem] text-base leading-[1.85] text-pretty text-hero-ink-soft sm:mt-6 sm:text-lg">
-              码途把计算机知识编成学习路线。跟着导师推导，用独立练习验证理解，再复习还没弄懂的地方。
+            <p className="mt-5 max-w-[32rem] text-base leading-[1.85] text-pretty text-hero-ink-soft sm:mt-6 sm:text-lg">
+              打开即用、免登录即赠 15 轮真实 AI 体验。用 3 道阶梯题摸清你的真实起点，生成专属前置知识树，再用“不直接剧透答案”的苏格拉底对话帮你把概念、边界与实战真正学透。
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 sm:mt-9">
               <Link
-                href="/courses"
-                className="inline-flex min-h-11 items-center gap-2 rounded-control bg-hero-btn-bg px-4 py-2.5 text-sm font-semibold text-hero-btn-ink transition-[background-color,transform,box-shadow] duration-150 hover:bg-white hover:shadow-pop motion-safe:hover:-translate-y-px motion-safe:active:scale-[0.98]"
+                href="/setup"
+                className="inline-flex min-h-11 items-center gap-2 rounded-control bg-hero-btn-bg px-5 py-2.5 text-sm font-semibold text-hero-btn-ink transition-[background-color,transform,box-shadow] duration-150 hover:bg-white hover:shadow-pop motion-safe:hover:-translate-y-px motion-safe:active:scale-[0.98]"
               >
-                探索课程路线 <ArrowRight aria-hidden="true" className="size-4" />
+                <Sparkles aria-hidden="true" className="size-4" />
+                定制学习路线并开始（免登录赠 15 轮）
+                <ArrowRight aria-hidden="true" className="size-4" />
               </Link>
               <a href="#method" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-hero-ink transition-opacity hover:underline">
-                了解码途 <ArrowDown aria-hidden="true" className="size-4" />
+                查看完整学习闭环 <ArrowDown aria-hidden="true" className="size-4" />
               </a>
             </div>
           </div>
 
           <figure className="matu-enter min-w-0 rounded-panel border border-hero-line bg-hero-panel/95 p-5 shadow-[0_20px_50px_-20px_#070d1d] transition-[border-color,transform] duration-300 hover:border-hero-ink-accent/50 sm:p-7">
             <figcaption className="flex items-center gap-2 text-sm font-medium text-hero-ink-caption">
-              <Compass aria-hidden="true" className="size-4 text-hero-dot-1" />
-              从题目到学习方向 · 示例
+              <Code2 aria-hidden="true" className="size-4 text-hero-dot-1" />
+              端到端学习工作流 · 3 步直达工作台
             </figcaption>
-            <blockquote className="mt-3.5 rounded-control border border-hero-quote-line bg-hero-quote px-4 py-3.5 text-lg leading-relaxed font-medium text-hero-ink sm:text-xl">
-              为什么网页的数据一多就变慢？
+            <blockquote className="mt-3.5 rounded-control border border-hero-quote-line bg-hero-quote px-4 py-3.5 text-base leading-relaxed font-medium text-hero-ink sm:text-lg">
+              告别“直接抄 AI 代码，下次还是不会”——先摸底排路，再逐层推导。
             </blockquote>
             <ol className="mt-4">
               {EXAMPLE_ROUTE.map(({ title, detail, colorClass }, index) => (
@@ -88,8 +104,8 @@ export default function HomePage() {
                 </li>
               ))}
             </ol>
-            <Link href="/explore" className="group/link mt-4 flex items-center gap-2 border-t border-hero-line-soft pt-4 text-sm font-medium text-hero-ink-link hover:underline">
-              看一道题怎样拆开
+            <Link href="/setup" className="group/link mt-4 flex items-center gap-2 border-t border-hero-line-soft pt-4 text-sm font-medium text-hero-ink-link hover:underline">
+              立即选一个领域做 3 题摸底
               <ArrowUpRight aria-hidden="true" className="size-4 transition-transform duration-150 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5" />
             </Link>
           </figure>
@@ -101,10 +117,10 @@ export default function HomePage() {
           <Reveal>
             <div className="grid gap-4 md:grid-cols-2 md:items-end md:gap-10">
               <h2 id="method-heading" className="text-[clamp(1.9rem,3.8vw,3.2rem)] leading-tight font-semibold tracking-[-0.045em] text-ink">
-                在码途，怎么学？
+                在码途，完整闭环怎么跑？
               </h2>
               <p className="max-w-xl text-base leading-[1.8] text-ink-muted">
-                适合正在打基础的计算机学生、转码学习者，以及想从一道具体题补齐知识的人。
+                从 14 大主流计算机学科到本地 3 题定级、AI 编排知识树、双步苏格拉底引导与盲区复习，全程透明可验证。
               </p>
             </div>
           </Reveal>
@@ -123,6 +139,19 @@ export default function HomePage() {
               </li>
             ))}
           </ol>
+
+          <div className="mt-8 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-ink-subtle">14 大内置秒测领域：</span>
+            {ONBOARDING_DOMAINS.map((domain) => (
+              <Link
+                key={domain.id}
+                href="/setup"
+                className="rounded-pill border border-line bg-surface px-3 py-1 text-xs text-ink-muted transition-colors hover:border-brand-line hover:text-brand-ink"
+              >
+                {domain.title}
+              </Link>
+            ))}
+          </div>
         </PageContainer>
       </section>
 
@@ -131,13 +160,13 @@ export default function HomePage() {
           <Reveal>
             <div>
               <h2 id="try-heading" className="text-[clamp(1.9rem,3.8vw,3.2rem)] leading-tight font-semibold tracking-[-0.045em] text-ink">
-                亲手试一次，<br className="hidden sm:block" />感受导师怎么追问。
+                先体验 10 秒，<br className="hidden sm:block" />感受导师怎么追问。
               </h2>
               <p className="mt-4 max-w-lg text-base leading-[1.8] text-ink-muted">
-                选一个你觉得对的答案，看看追问会把注意力放在哪里。这里用数据库中的空值举例。
+                选一个你觉得对的答案，看看苏格拉底式反问如何把注意力引向关键边界，而不是直接把答案糊在脸上。
               </p>
-              <Link href="/learn" className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand-ink hover:underline">
-                打开学习工作台 <ArrowRight aria-hidden="true" className="size-4" />
+              <Link href="/setup" className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand-ink hover:underline">
+                定制我的专属路线并进入工作台 <ArrowRight aria-hidden="true" className="size-4" />
               </Link>
             </div>
           </Reveal>
@@ -151,32 +180,36 @@ export default function HomePage() {
         <PageContainer width="wide" className="py-12 sm:py-18 lg:py-22">
           <Reveal>
             <h2 id="start-heading" className="text-[clamp(1.9rem,3.8vw,3.2rem)] leading-tight font-semibold tracking-[-0.045em] text-ink">
-              找到你的起点
+              立即开始你的专属路线
             </h2>
           </Reveal>
           <div className="mt-6 grid gap-3 sm:mt-8 sm:grid-cols-2 sm:gap-5">
             <Reveal delayMs={40}>
               <Link
-                href="/courses"
-                className="group flex h-full items-start gap-4 rounded-panel border border-line bg-surface px-4 py-5 shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand-line hover:shadow-pop motion-safe:hover:-translate-y-0.5 sm:p-6"
+                href="/setup"
+                className="group flex h-full items-start gap-4 rounded-panel border border-brand-line bg-surface px-4 py-5 shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand hover:shadow-pop motion-safe:hover:-translate-y-0.5 sm:p-6"
               >
-                <BookOpen aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand-ink" />
+                <Sparkles aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand-ink" />
                 <div className="flex-1">
-                  <h3 className="text-base font-semibold text-ink">按课程开始</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-ink-muted">搜索想补的领域，预览课程大纲，按前置知识逐节学习。</p>
+                  <h3 className="text-base font-semibold text-ink">定制学习路线（免登录赠 15 轮）</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+                    从 14 大主流方向任选或自定义输入，3 题摸底后即刻生成你的专属知识树并开启真实 AI 苏格拉底对话。
+                  </p>
                 </div>
                 <ChevronRight aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-ink-subtle transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-brand-ink" />
               </Link>
             </Reveal>
             <Reveal delayMs={120}>
               <Link
-                href="/explore"
+                href="/review"
                 className="group flex h-full items-start gap-4 rounded-panel border border-line bg-surface px-4 py-5 shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand-line hover:shadow-pop motion-safe:hover:-translate-y-0.5 sm:p-6"
               >
-                <Compass aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand-ink" />
+                <RotateCcw aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand-ink" />
                 <div className="flex-1">
-                  <h3 className="text-base font-semibold text-ink">从一道题开始</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-ink-muted">不知道该学什么时，试试把题目拆成知识点，再看它们分别属于哪些领域。</p>
+                  <h3 className="text-base font-semibold text-ink">盲区复习中心</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+                    在工作台暴露的概念与边界误区会自动进入 1 → 3 → 7 → 14 天复习节奏，集中复查彻底清零薄弱点。
+                  </p>
                 </div>
                 <ChevronRight aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-ink-subtle transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-brand-ink" />
               </Link>

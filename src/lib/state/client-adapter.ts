@@ -1,6 +1,9 @@
+import type { PublicCourseTrackMeta } from "../curriculum-server";
 import type {
   ActiveChatRequest,
+  ApiErrorNotice,
   ChatMessageItem,
+  CodeSandboxPayload,
   EntitlementBalance,
   HintTier,
   LearnerBackground,
@@ -8,6 +11,10 @@ import type {
   MisconceptionItem,
   MockChatOutcome,
   NodeProgressState,
+  NodeQuestionPrompt,
+  PublicCourseNode,
+  SandboxMode,
+  UserLlmProvider,
 } from "../types";
 
 export interface AuthSlice {
@@ -24,7 +31,31 @@ export interface WalletSlice {
   redeemedCodeKeys: Record<string, string>;
 }
 
+export interface RoadmapApplyPayload {
+  domainId: string;
+  domainTitle: string;
+  diagnosisSummary: string;
+  sandboxMode: SandboxMode;
+  sandboxLanguage: string;
+  recommendedStartNodeCode: string;
+  track: PublicCourseTrackMeta;
+  nodes: PublicCourseNode[];
+  nodeProgress: Record<string, NodeProgressState>;
+  questionsByNode: Record<string, NodeQuestionPrompt[]>;
+  starterCodeByNode: Record<string, string>;
+}
+
 export interface LearnSlice {
+  hasCompletedOnboarding: boolean;
+  selectedDomainId: string | null;
+  selectedDomainTitle: string;
+  sandboxMode: SandboxMode;
+  sandboxLanguage: string;
+  diagnosisSummary: string;
+  track: PublicCourseTrackMeta;
+  nodes: PublicCourseNode[];
+  questionsByNode: Record<string, NodeQuestionPrompt[]>;
+  starterCodeByNode: Record<string, string>;
   nodeProgress: Record<string, NodeProgressState>;
   activeNodeCode: string;
   activeQuestionIndex: number;
@@ -32,6 +63,12 @@ export interface LearnSlice {
   noProgressCount: number;
   messages: ChatMessageItem[];
   activeRequest: ActiveChatRequest | null;
+  lastApiError: ApiErrorNotice | null;
+  guestTurnsUsed: number;
+  guestMaxTurns: number;
+  guestQuotaToken: string | null;
+  hasUserApiKey: boolean;
+  userProvider: UserLlmProvider;
 }
 
 export interface ReviewSlice {
@@ -61,16 +98,35 @@ export interface WalletActions {
   redeemCode: (code: string, clientRequestId: string) => { ok: boolean; status: number; message: string };
 }
 
+export interface SendLearnMessageOptions {
+  codeContext?: CodeSandboxPayload;
+  tier3Confirmed?: boolean;
+  questionIndexOverride?: number;
+}
+
+export interface SendLearnMessageResult {
+  ok: boolean;
+  code?: number;
+  errorCode?: string;
+  message?: string;
+}
+
 export interface LearnActions {
   selectNode: (code: string) => { ok: boolean; error?: string };
   setActiveQuestionIndex: (idx: number) => void;
+  applyCustomRoadmap: (payload: RoadmapApplyPayload) => void;
+  resetRoadmap: () => void;
+  setUserApiKey: (apiKey: string, provider?: UserLlmProvider) => void;
+  clearUserApiKey: () => void;
+  getUserApiKeyConfig: () => { userApiKey?: string; userProvider: UserLlmProvider };
+  clearLastApiError: () => void;
   sendLearnMessage: (
     content: string,
-    simulatedOutcome?: MockChatOutcome
-  ) => { ok: boolean; code?: number; message?: string };
+    options?: SendLearnMessageOptions
+  ) => Promise<SendLearnMessageResult>;
   recoverInFlightRequest: (resolveAsSuccess: boolean) => void;
   cancelInFlightRequest: () => void;
-  confirmViewTier3: () => void;
+  confirmViewTier3: () => Promise<void>;
 }
 
 export interface ReviewActions {

@@ -35,9 +35,9 @@ export function KnowledgeTreePane({
 
   return (
     <aside aria-label="课程导航和进度" className="slim-scroll overflow-hidden rounded-panel border border-line bg-surface lg:h-full lg:overflow-y-auto lg:rounded-none lg:border-0">
-      <Link href="/courses/sql-foundations" className="flex min-h-12 items-center gap-2 border-b border-line px-5 py-3 text-sm font-semibold text-ink transition-colors hover:text-brand-ink lg:min-h-14">
+      <Link href="/setup" className="flex min-h-12 items-center gap-2 border-b border-line px-5 py-3 text-sm font-semibold text-ink transition-colors hover:text-brand-ink lg:min-h-14">
         <BookOpen aria-hidden="true" className="size-4 shrink-0 text-brand-ink" />
-        <span className="flex-1">{trackTitle}</span>
+        <span className="flex-1 truncate">{trackTitle}</span>
         <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0 text-ink-muted" />
       </Link>
       <section className="border-b border-line px-5 py-4">
