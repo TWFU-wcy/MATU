@@ -12,14 +12,14 @@ export default function NotFound() {
         <div className="mx-auto w-full max-w-5xl px-4 py-16 sm:px-6 lg:px-8">
           <EmptyState
             title="没有找到这个页面"
-            description="该路径不属于首版代码范围。你可以回到首页，或直接进入最近的学习节点。"
+            description="你可以返回首页，或直接从 14 大计算机领域中定制专属学习路线。"
             action={
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <Link href="/" className={buttonClass({ size: "md" })}>
                   返回首页
                 </Link>
-                <Link href="/courses" className={buttonClass({ variant: "secondary", size: "md" })}>
-                  查看课程路线
+                <Link href="/setup" className={buttonClass({ variant: "secondary", size: "md" })}>
+                  定制学习路线
                 </Link>
               </div>
             }

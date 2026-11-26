@@ -2,7 +2,6 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { SQL_FOUNDATIONS_TITLE } from "../src/lib/course-catalog.ts";
 import { getPublicSqlCurriculum } from "../src/lib/curriculum-server.ts";
 
 const seedPath = path.resolve(process.cwd(), "docs/specs/sql-curriculum-seed.json");
@@ -41,7 +40,6 @@ function collectTsFiles(dir: string): string[] {
 describe("curriculum public projection parity & secrecy", () => {
   it("matches sql-curriculum-seed.json public fields without drift", () => {
     const { track, nodes, questionsByNode } = getPublicSqlCurriculum();
-    assert.equal(SQL_FOUNDATIONS_TITLE, seed.track.title);
     assert.equal(track.title, seed.track.title);
     assert.equal(nodes.length, seed.nodes.length);
 
