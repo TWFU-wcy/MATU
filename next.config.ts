@@ -1,6 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  turbopack: {
+    resolveAlias: {
+      fs: { browser: "./src/lib/sandbox/empty-shim.ts" },
+      path: { browser: "./src/lib/sandbox/empty-shim.ts" },
+      crypto: { browser: "./src/lib/sandbox/empty-shim.ts" },
+    },
+  },
   webpack: (config, { isServer }) => {
     if (!isServer) {
       config.resolve = config.resolve ?? {};
