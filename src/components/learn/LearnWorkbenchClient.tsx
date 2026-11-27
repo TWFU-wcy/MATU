@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Code2, RotateCcw, X } from "lucide-react";
+import { ArrowRight, Code2, Compass, RotateCcw, X } from "lucide-react";
 import {
   CodeSandboxPanel,
   type SendCodeToTutorPayload,
@@ -11,11 +13,10 @@ import {
   SocraticChatPane,
   type SocraticChatPaneHandle,
 } from "@/components/learn/SocraticChatPane";
-import { LearningSetupWizard } from "@/components/onboarding/LearningSetupWizard";
 import { buttonClass } from "@/components/ui/Button";
 import { Tabs } from "@/components/ui/Tabs";
 import type { PublicCourseTrackMeta } from "@/lib/curriculum-server";
-import { useLearnState } from "@/lib/state/hooks";
+import { useIsHydrated, useLearnState } from "@/lib/state/hooks";
 import type { NodeQuestionPrompt, PublicCourseNode } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +29,8 @@ export function LearnWorkbenchClient({
   nodes: PublicCourseNode[];
   questionsByNode: Record<string, NodeQuestionPrompt[]>;
 }) {
+  const router = useRouter();
+  const isHydrated = useIsHydrated();
   const {
     hasCompletedOnboarding,
     track: storeTrack,
@@ -41,11 +44,52 @@ export function LearnWorkbenchClient({
   const [showGuide, setShowGuide] = useState(true);
   const chatPaneRef = useRef<SocraticChatPaneHandle>(null);
 
-  // 参赛版无跳过捷径：首次进入 /learn 先完成领域选择 + 3 题摸底 + 路线生成闭环
+  if (!isHydrated) {
+    return (
+      <div className="flex min-h-[calc(100dvh-var(--nav-h)-4rem)] items-center justify-center px-4 py-12">
+        <p className="text-sm text-ink-muted">正在加载学习工作台…</p>
+      </div>
+    );
+  }
+
+  // 未生成路线时给出明确的引导卡片，点击跳转到 /setup 定制路线，避免与 /setup 页面重复
   if (!hasCompletedOnboarding) {
     return (
-      <div className="mx-auto w-full max-w-[96rem] px-4 pb-12 sm:px-6 lg:px-10 xl:px-12">
-        <LearningSetupWizard embedded />
+      <div className="mx-auto flex min-h-[calc(100dvh-var(--nav-h)-4rem)] w-full max-w-2xl items-center justify-center px-4 py-12 sm:px-6">
+        <section
+          aria-labelledby="workbench-setup-prompt"
+          className="matu-enter matu-glass-strong w-full rounded-panel border border-line/90 p-7 text-center shadow-elevated sm:p-10"
+        >
+          <div className="mx-auto flex size-12 items-center justify-center rounded-2xl border border-brand-line bg-brand-soft text-brand-ink">
+            <Compass aria-hidden="true" className="size-6" />
+          </div>
+          <h1
+            id="workbench-setup-prompt"
+            className="mt-4 font-display text-xl font-bold tracking-tight text-ink sm:text-2xl"
+          >
+            请先定制你的学习路线
+          </h1>
+          <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-ink-muted sm:text-[15px]">
+            当前尚未生成专属学习路线。先选择目标领域并完成 3 题快速摸底，AI 会为你编排核心知识树，随后即可回到这里开始对话与代码实操。
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href="/setup"
+              prefetch={false}
+              className={buttonClass({ variant: "primary", size: "md" })}
+            >
+              去定制学习路线
+              <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
+            <Link
+              href="/"
+              prefetch={false}
+              className={buttonClass({ variant: "secondary", size: "md" })}
+            >
+              返回首页
+            </Link>
+          </div>
+        </section>
       </div>
     );
   }
@@ -83,7 +127,10 @@ export function LearnWorkbenchClient({
 
           <button
             type="button"
-            onClick={resetRoadmap}
+            onClick={() => {
+              resetRoadmap();
+              router.push("/setup");
+            }}
             className={buttonClass({ variant: "ghost", size: "sm" })}
           >
             <RotateCcw aria-hidden="true" className="size-3.5" />
