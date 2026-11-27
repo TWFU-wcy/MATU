@@ -268,7 +268,8 @@
     -webkit-text-size-adjust: 100%;
     overflow-x: clip;
     scroll-behavior: smooth;
-    scroll-padding-top: calc(var(--nav-h-mobile) + 1rem);
+    /* 移动端向下滚动时顶栏会自动隐藏，无需预留双行顶栏高度；桌面端保留吸顶顶栏高度 + 1rem 留白 */
+    scroll-padding-top: 1rem;
   }
 
   @media (min-width: 768px) {
@@ -414,9 +415,9 @@
     font-feature-settings: "tnum" 1;
   }
 
-  /* 吸顶导航下的锚点偏移（移动端双行、桌面端单行） */
+  /* 吸顶导航下的锚点偏移（移动端顶栏下滑自动隐藏，仅留 1rem；桌面端留出吸顶导航高度） */
   .scroll-mt-nav {
-    scroll-margin-top: calc(var(--nav-h-mobile) + 1rem);
+    scroll-margin-top: 1rem;
   }
 
   @media (min-width: 768px) {

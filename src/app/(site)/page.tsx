@@ -261,9 +261,8 @@ export default function HomePage() {
 
       {/* 第 2 屏：通栏标题头 + 左右严格等高对齐双栏 */}
       <section
-        id="try-socratic"
         aria-labelledby="try-heading"
-        className="scroll-mt-nav border-b border-line/80 bg-surface-muted/25"
+        className="border-b border-line/80 bg-surface-muted/25"
       >
         <PageContainer width="wide" className="py-12 sm:py-16 lg:py-20">
           <Reveal>
@@ -317,21 +316,24 @@ export default function HomePage() {
               </ul>
             </Reveal>
 
-            <Reveal delayMs={90} className="h-full">
-              <div className="flex h-full flex-col gap-4">
-                <HeroInteractiveTrial className="flex-1" />
-                <div className="matu-glass-strong flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-panel border border-line/90 px-5 py-3.5 text-sm text-ink-muted shadow-card">
-                  <span>想在自己的目标学科里体验完整多轮苏格拉底追问？</span>
-                  <Link
-                    href="/setup"
-                    prefetch={false}
-                    className="inline-flex items-center gap-1 font-display font-semibold text-brand-ink hover:underline"
-                  >
-                    去定制专属路线 <ArrowRight aria-hidden="true" className="size-4" />
-                  </Link>
+            {/* 锚点直接落在实际的「10 秒现场体验」交互卡外层（非动画位移层），移动端与桌面端点击均可精准停在体验卡顶部 */}
+            <div id="try-socratic" className="h-full">
+              <Reveal delayMs={90} className="h-full">
+                <div className="flex h-full flex-col gap-4">
+                  <HeroInteractiveTrial className="flex-1" />
+                  <div className="matu-glass-strong flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-panel border border-line/90 px-5 py-3.5 text-sm text-ink-muted shadow-card">
+                    <span>想在自己的目标学科里体验完整多轮苏格拉底追问？</span>
+                    <Link
+                      href="/setup"
+                      prefetch={false}
+                      className="inline-flex items-center gap-1 font-display font-semibold text-brand-ink hover:underline"
+                    >
+                      去定制专属路线 <ArrowRight aria-hidden="true" className="size-4" />
+                    </Link>
+                  </div>
                 </div>
-              </div>
-            </Reveal>
+              </Reveal>
+            </div>
           </div>
         </PageContainer>
       </section>
