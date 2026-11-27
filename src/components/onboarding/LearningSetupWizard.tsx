@@ -1268,15 +1268,16 @@ export function LearningSetupWizard({
             </div>
           </div>
 
-          {/* 居中收窄悬浮操作岛（Dock 胶囊形态）：明显窄于下方路线卡片以拉开前景/背景层级，同时天然避开右下角角标与滚动按钮 */}
+          {/* 居中收窄悬浮操作岛（同心圆角几何：外框圆角 = 内按钮圆角 + 均匀内边距 p-1.5；桌面全胶囊 sm:rounded-full，窄屏 20px = 14px + 6px） */}
           <div className="pointer-events-none sticky bottom-14 z-20 flex justify-center sm:bottom-5">
-            <div className="matu-navbar-glass pointer-events-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-2 rounded-2xl border border-line-strong/40 px-2.5 py-2 shadow-[0_18px_40px_-14px_rgba(15,23,42,0.3)] ring-1 ring-white/30 sm:flex-nowrap sm:gap-2.5 sm:rounded-full sm:px-3.5 sm:py-2 dark:ring-white/10">
+            <div className="matu-navbar-glass pointer-events-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-1.5 rounded-[20px] border border-line-strong/40 p-1.5 shadow-[0_18px_40px_-14px_rgba(15,23,42,0.3)] ring-1 ring-white/30 sm:flex-nowrap sm:gap-2 sm:rounded-full sm:p-1.5 dark:ring-white/10">
               <button
                 type="button"
                 onClick={handleEnterWorkbench}
                 className={buttonClass({
                   size: "md",
-                  className: "rounded-full px-5 font-display text-[14px] font-semibold shadow-brand",
+                  className:
+                    "h-10 rounded-[14px] px-5 font-display text-[14px] font-semibold shadow-brand sm:rounded-full",
                 })}
               >
                 进入苏格拉底学习工作台
@@ -1287,7 +1288,11 @@ export function LearningSetupWizard({
                 <button
                   type="button"
                   onClick={() => setStep(2)}
-                  className={buttonClass({ variant: "ghost", size: "sm", className: "rounded-full px-3" })}
+                  className={buttonClass({
+                    variant: "ghost",
+                    size: "md",
+                    className: "h-10 rounded-[14px] px-3.5 text-[13.5px] sm:rounded-full",
+                  })}
                 >
                   <ArrowLeft aria-hidden="true" className="size-3.5" />
                   修改作答
@@ -1295,7 +1300,11 @@ export function LearningSetupWizard({
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className={buttonClass({ variant: "ghost", size: "sm", className: "rounded-full px-3" })}
+                  className={buttonClass({
+                    variant: "ghost",
+                    size: "md",
+                    className: "h-10 rounded-[14px] px-3.5 text-[13.5px] sm:rounded-full",
+                  })}
                 >
                   <ArrowLeftRight aria-hidden="true" className="size-3.5" />
                   更换领域

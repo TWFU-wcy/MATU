@@ -1283,10 +1283,12 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
         }
         const node = state.learn.nodes.find((n) => n.code === "SQL03");
         const questions = state.learn.questionsByNode.SQL03 ?? [];
+        const matchedSeedPrompt = questions.find(
+          (q) => q.questionId === "SQL03-app-02" && /devices/i.test(q.promptToStudent)
+        )?.promptToStudent;
         const prompt =
-          questions.find((q) => q.questionId === "SQL03-app-02")?.promptToStudent ??
-          questions[questions.length - 1]?.promptToStudent ??
-          "表 devices(id, owner, status) 中部分 status 为 NULL。请写出查询“状态明确不是 online（含 NULL）”的 SQL，并推导返回的 id。";
+          matchedSeedPrompt ??
+          "表 devices(id, owner, status) 中有 4 行：(1,'u1','offline')、(2,'u2','online')、(3,'u3',NULL)、(4,NULL,'offline')。请写出查询“状态明确不是 online（含状态尚未上报即 NULL 的设备）”的 SQL，并推导出返回哪些设备 id。";
         const sample: MisconceptionItem = {
           id: makeId("misc"),
           nodeCode: "SQL03",

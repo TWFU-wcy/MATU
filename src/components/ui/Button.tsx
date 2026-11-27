@@ -24,7 +24,7 @@ const SIZE: Record<ButtonSize, string> = {
 };
 
 const BASE =
-  "inline-flex items-center justify-center rounded-control font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-150 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:active:scale-100";
+  "inline-flex items-center justify-center font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-150 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:active:scale-100";
 
 export function buttonClass({
   variant = "primary",
@@ -35,7 +35,8 @@ export function buttonClass({
   size?: ButtonSize;
   className?: string;
 } = {}) {
-  return cn(BASE, VARIANT[variant], SIZE[size], className);
+  const hasCustomRadius = Boolean(className && /\brounded-/.test(className));
+  return cn(BASE, !hasCustomRadius && "rounded-control", VARIANT[variant], SIZE[size], className);
 }
 
 type ButtonProps = ComponentProps<"button"> & {

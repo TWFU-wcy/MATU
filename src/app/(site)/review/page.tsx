@@ -38,37 +38,85 @@ function buildSampleAnswer(item: {
   mistakeKey: string;
   summary: string;
   questionPrompt?: string;
-}): string {
+}): { text: string; isExactMatch: boolean } {
   const prompt = item.questionPrompt ?? "";
-  if (item.mistakeKey === "null_equals_null") {
+  const isNullTopic = /null/i.test(item.mistakeKey) || /\bNULL\b/i.test(prompt);
+  const misconceptionFix = item.summary
+    ? `纠正历史误区（${item.summary}）：SQL 中 NULL 表示“未知值”，不是 0 也不是空字符串 ''，NULL = NULL 或任何普通比较符遇 NULL 都求值为 UNKNOWN（既非 TRUE 也非 FALSE），而 WHERE 只保留 TRUE 的行。`
+    : "纠正历史误区：SQL 中 NULL 表示“未知值”，不是 0 也不是空字符串 ''，NULL = NULL 及任何普通比较符遇 NULL 都求值为 UNKNOWN，而 WHERE 只保留 TRUE 的行。";
+
+  if (isNullTopic) {
+    if (/占比|比例|分子|分母|缺失.*订单|amount/i.test(prompt)) {
+      return {
+        isExactMatch: true,
+        text: [
+          misconceptionFix,
+          "聚合查询思路（分子 / 分母）：",
+          "1. 分母（总订单数）：用 COUNT(*) 统计所有订单行（包含 amount 为 NULL 的行），不能用 COUNT(amount)（因为 COUNT(列名) 会自动忽略 NULL）。",
+          "2. 分子（金额缺失的订单数）：用 SUM(CASE WHEN amount IS NULL THEN 1 ELSE 0 END) 或 COUNT(*) - COUNT(amount)（判断空值必须用 IS NULL，不能用 amount = NULL）。",
+          "3. 完整写法：SELECT 1.0 * SUM(CASE WHEN amount IS NULL THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0) AS missing_ratio FROM orders;（乘 1.0 避免整数除法截断为 0，NULLIF 防止空表除零）。",
+        ].join("\n"),
+      };
+    }
+    if (/email/i.test(prompt) && /非空|!=\s*NULL|IS NOT NULL/i.test(prompt)) {
+      return {
+        isExactMatch: true,
+        text: [
+          misconceptionFix,
+          "正确写法：SELECT id, email FROM users WHERE email IS NOT NULL;",
+          "验证结论：email != NULL 对所有行都求值为 UNKNOWN，WHERE 过滤后永远返回 0 行；使用 IS NOT NULL 才能准确筛出所有已填写邮箱的用户并排除 NULL 行。",
+        ].join("\n"),
+      };
+    }
     if (/devices|status/i.test(prompt)) {
-      return [
-        "关键点：NULL 表示“未知”，任何与 NULL 的比较（包括 NULL = NULL、status <> 'online'）结果都是 UNKNOWN 而非 TRUE。WHERE 只保留条件为 TRUE 的行，所以直接用 = / <> 比较会漏掉 NULL 行。",
-        "正确写法：SELECT id FROM devices WHERE status <> 'online' OR status IS NULL;",
-        "逐行推导：id=1(offline) 保留；id=2(online) 排除；id=3(NULL) 由 IS NULL 命中保留；id=4(offline) 保留。最终返回 1、3、4。",
-      ].join("\n");
+      return {
+        isExactMatch: true,
+        text: [
+          misconceptionFix,
+          "正确写法：SELECT id FROM devices WHERE status <> 'online' OR status IS NULL;",
+          "逐行推导：id=1(offline) 保留；id=2(online) 排除；id=3(NULL) 由 IS NULL 命中保留；id=4(offline) 保留。最终返回 1、3、4。",
+        ].join("\n"),
+      };
     }
     if (/employees|dept/i.test(prompt)) {
-      return [
-        "关键点：NULL 表示“未知”，NULL != 'ENG' 的求值结果是 UNKNOWN 而非 TRUE；WHERE 只保留求值为 TRUE 的行，因此 dept 为 NULL 的行会被排除。",
-        "正确写法：若要包含未知部门的员工，必须显式写 WHERE dept != 'ENG' OR dept IS NULL;",
-        "逐行推导：张三('ENG') 为 FALSE 排除；李四('HR') 为 TRUE 保留；王五(NULL) 单独写 != 'ENG' 会被过滤，加上 OR dept IS NULL 后才会被保留。",
-      ].join("\n");
+      return {
+        isExactMatch: true,
+        text: [
+          misconceptionFix,
+          "正确写法：若要包含未知部门的员工，必须显式写 WHERE dept != 'ENG' OR dept IS NULL;",
+          "逐行推导：张三('ENG') 为 FALSE 排除；李四('HR') 为 TRUE 保留；王五(NULL) 单独写 != 'ENG' 得 UNKNOWN 会被过滤，加上 OR dept IS NULL 后才会被保留。",
+        ].join("\n"),
+      };
+    }
+    if (/submissions|reviewer/i.test(prompt)) {
+      return {
+        isExactMatch: true,
+        text: [
+          misconceptionFix,
+          "逐行推导：返回 id: 1, 3, 4。第 2 行 score >= 80 为 UNKNOWN、reviewer IS NULL 为 FALSE，UNKNOWN OR FALSE = UNKNOWN 被排除；第 4 行 UNKNOWN OR TRUE = TRUE 被保留。",
+        ].join("\n"),
+      };
     }
     if (/email/i.test(prompt)) {
-      return [
-        "关键点：NULL 表示“未知值”，不是空字符串。任何值与 NULL 用 = 或 <> 比较（包括 email = NULL）都会得到 UNKNOWN（既非 TRUE 也非 FALSE），而 WHERE 只保留条件为 TRUE 的行，因此会返回 0 行或漏掉 NULL 行。",
-        "正确写法：判断空值必须用 IS NULL（例如 WHERE email IS NULL）；过滤不等于某值且保留空值时需写 OR email IS NULL。",
-        "验证思路：先用三值逻辑（TRUE / FALSE / UNKNOWN）逐行判断条件，再确认 NULL 行是否被显式覆盖。",
-      ].join("\n");
+      return {
+        isExactMatch: true,
+        text: [
+          misconceptionFix,
+          "正确写法：SELECT id FROM users WHERE email IS NULL;",
+          "验证思路：按三值逻辑（TRUE / FALSE / UNKNOWN）逐行判断条件，确认空值行必须用 IS NULL 显式命中。",
+        ].join("\n"),
+      };
     }
-    return [
-      "关键点：SQL 中的 NULL 表示“未知”而非普通值，任何普通比较运算符（=、!=、<>、<、>）遇到 NULL 都会求值为 UNKNOWN，而 WHERE 只保留结果为 TRUE 的行。",
-      "正确做法：判断空值必须使用 IS NULL / IS NOT NULL；做反向不等筛选且需要保留空值行时，必须显式补上 OR <列> IS NULL。",
-      "验证思路：按题目数据逐行带入三值逻辑（TRUE / FALSE / UNKNOWN）核对最终保留的行集合。",
-    ].join("\n");
   }
-  return `我过去卡在：${item.summary}。现在我会先拆解题目中的关键概念与边界条件，再用具体数据逐行推导，避免把未知值或特殊值当作普通值处理。`;
+
+  return {
+    isExactMatch: false,
+    text: [
+      `1. 纠正此前误区：${item.summary}。`,
+      "2. 本题核心写法 / 关键条件：【请结合上方题干中的表名、字段与要求补充具体 SQL 或代码】",
+      "3. 边界验证：逐行核对空值（NULL）、临界值或过滤/聚合顺序是否满足题意。",
+    ].join("\n"),
+  };
 }
 
 function ReviewVerdictBadge({ review }: { review: ActiveReviewState }) {
@@ -142,7 +190,7 @@ export default function ReviewPage() {
     summary: string;
     questionPrompt?: string;
   }) => {
-    setDraftAnswers((prev) => ({ ...prev, [item.id]: buildSampleAnswer(item) }));
+    setDraftAnswers((prev) => ({ ...prev, [item.id]: buildSampleAnswer(item).text }));
   };
 
   const handleSubmit = async (item: { id: string }) => {
@@ -473,7 +521,9 @@ export default function ReviewPage() {
                           className={buttonClass({ variant: "ghost", size: "sm" })}
                         >
                           <Lightbulb aria-hidden="true" className="h-3.5 w-3.5" />
-                          <span>填入示例回答</span>
+                          <span>
+                            {buildSampleAnswer(item).isExactMatch ? "填入示例回答" : "填入作答框架"}
+                          </span>
                         </button>
                         <button
                           type="button"
