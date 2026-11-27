@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   ArrowLeft,
+  ArrowLeftRight,
   ArrowRight,
+  Check,
   CheckCircle2,
   Code2,
   Compass,
@@ -16,6 +18,7 @@ import {
   Terminal,
   Wand2,
 } from "lucide-react";
+import { DiagnosisLoadingOverlay } from "@/components/onboarding/DiagnosisLoadingOverlay";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
@@ -62,10 +65,74 @@ interface RoadmapApiResponse {
   starterCodeByNode: Record<string, string>;
 }
 
-const CHECK_TYPE_BADGE: Record<CheckType, { label: string; tone: "brand" | "warning" | "info" }> = {
-  concept: { label: "1 · 核心概念", tone: "brand" },
-  boundary: { label: "2 · 边界陷阱", tone: "warning" },
-  application: { label: "3 · 实战应用", tone: "info" },
+const CHECK_TYPE_STYLE: Record<
+  CheckType,
+  {
+    label: string;
+    tone: "brand" | "warning" | "success";
+    barClass: string;
+    numClass: string;
+  }
+> = {
+  concept: {
+    label: "1 · 核心概念",
+    tone: "brand",
+    barClass: "bg-brand",
+    numClass: "border-brand-line bg-brand-soft text-brand-ink",
+  },
+  boundary: {
+    label: "2 · 边界陷阱",
+    tone: "warning",
+    barClass: "bg-warning",
+    numClass: "border-warning-line bg-warning-soft text-warning",
+  },
+  application: {
+    label: "3 · 实战应用",
+    tone: "success",
+    barClass: "bg-success",
+    numClass: "border-success-line bg-success-soft text-success",
+  },
+};
+
+const GROUP_THEME: Record<
+  OnboardingDomainGroup,
+  { topBar: string; pill: string; dot: string }
+> = {
+  "数据与存储": {
+    topBar: "bg-teal",
+    pill: "border-teal-line bg-teal-soft text-teal",
+    dot: "bg-teal",
+  },
+  "后端开发": {
+    topBar: "bg-brand",
+    pill: "border-brand-line bg-brand-soft text-brand-ink",
+    dot: "bg-brand",
+  },
+  "前端开发": {
+    topBar: "bg-info",
+    pill: "border-info-line bg-info-soft text-info",
+    dot: "bg-info",
+  },
+  "系统与底层": {
+    topBar: "bg-warning",
+    pill: "border-warning-line bg-warning-soft text-warning",
+    dot: "bg-warning",
+  },
+  "计算机基础": {
+    topBar: "bg-violet",
+    pill: "border-violet-line bg-violet-soft text-violet",
+    dot: "bg-violet",
+  },
+  "AI 与工程": {
+    topBar: "bg-rose",
+    pill: "border-rose-line bg-rose-soft text-rose",
+    dot: "bg-rose",
+  },
+  "工程质量": {
+    topBar: "bg-success",
+    pill: "border-success-line bg-success-soft text-success",
+    dot: "bg-success",
+  },
 };
 
 const SANDBOX_MODE_LABEL: Record<SandboxMode, string> = {
@@ -76,9 +143,9 @@ const SANDBOX_MODE_LABEL: Record<SandboxMode, string> = {
 };
 
 const WIZARD_STEPS = [
-  { id: 1, title: "选择学习领域" },
-  { id: 2, title: "3 题水平摸底" },
-  { id: 3, title: "确认专属路线" },
+  { id: 1 as const, title: "选择学习领域", hint: "14 大学科或自定义" },
+  { id: 2 as const, title: "3 题水平摸底", hint: "概念 · 边界 · 实战" },
+  { id: 3 as const, title: "确认专属路线", hint: "生成前置知识树" },
 ] as const;
 
 export function LearningSetupWizard({
@@ -128,6 +195,8 @@ export function LearningSetupWizard({
     activeGroup === "全部"
       ? ONBOARDING_DOMAINS
       : ONBOARDING_DOMAINS.filter((d) => d.group === activeGroup);
+
+  const answeredCount = quizQuestions.filter((q) => (answers[q.id] ?? "").trim().length > 0).length;
 
   const handleSelectPresetDomain = (domain: OnboardingDomainSpec) => {
     setErrorInfo(null);
@@ -312,49 +381,121 @@ export function LearningSetupWizard({
     setErrorInfo(null);
   };
 
+  const handleReturnToStep = (target: 1 | 2 | 3) => {
+    if (loadingQuiz || loadingRoadmap) return;
+    if (target < step) {
+      setErrorInfo(null);
+      setStep(target);
+    }
+  };
+
   return (
-    <div className={cn("w-full space-y-6", embedded ? "mx-auto max-w-5xl py-6" : "")}>
-      {/* 顶部进度条与免登录额度标识 */}
-      <header className="rounded-panel border border-line bg-surface p-5 shadow-card sm:p-6">
+    <div className={cn("w-full space-y-6", embedded ? "py-6 sm:py-8" : "")}>
+      {/* 全屏毛玻璃 + 高斯模糊进度卡片（诊断生成路线 / 自定义出题时弹出） */}
+      <DiagnosisLoadingOverlay
+        open={loadingRoadmap || loadingQuiz}
+        mode={loadingRoadmap ? "roadmap" : "quiz"}
+        domainTitle={loadingRoadmap ? selectedDomainTitle : customDomainInput.trim()}
+        sandboxLabel={loadingRoadmap ? SANDBOX_MODE_LABEL[selectedSandboxMode] : undefined}
+      />
+
+      {/* L1 顶部深墨蓝视觉锚点横幅 + 可回退步骤条 */}
+      <header className="relative isolate overflow-hidden rounded-2xl border border-hero-line/70 bg-hero-bg p-5 text-hero-ink shadow-elevated sm:p-7">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_15%,var(--matu-hero-glow)_0%,transparent_58%),linear-gradient(135deg,var(--matu-hero-bg)_45%,var(--matu-hero-bg-end)_100%)]"
+        />
+
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone="brand">先诊水平 · 再造路线</Badge>
-              <Badge tone={hasUserApiKey ? "success" : "info"} mono>
+              <span className="inline-flex items-center gap-1.5 rounded-pill border border-hero-line bg-hero-panel/90 px-3 py-0.5 text-xs font-semibold text-hero-ink-accent">
+                <Sparkles aria-hidden="true" className="size-3.5" />
+                先诊水平 · 再造路线 · 苏格拉底追问
+              </span>
+              <span
+                className={cn(
+                  "num inline-flex items-center gap-1.5 rounded-pill border px-3 py-0.5 font-mono text-xs font-semibold",
+                  hasUserApiKey
+                    ? "border-hero-dot-2/50 bg-hero-dot-2/15 text-hero-dot-2"
+                    : "border-hero-line bg-hero-quote/90 text-hero-ink"
+                )}
+              >
                 {hasUserApiKey
                   ? "自备 Key 模式（仅存内存）"
                   : `免登录赠 ${remainingTurns} / ${guestMaxTurns} 轮`}
-              </Badge>
+              </span>
             </div>
-            <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-hero-ink sm:text-[28px]">
               定制你的专属计算机学习路线
             </h1>
-            <p className="max-w-2xl text-sm leading-relaxed text-ink-muted">
-              14 大主流领域本地秒出 3 题摸底（0 模型消耗），也支持输入任意冷门方向。完成 3 题诊断后，AI 将为你编排 5~6 节点前置知识树并匹配实时代码台。
+            <p className="max-w-2xl text-sm leading-relaxed text-hero-ink-soft">
+              14 大主流领域本地秒出 3 题摸底（0 模型消耗），也支持输入任意冷门方向。完成 3 题诊断后，AI 将编排 5~6 节点前置知识树并匹配实时代码台。
             </p>
           </div>
         </div>
 
-        <ol aria-label="定制步骤" className="mt-5 grid grid-cols-3 gap-2 border-t border-line pt-4 sm:gap-4">
+        <ol
+          aria-label="定制步骤"
+          className="mt-5 grid grid-cols-1 gap-2.5 border-t border-hero-line-soft/80 pt-4 sm:grid-cols-3 sm:gap-3"
+        >
           {WIZARD_STEPS.map((item) => {
             const isCurrent = step === item.id;
             const isDone = step > item.id;
-            return (
-              <li
-                key={item.id}
-                className={cn(
-                  "flex items-center gap-2 rounded-control border px-3 py-2 text-xs font-medium transition-colors sm:text-sm",
-                  isCurrent
-                    ? "border-brand-line bg-brand-soft text-brand-ink"
-                    : isDone
-                      ? "border-success-line bg-success-soft text-success"
-                      : "border-line bg-surface-muted/60 text-ink-subtle"
-                )}
-              >
-                <span className="num flex size-5 shrink-0 items-center justify-center rounded-full border border-current font-mono text-[11px]">
-                  {isDone ? "✓" : item.id}
+            const canClick = isDone && !loadingQuiz && !loadingRoadmap;
+
+            const inner = (
+              <>
+                <span
+                  className={cn(
+                    "num flex size-7 shrink-0 items-center justify-center rounded-full border font-mono text-xs font-bold",
+                    isCurrent
+                      ? "border-hero-btn-bg bg-hero-btn-bg text-hero-btn-ink"
+                      : isDone
+                        ? "border-hero-dot-2 bg-hero-dot-2/20 text-hero-dot-2"
+                        : "border-hero-line bg-hero-panel/60 text-hero-ink-muted"
+                  )}
+                >
+                  {isDone ? <Check aria-hidden="true" className="size-3.5" /> : item.id}
                 </span>
-                <span className="truncate">{item.title}</span>
+                <span className="min-w-0 flex-1 text-left">
+                  <span className="flex items-center justify-between gap-1 font-display text-[13.5px] font-semibold">
+                    <span className="truncate">{item.title}</span>
+                    {canClick && (
+                      <span className="shrink-0 text-[11px] font-medium text-hero-ink-accent underline-offset-2 group-hover/step:underline">
+                        返回重选
+                      </span>
+                    )}
+                  </span>
+                  <span className="block truncate text-[11.5px] text-hero-ink-detail">
+                    {item.hint}
+                  </span>
+                </span>
+              </>
+            );
+
+            return (
+              <li key={item.id}>
+                {canClick ? (
+                  <button
+                    type="button"
+                    onClick={() => handleReturnToStep(item.id)}
+                    className="group/step flex w-full items-center gap-3 rounded-xl border border-hero-dot-2/45 bg-hero-panel/85 px-3.5 py-2.5 text-hero-ink transition-colors hover:border-hero-ink-accent hover:bg-hero-quote"
+                  >
+                    {inner}
+                  </button>
+                ) : (
+                  <div
+                    className={cn(
+                      "flex items-center gap-3 rounded-xl border px-3.5 py-2.5 transition-colors",
+                      isCurrent
+                        ? "border-hero-ink-accent bg-hero-quote shadow-xs text-hero-ink"
+                        : "border-hero-line-soft/70 bg-hero-panel/45 text-hero-ink-muted"
+                    )}
+                  >
+                    {inner}
+                  </div>
+                )}
               </li>
             );
           })}
@@ -411,82 +552,122 @@ export function LearningSetupWizard({
 
       {/* STEP 1: 选择学习领域 */}
       {step === 1 && (
-        <section className="matu-enter space-y-5" aria-label="选择学习领域">
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="领域分类筛选">
-            {(["全部", ...ONBOARDING_DOMAIN_GROUPS] as const).map((group) => (
-              <button
-                key={group}
-                type="button"
-                onClick={() => setActiveGroup(group)}
-                className={cn(
-                  "rounded-pill border px-3 py-1.5 text-xs font-medium transition-colors",
-                  activeGroup === group
-                    ? "border-brand-line bg-brand-soft text-brand-ink"
-                    : "border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink"
-                )}
-              >
-                {group === "全部" ? `全部 (${ONBOARDING_DOMAINS.length})` : group}
-              </button>
-            ))}
+        <section className="matu-enter space-y-6" aria-label="选择学习领域">
+          {/* 分类筛选承托槽 */}
+          <div className="rounded-2xl border border-line bg-surface-muted/80 p-2.5 shadow-inner">
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="领域分类筛选">
+              {(["全部", ...ONBOARDING_DOMAIN_GROUPS] as const).map((group) => {
+                const isSelected = activeGroup === group;
+                const theme = group === "全部" ? null : GROUP_THEME[group];
+                return (
+                  <button
+                    key={group}
+                    type="button"
+                    onClick={() => setActiveGroup(group)}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-pill border px-3.5 py-1.5 font-display text-[13px] font-semibold transition-[background-color,border-color,color,box-shadow] duration-150",
+                      isSelected
+                        ? "border-brand bg-brand text-on-brand shadow-xs"
+                        : "border-transparent bg-surface/85 text-ink-muted hover:border-line-strong hover:bg-surface hover:text-ink"
+                    )}
+                  >
+                    {theme && (
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "size-2 rounded-full",
+                          isSelected ? "bg-on-brand/85" : theme.dot
+                        )}
+                      />
+                    )}
+                    <span>{group === "全部" ? `全部领域 (${ONBOARDING_DOMAINS.length})` : group}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredDomains.map((domain) => (
-              <button
-                key={domain.id}
-                type="button"
-                onClick={() => handleSelectPresetDomain(domain)}
-                className="group flex h-full flex-col justify-between rounded-panel border border-line bg-surface p-4 text-left shadow-card transition-[border-color,box-shadow,transform] duration-150 hover:border-brand-line hover:shadow-pop motion-safe:hover:-translate-y-0.5"
-              >
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-medium text-ink-subtle">{domain.group}</span>
-                    <Badge tone={domain.sandboxMode === "ai-dry-run" ? "neutral" : "info"}>
-                      {domain.sandboxLabel}
-                    </Badge>
+          {/* 14 大领域分色卡片网格（宽屏 4 列排布，充分利用屏幕空间） */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {filteredDomains.map((domain) => {
+              const theme = GROUP_THEME[domain.group];
+              const isRealSandbox = domain.sandboxMode !== "ai-dry-run";
+              return (
+                <button
+                  key={domain.id}
+                  type="button"
+                  onClick={() => handleSelectPresetDomain(domain)}
+                  className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-line bg-surface text-left shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand hover:shadow-elevated motion-safe:hover:-translate-y-0.5"
+                >
+                  {/* 顶部按学科分类着色条 */}
+                  <div className={cn("h-1.5 w-full opacity-90 transition-opacity group-hover:opacity-100", theme.topBar)} />
+
+                  <div className="flex flex-1 flex-col p-4 sm:p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-pill border px-2.5 py-0.5 text-[11px] font-semibold",
+                          theme.pill
+                        )}
+                      >
+                        <span className={cn("size-1.5 rounded-full", theme.dot)} aria-hidden="true" />
+                        {domain.group}
+                      </span>
+                      <Badge tone={isRealSandbox ? "success" : "neutral"}>
+                        {domain.sandboxLabel}
+                      </Badge>
+                    </div>
+
+                    <h2 className="mt-3 font-display text-[17px] font-bold tracking-tight text-ink transition-colors group-hover:text-brand-ink">
+                      {domain.title}
+                    </h2>
+                    <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{domain.tagline}</p>
                   </div>
-                  <h2 className="mt-2.5 text-base font-semibold text-ink transition-colors group-hover:text-brand-ink">
-                    {domain.title}
-                  </h2>
-                  <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{domain.tagline}</p>
-                </div>
-                <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-xs text-ink-subtle">
-                  <span className="truncate">{domain.scenario}</span>
-                  <ArrowRight
-                    aria-hidden="true"
-                    className="size-4 shrink-0 text-brand-ink transition-transform duration-150 group-hover:translate-x-0.5"
-                  />
-                </div>
-              </button>
-            ))}
+
+                  {/* 沉降底部场景与进入指示条 */}
+                  <div className="flex items-center justify-between gap-2 border-t border-line bg-surface-muted/65 px-4 py-2.5 text-xs text-ink-muted transition-colors group-hover:bg-brand-soft/60 sm:px-5">
+                    <span className="truncate font-medium">{domain.scenario}</span>
+                    <span className="inline-flex shrink-0 items-center gap-1 font-display font-semibold text-brand-ink">
+                      开始摸底
+                      <ArrowRight
+                        aria-hidden="true"
+                        className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
+                      />
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
 
-          {/* 底部自定义领域入口 */}
+          {/* 底部自定义领域专属渐变卡片 */}
           <form
             onSubmit={handleGenerateCustomQuiz}
-            className="rounded-panel border border-dashed border-brand-line bg-surface-muted/60 p-5"
+            className="rounded-2xl border-2 border-dashed border-brand-line bg-gradient-to-br from-brand-soft/85 via-surface to-teal-soft/55 p-5 shadow-card sm:p-6"
           >
-            <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <Compass aria-hidden="true" className="size-4 text-brand-ink" />
-              <span>其他领域（自定义输入）</span>
-              <Badge tone="neutral">AI 现场出 3 题</Badge>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="flex size-8 items-center justify-center rounded-control bg-brand text-on-brand shadow-xs">
+                <Compass aria-hidden="true" className="size-4" />
+              </span>
+              <span className="font-display text-base font-bold text-ink">其他领域（自定义输入）</span>
+              <Badge tone="brand">AI 现场出 3 题</Badge>
             </div>
-            <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+            <p className="mt-2 text-xs leading-relaxed text-ink-muted sm:text-[13.5px]">
               想学上述 14 个主流方向之外的主题？输入任意技术或学科方向（如「Docker 与 Kubernetes」「编译原理」「Redis 底层原理」「Flutter」），AI 将即时生成 3 道阶梯诊断题。
             </p>
-            <div className="mt-3 flex flex-wrap gap-2.5">
+            <div className="mt-4 flex flex-wrap gap-3">
               <input
                 type="text"
                 maxLength={80}
                 value={customDomainInput}
                 onChange={(e) => setCustomDomainInput(e.target.value)}
                 placeholder="输入你想学习的技术领域，例如：Redis 缓存与高可用"
-                className="min-h-11 min-w-[16rem] flex-1 rounded-control border border-line bg-surface px-3.5 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none"
+                className="min-h-11 min-w-[16rem] flex-1 rounded-control border border-brand-line/80 bg-surface px-4 text-sm text-ink shadow-xs placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={loadingQuiz || !customDomainInput.trim()}
-                className={buttonClass()}
+                className={buttonClass({ size: "lg", className: "shadow-brand" })}
               >
                 {loadingQuiz ? (
                   <>
@@ -508,149 +689,192 @@ export function LearningSetupWizard({
       {/* STEP 2: 3 题水平摸底 */}
       {step === 2 && (
         <form onSubmit={handleGenerateRoadmap} className="matu-enter space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-line bg-surface p-4 shadow-card sm:px-5">
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-semibold text-ink">{selectedDomainTitle}</h2>
-                <Badge tone={isPresetDomain ? "success" : "brand"}>
-                  {isPresetDomain ? "本地秒出题 · 0 模型消耗" : "AI 自定义摸底题"}
-                </Badge>
-                <Badge tone="info">{SANDBOX_MODE_LABEL[selectedSandboxMode]}</Badge>
+          {/* 当前已选领域主信息栏 + 高辨识度「更换学习领域」按钮 */}
+          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-brand-line bg-gradient-to-r from-brand-soft/90 via-surface to-surface p-4 shadow-elevated sm:flex-row sm:items-center sm:px-6 sm:py-5">
+            <div className="flex items-start gap-3.5">
+              <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand shadow-xs">
+                <Compass aria-hidden="true" className="size-5" />
+              </span>
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-lg font-bold text-ink">{selectedDomainTitle}</h2>
+                  <Badge tone={isPresetDomain ? "success" : "brand"}>
+                    {isPresetDomain ? "本地秒出题 · 0 模型消耗" : "AI 自定义摸底题"}
+                  </Badge>
+                  <Badge tone="info">{SANDBOX_MODE_LABEL[selectedSandboxMode]}</Badge>
+                </div>
+                <p className="text-xs leading-relaxed text-ink-muted sm:text-[13px]">
+                  {selectedDomainSummary}
+                </p>
               </div>
-              <p className="text-xs text-ink-muted">{selectedDomainSummary}</p>
             </div>
+
             <button
               type="button"
               onClick={() => {
                 setErrorInfo(null);
                 setStep(1);
               }}
-              className={buttonClass({ variant: "ghost", size: "sm" })}
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-control border-2 border-brand/45 bg-surface px-4 font-display text-sm font-semibold text-brand-ink shadow-card transition-[background-color,border-color,color,box-shadow,transform] duration-150 hover:border-brand hover:bg-brand hover:text-on-brand hover:shadow-elevated motion-safe:active:scale-[0.98]"
             >
-              <ArrowLeft aria-hidden="true" className="size-4" />
-              更换领域
+              <ArrowLeftRight aria-hidden="true" className="size-4" />
+              更换学习领域
             </button>
           </div>
 
-          {/* 评委快捷模拟作答胶囊栏 */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-brand-line bg-brand-soft/60 px-4 py-3">
-            <div className="flex items-center gap-2 text-xs font-medium text-brand-ink sm:text-sm">
+          {/* 评委/体验者快捷模拟作答工具条（暖琥珀辅助色，与领域栏和题卡明确区分） */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-line bg-warning-soft/55 px-4 py-3 shadow-card sm:px-5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-warning sm:text-[13.5px]">
               <Wand2 aria-hidden="true" className="size-4 shrink-0" />
-              <span>想快速体验不同起点的路线效果？一键模拟 3 题作答：</span>
+              <span>想快速对比不同起点的定制路线？一键模拟 3 题作答：</span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => fillAllSampleAnswers("beginner")}
-                className="rounded-pill border border-warning-line bg-warning-soft px-3 py-1.5 text-xs font-medium text-warning transition-opacity hover:opacity-90"
+                className="rounded-pill border border-warning-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-warning shadow-xs transition-colors hover:bg-warning hover:text-white"
               >
                 一键填入：零基础 / 典型误区
               </button>
               <button
                 type="button"
                 onClick={() => fillAllSampleAnswers("proficient")}
-                className="rounded-pill border border-success-line bg-success-soft px-3 py-1.5 text-xs font-medium text-success transition-opacity hover:opacity-90"
+                className="rounded-pill border border-success-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-success shadow-xs transition-colors hover:bg-success hover:text-on-success"
               >
                 一键填入：有基础 / 回答准确
               </button>
             </div>
           </div>
 
-          <div className="space-y-4">
+          {/* 3 道阶梯摸底题卡片（按题型彩色顶条 + 序号徽章 + 层次分明选项与底槽） */}
+          <div className="space-y-5">
             {quizQuestions.map((question, idx) => {
-              const badge = CHECK_TYPE_BADGE[question.checkType];
+              const style = CHECK_TYPE_STYLE[question.checkType];
               const currentAnswer = answers[question.id] ?? "";
+              const isAnswered = currentAnswer.trim().length > 0;
               return (
                 <article
                   key={question.id}
-                  className="rounded-panel border border-line bg-surface p-5 shadow-card"
+                  className={cn(
+                    "overflow-hidden rounded-2xl border bg-surface shadow-elevated transition-[border-color] duration-150",
+                    isAnswered ? "border-brand-line" : "border-line"
+                  )}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone={badge.tone}>{badge.label}</Badge>
-                      <span className="text-xs font-medium text-ink-muted">{question.conceptTag}</span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setAnswers((prev) => ({
-                            ...prev,
-                            [question.id]: question.sampleBeginnerAnswer,
-                          }))
-                        }
-                        className="rounded-chip border border-line bg-surface-muted px-2 py-1 text-[11px] text-ink-muted hover:border-brand-line hover:text-brand-ink"
-                      >
-                        填误区示例
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setAnswers((prev) => ({
-                            ...prev,
-                            [question.id]: question.sampleProficientAnswer,
-                          }))
-                        }
-                        className="rounded-chip border border-line bg-surface-muted px-2 py-1 text-[11px] text-ink-muted hover:border-brand-line hover:text-brand-ink"
-                      >
-                        填准确示例
-                      </button>
-                    </div>
-                  </div>
+                  <div className={cn("h-1 w-full", style.barClass)} aria-hidden="true" />
 
-                  <div className="mt-3 text-sm leading-relaxed text-ink sm:text-base">
-                    <QuestionText text={question.prompt} />
-                  </div>
-
-                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                    {question.options.map((opt) => {
-                      const selected = currentAnswer === opt;
-                      return (
-                        <button
-                          key={opt}
-                          type="button"
-                          onClick={() =>
-                            setAnswers((prev) => ({ ...prev, [question.id]: opt }))
-                          }
+                  <div className="p-5 sm:p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/80 pb-3.5">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span
                           className={cn(
-                            "rounded-control border px-3 py-2.5 text-left text-xs leading-relaxed transition-colors sm:text-sm",
-                            selected
-                              ? "border-brand bg-brand-soft font-medium text-brand-ink"
-                              : "border-line bg-canvas text-ink-muted hover:border-line-strong hover:text-ink"
+                            "num flex size-7 items-center justify-center rounded-lg border font-mono text-xs font-bold",
+                            style.numClass
                           )}
                         >
-                          {opt}
-                        </button>
-                      );
-                    })}
-                  </div>
+                          Q{idx + 1}
+                        </span>
+                        <Badge tone={style.tone}>{style.label}</Badge>
+                        <span className="text-xs font-semibold text-ink-muted">
+                          {question.conceptTag}
+                        </span>
+                        {isAnswered && (
+                          <span className="inline-flex items-center gap-1 rounded-pill border border-success-line bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success">
+                            <CheckCircle2 aria-hidden="true" className="size-3" />
+                            已作答
+                          </span>
+                        )}
+                      </div>
 
-                  <div className="mt-3">
-                    <label
-                      htmlFor={`quiz-answer-${idx}`}
-                      className="block text-xs font-medium text-ink-subtle"
-                    >
-                      你的判断与理由（点击上方选项或直接补充思路）
-                    </label>
-                    <textarea
-                      id={`quiz-answer-${idx}`}
-                      rows={2}
-                      maxLength={800}
-                      value={currentAnswer}
-                      onChange={(e) =>
-                        setAnswers((prev) => ({ ...prev, [question.id]: e.target.value }))
-                      }
-                      placeholder="选一项或用一两句话说明你的思路（不确定的地方直接写出来，路线会更精准）"
-                      className="mt-1.5 block w-full rounded-control border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none"
-                    />
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAnswers((prev) => ({
+                              ...prev,
+                              [question.id]: question.sampleBeginnerAnswer,
+                            }))
+                          }
+                          className="rounded-chip border border-warning-line/70 bg-warning-soft/50 px-2.5 py-1 text-[11px] font-medium text-warning transition-colors hover:bg-warning-soft"
+                        >
+                          填误区示例
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAnswers((prev) => ({
+                              ...prev,
+                              [question.id]: question.sampleProficientAnswer,
+                            }))
+                          }
+                          className="rounded-chip border border-success-line/70 bg-success-soft/50 px-2.5 py-1 text-[11px] font-medium text-success transition-colors hover:bg-success-soft"
+                        >
+                          填准确示例
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 text-[15px] leading-relaxed font-medium text-ink sm:text-base">
+                      <QuestionText text={question.prompt} />
+                    </div>
+
+                    <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                      {question.options.map((opt) => {
+                        const selected = currentAnswer === opt;
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() =>
+                              setAnswers((prev) => ({ ...prev, [question.id]: opt }))
+                            }
+                            className={cn(
+                              "flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-left text-xs leading-relaxed transition-[background-color,border-color,color,box-shadow] duration-150 sm:text-sm",
+                              selected
+                                ? "border-brand bg-brand-soft/85 font-semibold text-brand-ink shadow-xs ring-1 ring-brand/25"
+                                : "border-line bg-surface-muted/55 text-ink-muted hover:border-brand-line hover:bg-surface hover:text-ink hover:shadow-xs"
+                            )}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                "mt-0.5 size-4 shrink-0 rounded-full border transition-[border-width,border-color] duration-150",
+                                selected ? "border-[5px] border-brand" : "border-line-strong bg-surface"
+                              )}
+                            />
+                            <span>{opt}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="mt-4 rounded-xl border border-line/85 bg-surface-muted/50 p-3.5">
+                      <label
+                        htmlFor={`quiz-answer-${idx}`}
+                        className="block text-xs font-semibold text-ink-muted"
+                      >
+                        你的判断与理由（点击上方选项，或补充你的真实想法与不确定点）
+                      </label>
+                      <textarea
+                        id={`quiz-answer-${idx}`}
+                        rows={2}
+                        maxLength={800}
+                        value={currentAnswer}
+                        onChange={(e) =>
+                          setAnswers((prev) => ({ ...prev, [question.id]: e.target.value }))
+                        }
+                        placeholder="选一项或用一两句话说明你的思路（不确定的地方直接写出来，路线会更精准）"
+                        className="mt-2 block w-full rounded-control border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
+                      />
+                    </div>
                   </div>
                 </article>
               );
             })}
           </div>
 
-          <div className="rounded-panel border border-line bg-surface p-4 shadow-card sm:p-5">
-            <label htmlFor="learner-goal" className="block text-xs font-semibold text-ink">
+          {/* 底部行动收口卡：补充目标 + 完成度进度 + 高亮诊断按钮 */}
+          <div className="rounded-2xl border border-brand-line/80 bg-gradient-to-r from-surface via-surface to-brand-soft/45 p-5 shadow-elevated sm:p-6">
+            <label htmlFor="learner-goal" className="block font-display text-sm font-bold text-ink">
               补充学习目标（选填）
             </label>
             <input
@@ -660,18 +884,40 @@ export function LearningSetupWizard({
               value={learnerGoal}
               onChange={(e) => setLearnerGoal(e.target.value)}
               placeholder="例如：准备期中考试 / 校招技术面 / 做课程项目落地"
-              className="mt-2 h-10 w-full rounded-control border border-line bg-canvas px-3 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none"
+              className="mt-2 h-11 w-full rounded-control border border-line bg-surface px-3.5 text-sm text-ink shadow-xs placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
             />
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs text-ink-muted">
-                {allQuestionsAnswered
-                  ? "3 题已全部作答，点击生成你的专属知识树"
-                  : "完成全部 3 题作答后即可生成路线（可使用上方一键模拟作答）"}
-              </span>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-4">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span
+                  className={cn(
+                    "num inline-flex items-center gap-1.5 rounded-pill border px-3 py-1 font-mono text-xs font-semibold",
+                    allQuestionsAnswered
+                      ? "border-success-line bg-success-soft text-success"
+                      : "border-warning-line bg-warning-soft text-warning"
+                  )}
+                >
+                  {allQuestionsAnswered ? (
+                    <CheckCircle2 aria-hidden="true" className="size-3.5" />
+                  ) : null}
+                  已完成 {answeredCount} / {quizQuestions.length || 3} 题
+                </span>
+                <span className="text-xs text-ink-muted sm:text-[13px]">
+                  {allQuestionsAnswered
+                    ? "全部作答就绪，点击立即诊断并编排你的专属知识树"
+                    : "完成全部 3 题后即可生成（也可使用上方一键模拟作答）"}
+                </span>
+              </div>
+
               <button
                 type="submit"
                 disabled={!allQuestionsAnswered || loadingRoadmap}
-                className={buttonClass()}
+                className={buttonClass({
+                  size: "lg",
+                  className: cn(
+                    "font-display text-[15px] font-semibold",
+                    allQuestionsAnswered && !loadingRoadmap ? "shadow-brand" : ""
+                  ),
+                })}
               >
                 {loadingRoadmap ? (
                   <>
@@ -693,124 +939,133 @@ export function LearningSetupWizard({
       {/* STEP 3: 专属路线拓扑预览 */}
       {step === 3 && generatedRoadmap && (
         <section className="matu-enter space-y-5" aria-label="专属路线预览">
-          <div className="rounded-panel border border-brand-line bg-surface p-5 shadow-card sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge tone="success">诊断完成</Badge>
-                <Badge tone="info" mono>
-                  {generatedRoadmap.nodes.length} 个前置有序节点
-                </Badge>
-                <Badge tone="neutral">
-                  <Code2 aria-hidden="true" className="mr-1 inline size-3" />
-                  {SANDBOX_MODE_LABEL[generatedRoadmap.sandboxMode]}（{generatedRoadmap.sandboxLanguage}）
-                </Badge>
+          <div className="overflow-hidden rounded-2xl border border-brand-line bg-surface shadow-elevated">
+            <div className="h-1.5 bg-gradient-to-r from-success via-brand to-teal" aria-hidden="true" />
+
+            <div className="p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone="success">诊断完成</Badge>
+                  <Badge tone="info" mono>
+                    {generatedRoadmap.nodes.length} 个前置有序节点
+                  </Badge>
+                  <Badge tone="neutral">
+                    <Code2 aria-hidden="true" className="mr-1 inline size-3" />
+                    {SANDBOX_MODE_LABEL[generatedRoadmap.sandboxMode]}（{generatedRoadmap.sandboxLanguage}）
+                  </Badge>
+                </div>
+                <span className="rounded-pill border border-brand-line bg-brand-soft px-3 py-1 font-mono text-xs font-semibold text-brand-ink">
+                  推荐起点：{generatedRoadmap.recommendedStartNodeCode}
+                </span>
               </div>
-              <span className="font-mono text-xs text-brand-ink">
-                推荐起点：{generatedRoadmap.recommendedStartNodeCode}
-              </span>
-            </div>
 
-            <h2 className="mt-3 text-lg font-semibold text-ink sm:text-xl">
-              {generatedRoadmap.track.title}
-            </h2>
-            <p className="mt-2 rounded-control border border-line bg-surface-muted/70 px-4 py-3 text-sm leading-relaxed text-ink">
-              {generatedRoadmap.diagnosisSummary}
-            </p>
+              <h2 className="mt-3.5 font-display text-xl font-bold text-ink sm:text-2xl">
+                {generatedRoadmap.track.title}
+              </h2>
+              <p className="mt-3 rounded-xl border border-brand-line/70 border-l-4 border-l-brand bg-brand-soft/45 px-4 py-3.5 text-sm leading-relaxed text-ink">
+                {generatedRoadmap.diagnosisSummary}
+              </p>
 
-            <ol className="mt-5 grid gap-3 sm:grid-cols-2">
-              {generatedRoadmap.nodes.map((node) => {
-                const prog = generatedRoadmap.nodeProgress[node.code];
-                const status = prog?.status ?? "locked";
-                const isRecommendedStart = node.code === generatedRoadmap.recommendedStartNodeCode;
-                const qCount = generatedRoadmap.questionsByNode[node.code]?.length ?? 0;
+              <ol className="mt-5 grid gap-3.5 sm:grid-cols-2">
+                {generatedRoadmap.nodes.map((node) => {
+                  const prog = generatedRoadmap.nodeProgress[node.code];
+                  const status = prog?.status ?? "locked";
+                  const isRecommendedStart = node.code === generatedRoadmap.recommendedStartNodeCode;
+                  const qCount = generatedRoadmap.questionsByNode[node.code]?.length ?? 0;
 
-                return (
-                  <li
-                    key={node.code}
-                    className={cn(
-                      "rounded-card border p-4 transition-colors",
-                      isRecommendedStart
-                        ? "border-brand bg-brand-soft/45"
-                        : status === "mastered"
-                          ? "border-success-line bg-success-soft/45"
-                          : "border-line bg-canvas/60"
-                    )}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-semibold text-brand-ink">
-                          {node.code}
-                        </span>
-                        <h3 className="text-sm font-semibold text-ink">{node.title}</h3>
-                      </div>
-                      {status === "mastered" ? (
-                        <Badge tone="success">
-                          <CheckCircle2 aria-hidden="true" className="mr-1 inline size-3" />
-                          已掌握跳过
-                        </Badge>
-                      ) : isRecommendedStart ? (
-                        <Badge tone="brand">推荐起点</Badge>
-                      ) : status === "learning" ? (
-                        <Badge tone="info">已解锁</Badge>
-                      ) : (
-                        <Badge tone="neutral">
-                          <Lock aria-hidden="true" className="mr-1 inline size-3" />
-                          需先掌握前置
-                        </Badge>
+                  return (
+                    <li
+                      key={node.code}
+                      className={cn(
+                        "rounded-xl border p-4 transition-colors",
+                        isRecommendedStart
+                          ? "border-brand bg-brand-soft/55 shadow-card ring-1 ring-brand/20"
+                          : status === "mastered"
+                            ? "border-success-line bg-success-soft/50"
+                            : status === "learning"
+                              ? "border-info-line bg-info-soft/40"
+                              : "border-line bg-surface-muted/55"
                       )}
-                    </div>
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="rounded-chip border border-brand-line/80 bg-surface px-1.5 py-0.5 font-mono text-xs font-bold text-brand-ink">
+                            {node.code}
+                          </span>
+                          <h3 className="font-display text-[15px] font-bold text-ink">
+                            {node.title}
+                          </h3>
+                        </div>
+                        {status === "mastered" ? (
+                          <Badge tone="success">
+                            <CheckCircle2 aria-hidden="true" className="mr-1 inline size-3" />
+                            已掌握跳过
+                          </Badge>
+                        ) : isRecommendedStart ? (
+                          <Badge tone="brand">推荐起点</Badge>
+                        ) : status === "learning" ? (
+                          <Badge tone="info">已解锁</Badge>
+                        ) : (
+                          <Badge tone="neutral">
+                            <Lock aria-hidden="true" className="mr-1 inline size-3" />
+                            需先掌握前置
+                          </Badge>
+                        )}
+                      </div>
 
-                    {node.prerequisites.length > 0 && (
-                      <p className="mt-2 flex items-center gap-1.5 font-mono text-[11px] text-ink-subtle">
-                        <Layers aria-hidden="true" className="size-3" />
-                        前置：{node.prerequisites.join(" → ")}
-                      </p>
-                    )}
+                      {node.prerequisites.length > 0 && (
+                        <p className="mt-2 flex items-center gap-1.5 font-mono text-[11px] text-ink-subtle">
+                          <Layers aria-hidden="true" className="size-3" />
+                          前置：{node.prerequisites.join(" → ")}
+                        </p>
+                      )}
 
-                    <ul className="mt-2.5 space-y-1 text-xs leading-relaxed text-ink-muted">
-                      {node.coreObjectives.slice(0, 3).map((obj) => (
-                        <li key={obj}>· {obj}</li>
-                      ))}
-                    </ul>
+                      <ul className="mt-2.5 space-y-1 text-xs leading-relaxed text-ink-muted">
+                        {node.coreObjectives.slice(0, 3).map((obj) => (
+                          <li key={obj}>· {obj}</li>
+                        ))}
+                      </ul>
 
-                    <div className="mt-3 flex items-center justify-between border-t border-line pt-2.5 text-[11px] text-ink-subtle">
-                      <span>含 {qCount} 道三维度苏格拉底引导题</span>
-                      <span className="inline-flex items-center gap-1 font-mono">
-                        <Terminal aria-hidden="true" className="size-3" />
-                        已备初始代码
-                      </span>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
+                      <div className="mt-3 flex items-center justify-between border-t border-line/80 pt-2.5 text-[11px] text-ink-subtle">
+                        <span>含 {qCount} 道三维度苏格拉底引导题</span>
+                        <span className="inline-flex items-center gap-1 font-mono">
+                          <Terminal aria-hidden="true" className="size-3" />
+                          已备初始代码
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
 
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
-              <div className="flex flex-wrap gap-2">
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
+                <div className="flex flex-wrap gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setStep(2)}
+                    className={buttonClass({ variant: "secondary", size: "md" })}
+                  >
+                    <ArrowLeft aria-hidden="true" className="size-4" />
+                    修改摸底作答
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStep(1)}
+                    className={buttonClass({ variant: "secondary", size: "md" })}
+                  >
+                    <ArrowLeftRight aria-hidden="true" className="size-4" />
+                    更换学习领域
+                  </button>
+                </div>
                 <button
                   type="button"
-                  onClick={() => setStep(2)}
-                  className={buttonClass({ variant: "secondary", size: "sm" })}
+                  onClick={handleEnterWorkbench}
+                  className={buttonClass({ size: "lg", className: "font-display text-[15px] font-semibold shadow-brand" })}
                 >
-                  <ArrowLeft aria-hidden="true" className="size-4" />
-                  修改摸底作答
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className={buttonClass({ variant: "ghost", size: "sm" })}
-                >
-                  换一个领域
+                  进入苏格拉底学习工作台
+                  <ArrowRight aria-hidden="true" className="size-4" />
                 </button>
               </div>
-              <button
-                type="button"
-                onClick={handleEnterWorkbench}
-                className={buttonClass({ size: "lg" })}
-              >
-                进入学习工作台
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </button>
             </div>
           </div>
         </section>

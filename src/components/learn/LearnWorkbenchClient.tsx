@@ -49,7 +49,7 @@ export function LearnWorkbenchClient({
   // 参赛版无跳过捷径：首次进入 /learn 先完成领域选择 + 3 题摸底 + 路线生成闭环
   if (!hasCompletedOnboarding) {
     return (
-      <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6">
+      <div className="mx-auto w-full max-w-[96rem] px-4 pb-12 sm:px-6 lg:px-10 xl:px-12">
         <LearningSetupWizard embedded />
       </div>
     );

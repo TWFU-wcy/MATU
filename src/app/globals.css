@@ -76,8 +76,20 @@
   --matu-hero-dot-2: #a7dbbe;
   --matu-hero-dot-3: #edc888;
 
-  --nav-h: 4.0625rem;
-  --nav-h-mobile: 6.5rem;
+  --matu-accent-violet: #6d3fd6;
+  --matu-accent-violet-soft: #f3eeff;
+  --matu-accent-violet-line: #d7c7fc;
+
+  --matu-accent-teal: #0b7285;
+  --matu-accent-teal-soft: #e6f6f8;
+  --matu-accent-teal-line: #b0e0e8;
+
+  --matu-accent-rose: #c2335e;
+  --matu-accent-rose-soft: #fdeef3;
+  --matu-accent-rose-line: #f4c3d3;
+
+  --nav-h: 4.3125rem;
+  --nav-h-mobile: 7.25rem;
 }
 
 [data-theme="dark"] {
@@ -125,15 +137,31 @@
   --matu-on-success: #06170f;
   --matu-on-danger: #1c0907;
 
+  --matu-accent-violet: #b698ff;
+  --matu-accent-violet-soft: #221938;
+  --matu-accent-violet-line: #43316d;
+
+  --matu-accent-teal: #57c7d8;
+  --matu-accent-teal-soft: #0f272e;
+  --matu-accent-teal-line: #1f4d59;
+
+  --matu-accent-rose: #f38aa9;
+  --matu-accent-rose-soft: #311520;
+  --matu-accent-rose-line: #5b263b;
+
   --matu-focus: #7c9cff;
   --matu-scrim: 3 5 9;
 }
 
 @theme inline {
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "PingFang SC",
-    "HarmonyOS Sans SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
-  --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo,
-    Consolas, monospace;
+  --font-sans: "Plus Jakarta Sans", "Inter", "SF Pro Text", "Segoe UI Variable Text",
+    "HarmonyOS Sans SC", "PingFang SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB",
+    "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", "SF Pro Display", "Segoe UI Variable Display",
+    "HarmonyOS Sans SC", "PingFang SC", "MiSans", "Noto Sans SC", "Hiragino Sans GB",
+    "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", "IBM Plex Mono", ui-monospace,
+    SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
   --color-canvas: var(--matu-canvas);
   --color-surface: var(--matu-surface);
@@ -172,6 +200,18 @@
   --color-info-soft: var(--matu-info-soft);
   --color-info-line: var(--matu-info-line);
 
+  --color-violet: var(--matu-accent-violet);
+  --color-violet-soft: var(--matu-accent-violet-soft);
+  --color-violet-line: var(--matu-accent-violet-line);
+
+  --color-teal: var(--matu-accent-teal);
+  --color-teal-soft: var(--matu-accent-teal-soft);
+  --color-teal-line: var(--matu-accent-teal-line);
+
+  --color-rose: var(--matu-accent-rose);
+  --color-rose-soft: var(--matu-accent-rose-soft);
+  --color-rose-line: var(--matu-accent-rose-line);
+
   --color-code: var(--matu-code-bg);
   --color-code-ink: var(--matu-code-ink);
   --color-code-line: var(--matu-code-line);
@@ -203,9 +243,11 @@
   --radius-panel: 16px;
   --radius-pill: 999px;
 
-  --shadow-card: 0 1px 2px rgba(21, 25, 31, 0.05);
-  --shadow-pop: 0 10px 28px -14px rgba(21, 25, 31, 0.25);
-  --shadow-modal: 0 28px 64px -28px rgba(15, 18, 23, 0.45);
+  --shadow-card: 0 1px 2px rgba(21, 25, 31, 0.06), 0 2px 6px -2px rgba(21, 25, 31, 0.04);
+  --shadow-elevated: 0 10px 26px -14px rgba(16, 26, 44, 0.16), 0 2px 6px -2px rgba(16, 26, 44, 0.06);
+  --shadow-brand: 0 12px 28px -10px rgba(30, 75, 224, 0.42);
+  --shadow-pop: 0 14px 32px -14px rgba(21, 25, 31, 0.24);
+  --shadow-modal: 0 32px 72px -24px rgba(10, 16, 32, 0.48);
 
   --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
@@ -252,6 +294,7 @@
   h2,
   h3,
   h4 {
+    font-family: var(--font-display);
     text-wrap: balance;
   }
 
@@ -461,18 +504,18 @@
     }
   }
 
-  /* 轻量卡片/消息/提示入场（@keyframes 确保 React 动态挂载与状态切换必触发） */
+  /* 轻量卡片/消息/提示入场（使用 backwards 确保动画结束后恢复 transform: none，不劫持 fixed/sticky 定位） */
   .matu-enter {
-    animation: matu-fade-in 0.2s ease-out both;
+    animation: matu-fade-in 0.2s ease-out backwards;
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .matu-enter {
-      animation: matu-enter-slide 0.34s var(--ease-enter) both;
+      animation: matu-enter-slide 0.34s var(--ease-enter) backwards;
     }
 
     .matu-page-enter {
-      animation: matu-page-enter 0.32s var(--ease-enter) both;
+      animation: matu-page-enter 0.32s var(--ease-enter) backwards;
     }
 
     .matu-hero-stagger > * {
@@ -550,6 +593,32 @@
   @media (prefers-reduced-motion: reduce) {
     .stream-caret {
       opacity: 0.6;
+    }
+  }
+
+  /* 诊断加载遮罩毛玻璃流光条 */
+  .matu-progress-sheen {
+    position: relative;
+    overflow: hidden;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .matu-progress-sheen::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.42) 50%,
+        transparent 100%
+      );
+      transform: translateX(-100%);
+      animation: matu-sheen 1.8s ease-in-out infinite;
+    }
+
+    .matu-overlay-card {
+      animation: matu-enter-slide 0.28s var(--ease-enter) both;
     }
   }
 }
@@ -648,5 +717,15 @@
 
   100% {
     transform: scale(1);
+  }
+}
+
+@keyframes matu-sheen {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(100%);
   }
 }

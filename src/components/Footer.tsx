@@ -10,7 +10,7 @@ const FOOTER_LINKS = [
 export function Footer() {
   return (
     <footer className="border-t border-line">
-      <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 px-4 py-6 sm:px-6 lg:flex-row lg:items-center lg:px-8">
+      <div className="mx-auto flex max-w-[96rem] flex-col justify-between gap-4 px-4 py-6 sm:px-6 lg:flex-row lg:items-center lg:px-10 xl:px-12">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Logo />
           <p className="text-xs leading-relaxed text-ink-muted">

@@ -2,10 +2,10 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 const WIDTH = {
-  narrow: "max-w-5xl",
-  default: "max-w-6xl",
-  wide: "max-w-7xl",
-  workbench: "max-w-[1440px]",
+  narrow: "max-w-6xl",
+  default: "max-w-[82rem]",
+  wide: "max-w-[96rem]",
+  workbench: "max-w-[100rem]",
 } as const;
 
 export function PageContainer({
@@ -18,7 +18,7 @@ export function PageContainer({
   children: ReactNode;
 }) {
   return (
-    <div className={cn("mx-auto w-full px-4 py-8 sm:px-6 lg:px-8", WIDTH[width], className)}>
+    <div className={cn("mx-auto w-full px-4 py-8 sm:px-6 lg:px-10 xl:px-12", WIDTH[width], className)}>
       {children}
     </div>
   );
