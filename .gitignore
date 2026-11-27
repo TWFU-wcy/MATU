@@ -5,9 +5,12 @@ node_modules/
 
 # Next.js / Build
 .next/
+.next-sites/
 out/
 build/
 dist/
+functions/
+*.qoder.site
 *.tsbuildinfo
 next-env.d.ts
 
@@ -39,3 +42,6 @@ Thumbs.db
 !.vscode/extensions.json
 !.vscode/settings.json
 .idea/
+
+# Competition submission screenshots (local evidence only)
+qoder创造力大赛截图/
