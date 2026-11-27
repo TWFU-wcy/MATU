@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { AmbientTechBackground } from "@/components/AmbientTechBackground";
+import { StaticRouteShim } from "@/components/StaticRouteShim";
 import { ThemeScript } from "@/components/ThemeScript";
 import { getPublicSqlCurriculum } from "@/lib/curriculum-server";
 import { MatuStateProvider } from "@/lib/state/hooks";
@@ -33,6 +34,7 @@ export default function RootLayout({
     >
       <head>
         <ThemeScript />
+        {process.env.MATU_STATIC_EXPORT === "1" ? <StaticRouteShim /> : null}
       </head>
       <body className="relative flex min-h-screen flex-col bg-canvas text-ink antialiased">
         <AmbientTechBackground />

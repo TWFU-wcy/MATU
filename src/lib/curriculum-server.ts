@@ -1,5 +1,5 @@
 import seedData from "../../docs/specs/sql-curriculum-seed.json" with { type: "json" };
-import type { CheckType, NodeQuestionPrompt, PublicCourseNode } from "./types";
+import type { CheckType, NodeQuestionPrompt, PublicCourseNode } from "./types.ts";
 
 export interface PublicCourseTrackMeta {
   slug: string;

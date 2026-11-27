@@ -19,6 +19,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { DiagnosisLoadingOverlay } from "@/components/onboarding/DiagnosisLoadingOverlay";
+import { apiUrl } from "@/lib/api-url";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
@@ -235,7 +236,7 @@ export function LearningSetupWizard({
     setLoadingQuiz(true);
     try {
       const keyCfg = getUserApiKeyConfig();
-      const resp = await fetch("/api/onboarding", {
+      const resp = await fetch(apiUrl("/api/onboarding"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -315,7 +316,7 @@ export function LearningSetupWizard({
         };
       });
 
-      const resp = await fetch("/api/onboarding", {
+      const resp = await fetch(apiUrl("/api/onboarding"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

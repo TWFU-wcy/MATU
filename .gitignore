@@ -5,9 +5,11 @@ node_modules/
 
 # Next.js / Build
 .next/
+.next-sites/
 out/
 build/
 dist/
+functions/
 *.tsbuildinfo
 next-env.d.ts
 

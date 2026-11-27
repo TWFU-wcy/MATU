@@ -75,6 +75,23 @@ export interface GuestQuotaTokenPayload {
 export const GUEST_QUOTA_COOKIE_NAME = "matu_guest_quota";
 export const GUEST_SID_COOKIE_NAME = "matu_guest_sid";
 
+// Runtime-neutral base64url helpers so the same code runs in Next's Node runtime and the
+// Qoder Sites edge (Deno) Function without depending on Node's Buffer global.
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function base64UrlToBytes(value: string): Uint8Array {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
 const EPHEMERAL_FALLBACK_SECRET = crypto.randomBytes(32).toString("hex");
 
 function readPositiveInt(value: string | undefined, fallback: number, min = 1): number {
@@ -169,8 +186,8 @@ export function signGuestQuotaToken(
     usedTurns: Math.max(0, Math.floor(usedTurns)),
     updatedAt: Math.floor(nowMs),
   };
-  const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
-  const sig = crypto.createHmac("sha256", secret).update(encoded).digest("base64url");
+  const encoded = bytesToBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
+  const sig = bytesToBase64Url(crypto.createHmac("sha256", secret).update(encoded).digest());
   return `${encoded}.${sig}`;
 }
 
@@ -184,16 +201,18 @@ export function verifyGuestQuotaToken(
 
   const encoded = token.slice(0, dotIdx);
   const sig = token.slice(dotIdx + 1);
-  const expectedSig = crypto.createHmac("sha256", secret).update(encoded).digest("base64url");
+  const expectedSig = bytesToBase64Url(
+    crypto.createHmac("sha256", secret).update(encoded).digest()
+  );
 
-  const sigBuf = Buffer.from(sig, "utf8");
-  const expectedBuf = Buffer.from(expectedSig, "utf8");
+  const sigBuf = new TextEncoder().encode(sig);
+  const expectedBuf = new TextEncoder().encode(expectedSig);
   if (sigBuf.length !== expectedBuf.length) return null;
   if (!crypto.timingSafeEqual(sigBuf, expectedBuf)) return null;
 
   try {
     const parsed = JSON.parse(
-      Buffer.from(encoded, "base64url").toString("utf8")
+      new TextDecoder().decode(base64UrlToBytes(encoded))
     ) as Partial<GuestQuotaTokenPayload>;
     if (
       parsed.v !== 1 ||

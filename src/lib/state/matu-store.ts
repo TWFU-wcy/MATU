@@ -1,4 +1,5 @@
 import type { PublicSqlCurriculum } from "../curriculum-server";
+import { apiUrl } from "../api-url.ts";
 import {
   advanceReviewSchedule,
   allocateQuotaSource,
@@ -719,7 +720,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
         };
 
         try {
-          const response = await fetch("/api/chat", {
+          const response = await fetch(apiUrl("/api/chat"), {
             method: "POST",
             headers,
             body: JSON.stringify(requestPayload),
@@ -1467,7 +1468,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
         };
 
         try {
-          const response = await fetch("/api/chat", {
+          const response = await fetch(apiUrl("/api/chat"), {
             method: "POST",
             headers,
             body: JSON.stringify(requestPayload),

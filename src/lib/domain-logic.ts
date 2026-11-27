@@ -5,7 +5,7 @@ import type {
   NodeProgressState,
   NodeQuestionPrompt,
   PublicCourseNode,
-} from "./types";
+} from "./types.ts";
 
 const SQL_BLOCK_PATTERN = /^(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|WITH|BEGIN)\b[\s\S]*;?$/i;
 
