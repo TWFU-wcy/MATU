@@ -1,6 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  buildThinkingControlFields,
+  createChatCompletion,
   resolveLlmConfig,
   sanitizeSecretText,
 } from "../src/lib/server/llm-client.ts";
@@ -39,6 +41,56 @@ describe("LLM config resolution & secret sanitization", () => {
     assert.equal(safe.includes("sk-abc1234567890"), false);
     assert.equal(safe.includes("secret-xyz"), false);
     assert.equal(safe.includes("[REDACTED]"), true);
+  });
+
+  it("disables thinking by default for hybrid thinking models on Aliyun/Qianwen endpoints", async () => {
+    assert.deepEqual(
+      buildThinkingControlFields(
+        {
+          baseUrl: "https://maas.qianwenaiapi.com/compatible-mode/v1",
+          model: "deepseek-v4.1-flash-1017",
+        },
+        {}
+      ),
+      { enable_thinking: false }
+    );
+    assert.deepEqual(
+      buildThinkingControlFields(
+        {
+          baseUrl: "https://api.deepseek.com",
+          model: "deepseek-v4.1-flash-1017",
+        },
+        {}
+      ),
+      { reasoning_effort: "none" }
+    );
+    assert.deepEqual(
+      buildThinkingControlFields(
+        {
+          baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+          model: "qwen-plus",
+        },
+        {}
+      ),
+      {}
+    );
+
+    let capturedBody: Record<string, unknown> | null = null;
+    await createChatCompletion({
+      messages: [{ role: "user", content: "hi" }],
+      config: {
+        apiKey: "sk-test-only",
+        baseUrl: "https://maas.qianwenaiapi.com/compatible-mode/v1",
+        model: "deepseek-v4.1-flash-1017",
+        timeoutMs: 5000,
+        isUserKey: false,
+      },
+      fetchImpl: async (_url, init) => {
+        capturedBody = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+        return Response.json({ choices: [{ message: { content: "{}" } }] });
+      },
+    });
+    assert.equal(capturedBody?.["enable_thinking"], false);
   });
 });
 

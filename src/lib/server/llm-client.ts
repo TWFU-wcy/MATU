@@ -314,6 +314,45 @@ export function extractJsonFromText(raw: string): unknown {
   }
 }
 
+const ALIYUN_MAAS_HOST_PATTERN = /(dashscope|qianwenaiapi\.com|qwencloudapi\.com|maas\.aliyuncs\.com)/i;
+const HYBRID_THINKING_MODEL_PATTERN = /^(deepseek-v4|qwen3(\.5)?)/i;
+
+/**
+ * 为混合思考模型（如 deepseek-v4.1-flash-1017）注入思考开关控制：
+ * - 在百炼 / 千问 MaaS 兼容端点默认关闭思考（enable_thinking: false），避免思维链吞掉 max_tokens 预算与拖慢首字延迟；
+ * - 可通过环境变量 MODEL_ENABLE_THINKING / MODEL_REASONING_EFFORT 显式覆盖。
+ */
+export function buildThinkingControlFields(
+  cfg: Pick<ResolvedLlmConfig, "baseUrl" | "model">,
+  env: Record<string, string | undefined> = process.env
+): Record<string, unknown> {
+  const isAliyunMaas = ALIYUN_MAAS_HOST_PATTERN.test(cfg.baseUrl);
+  const isHybridModel = HYBRID_THINKING_MODEL_PATTERN.test(cfg.model);
+  const envThinking = env.MODEL_ENABLE_THINKING?.trim().toLowerCase();
+  const envEffort = env.MODEL_REASONING_EFFORT?.trim().toLowerCase();
+
+  if (envThinking === "true") {
+    const fields: Record<string, unknown> = isAliyunMaas ? { enable_thinking: true } : {};
+    if (envEffort) fields.reasoning_effort = envEffort;
+    return fields;
+  }
+
+  if (envThinking === "false" || isHybridModel) {
+    if (isAliyunMaas) {
+      return { enable_thinking: false };
+    }
+    if (envEffort || isHybridModel) {
+      return { reasoning_effort: envEffort || "none" };
+    }
+  }
+
+  if (envEffort) {
+    return { reasoning_effort: envEffort };
+  }
+
+  return {};
+}
+
 export async function createChatCompletion(
   options: ChatCompletionOptions
 ): Promise<ChatCompletionResult> {
@@ -331,6 +370,7 @@ export async function createChatCompletion(
     temperature: options.temperature ?? 0,
     max_tokens: options.maxTokens ?? 400,
     stream: false,
+    ...buildThinkingControlFields(cfg),
   };
   if (options.responseFormat === "json_object") {
     payload.response_format = { type: "json_object" };
@@ -400,6 +440,7 @@ export async function streamChatCompletion(
     max_tokens: options.maxTokens ?? 450,
     stream: true,
     stream_options: { include_usage: true },
+    ...buildThinkingControlFields(cfg),
   };
 
   try {
