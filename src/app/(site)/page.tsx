@@ -93,54 +93,58 @@ export default function HomePage() {
           <div className="matu-hero-stagger min-w-0">
             <div className="mb-5 inline-flex max-w-full items-center gap-2 rounded-pill border border-hero-line/80 bg-hero-panel/85 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-hero-ink-accent shadow-xs sm:text-[13px]">
               <span className="size-2 shrink-0 rounded-full bg-hero-dot-2" aria-hidden="true" />
-              <span className="leading-snug">苏格拉底式 AI 编程导师 · 不直接给答案，用追问逼出真理解</span>
+              <span className="leading-snug">计算机专业 AI 学习平台 · 定制路线 · 代码实操 · 盲区复习</span>
             </div>
 
             <h1
               id="home-heading"
-              className="font-display text-[clamp(2rem,6vw,2.75rem)] leading-[1.16] font-bold tracking-[-0.035em] lg:text-[clamp(2.25rem,3.1vw,3.85rem)]"
+              className="font-display text-[clamp(2rem,6vw,2.75rem)] leading-[1.18] font-bold tracking-[-0.035em] lg:text-[clamp(2.25rem,3.1vw,3.75rem)]"
             >
-              <span className="block">不直接贴答案，</span>
+              <span className="block">码途</span>
               <span className="mt-1.5 block text-hero-ink-accent">
-                用苏格拉底追问真正学透。
+                你的编程学习AI领航员
               </span>
             </h1>
 
-            <p className="mt-5 max-w-[36rem] text-base leading-[1.85] text-pretty text-hero-ink-soft sm:mt-6 sm:text-[17px]">
-              普通 AI 3 秒吐出完整代码，复制完换道题还是不会。码途用{" "}
-              <strong className="font-semibold text-hero-ink">苏格拉底式阶梯追问</strong>{" "}
-              带你亲手推导概念、边界与实战：先做 3 题摸底生成专属知识树，再一问一答点亮真实掌握度——免登录即赠{" "}
+            <p className="mt-4 font-display text-base font-semibold leading-snug text-hero-ink sm:mt-5 sm:text-lg">
+              先测水平、定制专属知识树，再用“不直接贴答案”的苏格拉底式追问带你真正学透。
+            </p>
+
+            <p className="mt-3 max-w-[36rem] text-sm leading-[1.85] text-pretty text-hero-ink-soft sm:text-[15.5px]">
+              普通 AI 3 秒吐出完整代码，复制完换道题还是不会。码途覆盖 SQL、Python、Go、算法等 14 大计算机学科，通过{" "}
+              <strong className="font-semibold text-hero-ink">苏格拉底式阶梯反问 + 在线代码沙盒</strong>{" "}
+              一步步引导你亲手推导原理与边界，并把暴露的盲区自动沉淀复习——免登录即赠{" "}
               <strong className="font-semibold text-hero-ink">15 轮真实 AI 对话</strong>。
             </p>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3.5 sm:mt-9">
+            <div className="mt-7 flex flex-wrap items-center gap-3.5 sm:mt-8">
               <Link
                 href="/setup"
                 prefetch={false}
                 className="inline-flex min-h-12 items-center gap-2 rounded-control bg-hero-btn-bg px-6 py-3 font-display text-[15px] font-bold text-hero-btn-ink shadow-pop transition-[background-color,transform,box-shadow] duration-150 hover:bg-white motion-safe:hover:-translate-y-px motion-safe:active:scale-[0.98]"
               >
                 <Sparkles aria-hidden="true" className="size-4" />
-                定制路线 · 开启苏格拉底学习
+                定制我的学习路线
                 <ArrowRight aria-hidden="true" className="size-4" />
               </Link>
               <a
                 href="#try-socratic"
                 className="inline-flex min-h-12 items-center gap-2 rounded-control border border-hero-line bg-hero-panel/70 px-4 py-2.5 text-sm font-semibold text-hero-ink transition-colors hover:border-hero-ink-accent hover:bg-hero-quote"
               >
-                先试 10 秒导师追问 <ArrowDown aria-hidden="true" className="size-4" />
+                10 秒体验启发式追问 <ArrowDown aria-hidden="true" className="size-4" />
               </a>
             </div>
 
             <dl className="mt-7 flex flex-wrap gap-x-6 gap-y-2 border-t border-hero-line-soft/80 pt-5 text-xs text-hero-ink-caption sm:text-[13.5px]">
               <div className="flex items-center gap-1.5">
                 <span className="size-1.5 rounded-full bg-hero-dot-1" aria-hidden="true" />
-                <dt className="sr-only">教学方式</dt>
-                <dd>阶梯反问 · 绝不剧透</dd>
+                <dt className="sr-only">核心方式</dt>
+                <dd>不直接贴答案 · 启发式反问带练</dd>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="size-1.5 rounded-full bg-hero-dot-2" aria-hidden="true" />
                 <dt className="sr-only">学科范围</dt>
-                <dd>14 大主流学科 + 任意自定义</dd>
+                <dd>14 大计算机学科 + 任意自定义</dd>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="size-1.5 rounded-full bg-hero-dot-3" aria-hidden="true" />
@@ -155,10 +159,10 @@ export default function HomePage() {
             <figcaption className="flex flex-wrap items-center justify-between gap-2.5 border-b border-hero-line-soft bg-hero-bg/60 px-4 py-3.5 sm:px-6 sm:py-4 xl:px-7">
               <span className="inline-flex items-center gap-2 font-display text-sm font-bold text-hero-ink sm:text-[15px] xl:text-base">
                 <MessageCircleQuestion aria-hidden="true" className="size-4.5 shrink-0 text-hero-dot-1 sm:size-5" />
-                为什么码途不一样？苏格拉底追问实景
+                为什么不像普通 AI 直接贴代码？
               </span>
               <span className="shrink-0 rounded-pill border border-hero-line bg-hero-quote px-2.5 py-0.5 font-mono text-[11px] font-semibold text-hero-ink-accent sm:px-3 sm:py-1 sm:text-xs">
-                NO SPOILER MODE
+                苏格拉底启发模式
               </span>
             </figcaption>
 

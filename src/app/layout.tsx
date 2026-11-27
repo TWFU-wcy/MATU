@@ -7,9 +7,9 @@ import { MatuStateProvider } from "@/lib/state/hooks";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "码途 MATU — 计算机学习平台",
+  title: "码途 MATU — 你的编程学习AI领航员",
   description:
-    "沿着计算机课程路线学习，跟着导师追问推导思路，通过独立练习验证理解，并复习自己的学习盲区。",
+    "面向计算机系学生的 AI 编程学习平台：3 题摸底定制专属知识树，以不直接贴答案的苏格拉底式启发追问配合在线代码沙盒，帮你真正学透原理与边界，并自动沉淀盲区复习。",
 };
 
 export const viewport: Viewport = {
