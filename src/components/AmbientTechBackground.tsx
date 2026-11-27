@@ -1,6 +1,8 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { useLearnState } from "@/lib/state/hooks";
 
 type IconKind =
   | "terminal"
@@ -127,12 +129,16 @@ function drawRoundedRect(
 function drawComputerIcon(
   ctx: CanvasRenderingContext2D,
   item: FloatingIcon,
-  palette: ThemePalette
+  palette: ThemePalette,
+  isDark: boolean
 ) {
   const rgb = palette.colors[item.colorIndex % palette.colors.length];
   const s = item.size;
   const half = s / 2;
-  const effectiveAlpha = Math.min(0.75, item.alpha + item.glow * 0.14);
+  // 浅色展示页压低浮片透明度至 <= 0.14，深色模式适度柔和
+  const effectiveAlpha = isDark
+    ? Math.min(0.62, item.alpha + item.glow * 0.12)
+    : Math.min(0.14, item.alpha * 0.32 + item.glow * 0.03);
 
   ctx.save();
   ctx.globalAlpha = effectiveAlpha;
@@ -291,11 +297,11 @@ function createIcons(width: number, height: number): FloatingIcon[] {
   const rand = seededRandom(20261127);
   const items: FloatingIcon[] = [];
 
-  // 根据视口宽度动态计算数量：宽屏重点分布于左右留白边距，移动端（<768px）留足安全内距并大幅降低透明度，避免边缘半截裁切与压字
+  // 根据视口宽度动态计算数量：仅分布于左右留白边距，彻底清空中心阅读区
   const isWide = width >= 1280;
   const isMedium = width >= 768;
-  const sideCountEach = isWide ? 16 : isMedium ? 9 : 2;
-  const centerCount = isWide ? 10 : isMedium ? 6 : 2;
+  const sideCountEach = isWide ? 14 : isMedium ? 8 : 2;
+  const centerCount = 0;
 
   // 计算左右边距区域比例（1536px 主内容区外侧及微重叠边缘）
   const contentWidth = Math.min(width * 0.84, 1520);
@@ -384,8 +390,13 @@ function createIcons(width: number, height: number): FloatingIcon[] {
 
 export function AmbientTechBackground() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const rawPathname = usePathname() ?? "/";
+  const pathname = rawPathname.replace(/\.html$/i, "") || "/";
+  const { hasCompletedOnboarding } = useLearnState();
+  const isWorkbenchActive = pathname === "/learn" && hasCompletedOnboarding;
 
   useEffect(() => {
+    if (isWorkbenchActive) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -433,6 +444,9 @@ export function AmbientTechBackground() {
 
     const handleThemeMutation = () => {
       isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      if (reduceMotion) {
+        rafId = window.requestAnimationFrame(renderFrame);
+      }
     };
 
     const handleMotionChange = (event: MediaQueryListEvent) => {
@@ -545,7 +559,7 @@ export function AmbientTechBackground() {
         ctx.save();
         ctx.translate(drawX, drawY);
         ctx.rotate(item.baseAngle + item.rotOffset);
-        drawComputerIcon(ctx, item, palette);
+        drawComputerIcon(ctx, item, palette, isDark);
         ctx.restore();
       }
 
@@ -581,14 +595,14 @@ export function AmbientTechBackground() {
       reduceMotionQuery.removeEventListener("change", handleMotionChange);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, []);
+  }, [isWorkbenchActive]);
 
   return (
     <div
       aria-hidden="true"
       className="matu-ambient-backdrop pointer-events-none fixed inset-0 z-0 overflow-hidden"
     >
-      <canvas ref={canvasRef} className="block h-full w-full" />
+      {!isWorkbenchActive && <canvas ref={canvasRef} className="block h-full w-full" />}
     </div>
   );
 }

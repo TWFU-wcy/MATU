@@ -28,7 +28,7 @@ function SqlCodeBlock({ code }: { code: string }) {
       <button
         type="button"
         onClick={handleCopy}
-        aria-label={copied ? "已复制 SQL" : "复制 SQL"}
+        aria-label={copied ? "已复制代码" : "复制代码"}
         className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-chip border border-white/15 bg-white/5 px-2 py-1 font-sans text-[11px] font-medium text-code-ink/80 transition-colors hover:bg-white/15 hover:text-white focus-visible:opacity-100"
       >
         {copied ? (
@@ -64,7 +64,7 @@ export function QuestionText({ text }: { text: string }) {
       return (
         <code
           key={index}
-          className="rounded-sm bg-surface-muted px-1 py-0.5 font-mono text-[0.88em] break-words text-ink"
+          className="rounded-sm border border-line/75 bg-surface px-1.5 py-0.5 font-mono text-[0.88em] break-words text-brand-ink"
         >
           {segment.content}
         </code>

@@ -89,41 +89,59 @@ function persistThemeChoice(next: ThemeChoice) {
 
 export function ThemeToggle({ className }: { className?: string }) {
   const choice = useSyncExternalStore<ThemeChoice>(subscribe, readChoice, () => "light");
+  const currentOption = OPTIONS.find((o) => o.value === choice) ?? OPTIONS[0];
+  const nextOption = OPTIONS[(OPTIONS.findIndex((o) => o.value === choice) + 1) % OPTIONS.length];
+  const CurrentIcon = currentOption.icon;
 
   const select = (next: ThemeChoice) => {
     persistThemeChoice(next);
   };
 
   return (
-    <div
-      role="group"
-      aria-label="界面配色"
-      className={cn(
-        "inline-flex items-center gap-0.5 rounded-pill border border-line bg-surface-muted p-0.5",
-        className
-      )}
-    >
-      {OPTIONS.map(({ value, label, icon: Icon }) => {
-        const active = choice === value;
-        return (
-          <button
-            key={value}
-            type="button"
-            onClick={() => select(value)}
-            aria-pressed={active}
-            title={`${label}模式`}
-            className={cn(
-              "inline-flex h-7 w-7 items-center justify-center rounded-pill transition-[background-color,color,box-shadow] duration-150",
-              active
-                ? "bg-surface text-brand-ink shadow-card"
-                : "text-ink-subtle hover:text-ink"
-            )}
-          >
-            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="sr-only">{label}</span>
-          </button>
-        );
-      })}
-    </div>
+    <>
+      <button
+        type="button"
+        onClick={() => select(nextOption.value)}
+        aria-label={`当前${currentOption.label}模式，点击切换为${nextOption.label}模式`}
+        title={`${currentOption.label}模式（点击切换为${nextOption.label}）`}
+        className={cn(
+          "inline-flex h-10 w-10 items-center justify-center rounded-pill border border-line bg-surface-muted text-ink-muted shadow-xs transition-colors duration-150 hover:border-brand-line hover:text-brand-ink md:hidden",
+          className
+        )}
+      >
+        <CurrentIcon className="h-4 w-4" aria-hidden="true" />
+      </button>
+
+      <div
+        role="group"
+        aria-label="界面配色"
+        className={cn(
+          "hidden items-center gap-0.5 rounded-pill border border-line bg-surface-muted p-0.5 md:inline-flex",
+          className
+        )}
+      >
+        {OPTIONS.map(({ value, label, icon: Icon }) => {
+          const active = choice === value;
+          return (
+            <button
+              key={value}
+              type="button"
+              onClick={() => select(value)}
+              aria-pressed={active}
+              title={`${label}模式`}
+              className={cn(
+                "inline-flex h-8 w-8 items-center justify-center rounded-pill transition-[background-color,color,box-shadow] duration-150",
+                active
+                  ? "bg-surface text-brand-ink shadow-card"
+                  : "text-ink-subtle hover:text-ink"
+              )}
+            >
+              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="sr-only">{label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </>
   );
 }

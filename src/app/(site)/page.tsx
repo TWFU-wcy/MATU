@@ -71,7 +71,7 @@ export default function HomePage() {
         />
         <div
           aria-hidden="true"
-          className="matu-orb-drift absolute -top-60 -right-28 -z-10 aspect-square w-[46rem] rounded-full border border-white/10 shadow-[0_0_0_60px_#ffffff07,0_0_0_120px_#ffffff04] max-sm:hidden"
+          className="matu-orb-drift absolute -top-60 -right-28 -z-10 aspect-square w-[46rem] rounded-full border border-hero-line/35 shadow-[0_0_0_60px_rgba(30,75,224,0.03),0_0_0_120px_rgba(30,75,224,0.015)] max-sm:hidden dark:border-white/10 dark:shadow-[0_0_0_60px_#ffffff07,0_0_0_120px_#ffffff04]"
         />
 
         <PageContainer
@@ -105,7 +105,7 @@ export default function HomePage() {
               <Link
                 href="/setup"
                 prefetch={false}
-                className="inline-flex min-h-12 items-center gap-2 rounded-control bg-hero-btn-bg px-6 py-3 font-display text-[15px] font-bold text-hero-btn-ink shadow-pop transition-[background-color,transform,box-shadow] duration-150 hover:bg-white motion-safe:hover:-translate-y-px motion-safe:active:scale-[0.98]"
+                className="inline-flex min-h-12 items-center gap-2 rounded-control bg-hero-btn-bg px-6 py-3 font-display text-[15px] font-bold text-hero-btn-ink shadow-pop transition-[background-color,transform,box-shadow] duration-150 hover:bg-hero-btn-hover motion-safe:hover:-translate-y-px motion-safe:active:scale-[0.98]"
               >
                 <Sparkles aria-hidden="true" className="size-4" />
                 定制我的学习路线
@@ -139,7 +139,7 @@ export default function HomePage() {
           </div>
 
           {/* 右侧：精简清晰的「普通 AI vs 码途启发式追问」对比窗 */}
-          <figure className="matu-enter min-w-0 overflow-hidden rounded-2xl border border-hero-line bg-hero-panel/95 shadow-[0_28px_68px_-22px_#060c1a] transition-[border-color] duration-300 hover:border-hero-ink-accent/60">
+          <figure className="matu-enter min-w-0 overflow-hidden rounded-2xl border border-hero-line bg-hero-panel/95 shadow-elevated transition-[border-color] duration-300 hover:border-hero-ink-accent/60 dark:shadow-[0_28px_68px_-22px_#060c1a]">
             <figcaption className="flex items-center justify-between gap-2.5 border-b border-hero-line-soft bg-hero-bg/60 px-5 py-3.5 sm:px-6">
               <span className="inline-flex items-center gap-2 font-display text-sm font-bold text-hero-ink sm:text-[15px]">
                 <MessageCircleQuestion aria-hidden="true" className="size-4.5 shrink-0 text-hero-dot-1" />
@@ -151,12 +151,12 @@ export default function HomePage() {
             </figcaption>
 
             <div className="space-y-3 p-4 sm:p-6">
-              <div className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-[13px] leading-relaxed text-hero-ink-detail sm:text-sm">
+              <div className="flex items-start gap-2.5 rounded-xl border border-hero-line-soft bg-hero-bg/70 px-3.5 py-2.5 text-[13px] leading-relaxed text-hero-ink-detail sm:text-sm">
                 <Ban aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-rose" />
                 <div className="min-w-0">
                   <span className="font-semibold text-hero-ink">普通 AI：</span>
                   直接贴{" "}
-                  <code className="rounded bg-black/35 px-1.5 py-0.5 font-mono text-xs text-hero-ink-accent">
+                  <code className="rounded bg-hero-quote px-1.5 py-0.5 font-mono text-xs text-hero-ink-accent">
                     WHERE email IS NULL
                   </code>
                   ，看懂就忘，换题仍错。

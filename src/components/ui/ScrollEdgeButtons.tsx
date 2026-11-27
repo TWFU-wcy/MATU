@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const SCROLL_THRESHOLD = 220;
+const MIN_OVERFLOW_PX = 420;
+const TRIGGER_OFFSET_PX = 240;
 const IDLE_HIDE_MS = 1500;
 
 /**
@@ -50,7 +51,9 @@ export function ScrollEdgeButtons() {
       const scrollHeight = doc.scrollHeight;
       const maxScroll = scrollHeight - viewportHeight;
 
-      if (maxScroll < SCROLL_THRESHOLD) {
+      const minOverflow = Math.max(MIN_OVERFLOW_PX, Math.round(viewportHeight * 0.55));
+
+      if (maxScroll < minOverflow) {
         setCanScrollUp(false);
         setCanScrollDown(false);
         setScrollActive(false);
@@ -58,8 +61,8 @@ export function ScrollEdgeButtons() {
         return;
       }
 
-      const nextUp = scrollTop > SCROLL_THRESHOLD;
-      const nextDown = scrollTop < maxScroll - SCROLL_THRESHOLD;
+      const nextUp = scrollTop > TRIGGER_OFFSET_PX;
+      const nextDown = scrollTop < maxScroll - TRIGGER_OFFSET_PX;
 
       if (!nextUp && document.activeElement === topBtnRef.current) {
         document.getElementById("main")?.focus({ preventScroll: true });
@@ -152,7 +155,7 @@ export function ScrollEdgeButtons() {
       onFocus={pauseAutoHide}
       onBlur={resumeAutoHide}
       className={cn(
-        "fixed right-3 bottom-20 z-30 flex flex-col gap-1.5 sm:right-5 sm:bottom-20",
+        "fixed right-2.5 bottom-20 z-30 flex flex-col gap-1.5 sm:right-3 lg:right-2 xl:right-2.5",
         !showTop && !showBottom && "pointer-events-none"
       )}
     >
@@ -165,7 +168,7 @@ export function ScrollEdgeButtons() {
         tabIndex={showTop ? 0 : -1}
         aria-hidden={!showTop}
         className={cn(
-          "matu-glass-strong inline-flex h-9 w-9 items-center justify-center rounded-full border border-line/90 text-ink-muted shadow-elevated transition-[opacity,transform,border-color,color,background-color] duration-300 hover:border-brand hover:bg-brand-soft hover:text-brand-ink sm:h-10 sm:w-10",
+          "matu-glass-strong inline-flex h-11 w-11 items-center justify-center rounded-full border border-line/90 text-ink-muted shadow-elevated transition-[opacity,transform,border-color,color,background-color] duration-300 hover:border-brand hover:bg-brand-soft hover:text-brand-ink md:h-9 md:w-9",
           showTop
             ? "pointer-events-auto translate-y-0 opacity-100"
             : "pointer-events-none translate-y-2 opacity-0"
@@ -183,7 +186,7 @@ export function ScrollEdgeButtons() {
         tabIndex={showBottom ? 0 : -1}
         aria-hidden={!showBottom}
         className={cn(
-          "matu-glass-strong inline-flex h-9 w-9 items-center justify-center rounded-full border border-line/90 text-ink-muted shadow-elevated transition-[opacity,transform,border-color,color,background-color] duration-300 hover:border-brand hover:bg-brand-soft hover:text-brand-ink sm:h-10 sm:w-10",
+          "matu-glass-strong hidden h-9 w-9 items-center justify-center rounded-full border border-line/90 text-ink-muted shadow-elevated transition-[opacity,transform,border-color,color,background-color] duration-300 hover:border-brand hover:bg-brand-soft hover:text-brand-ink md:inline-flex",
           showBottom
             ? "pointer-events-auto translate-y-0 opacity-100"
             : "pointer-events-none -translate-y-2 opacity-0"

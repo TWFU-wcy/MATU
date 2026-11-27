@@ -37,6 +37,16 @@ export function Navbar() {
   const [quotaOpen, setQuotaOpen] = useState(false);
   const lastScrollYRef = useRef(0);
   const quotaMenuRef = useRef<HTMLDivElement>(null);
+  const quotaTriggerRef = useRef<HTMLButtonElement>(null);
+
+  const closeQuota = (restoreFocus = false) => {
+    setQuotaOpen(false);
+    if (restoreFocus) {
+      window.requestAnimationFrame(() => {
+        quotaTriggerRef.current?.focus();
+      });
+    }
+  };
 
   useEffect(() => {
     if (!quotaOpen) return;
@@ -46,7 +56,12 @@ export function Navbar() {
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setQuotaOpen(false);
+      if (event.key === "Escape") {
+        setQuotaOpen(false);
+        window.requestAnimationFrame(() => {
+          quotaTriggerRef.current?.focus();
+        });
+      }
     };
     document.addEventListener("mousedown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -182,6 +197,7 @@ export function Navbar() {
 
           <div ref={quotaMenuRef} className="relative shrink-0">
             <button
+              ref={quotaTriggerRef}
               type="button"
               aria-expanded={quotaOpen}
               aria-haspopup="dialog"
@@ -201,11 +217,13 @@ export function Navbar() {
                 <>
                   <Sparkles aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-brand-ink" />
                   <span>
+                    <span className="xl:hidden">余 </span>
                     <span className="hidden xl:inline">免费体验 </span>
                     <strong className="num font-mono font-semibold text-ink">
-                      {isHydrated ? remainingTurns : "—"}/{guestMaxTurns}
+                      {isHydrated ? remainingTurns : "—"}
+                      <span className="hidden xl:inline">/{guestMaxTurns}</span>
                     </strong>
-                    <span className="hidden xl:inline"> 轮</span>
+                    <span> 轮</span>
                   </span>
                 </>
               )}
@@ -233,7 +251,7 @@ export function Navbar() {
                   <button
                     type="button"
                     aria-label="关闭说明"
-                    onClick={() => setQuotaOpen(false)}
+                    onClick={() => closeQuota(true)}
                     className="-mt-1 -mr-1 rounded p-1 text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
                   >
                     <X aria-hidden="true" className="size-3.5" />
@@ -246,32 +264,70 @@ export function Navbar() {
                 </p>
                 {!hasUserApiKey && (
                   <p className="mt-2 text-xs leading-relaxed text-ink-muted">
-                    体验轮次用完后，可在学习工作台底部点击「自备 API Key」，填入阿里云百炼或 DeepSeek 密钥继续使用（仅存内存、不落盘）。
+                    体验轮次用完后，可在学习工作台底部或盲区复习页页头点击「自备 API Key」，填入阿里云百炼或 DeepSeek 密钥继续使用（仅存内存、不落盘）。
                   </p>
                 )}
                 <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-                  <Link
-                    href="/learn"
-                    prefetch={false}
-                    onClick={() => setQuotaOpen(false)}
-                    className={buttonClass({ size: "sm" })}
-                  >
-                    去学习工作台
-                  </Link>
-                  <Link
-                    href="/setup"
-                    prefetch={false}
-                    onClick={() => setQuotaOpen(false)}
-                    className={buttonClass({ variant: "secondary", size: "sm" })}
-                  >
-                    定制路线
-                  </Link>
+                  {!hasCompletedOnboarding ? (
+                    <>
+                      <Link
+                        href="/setup"
+                        prefetch={false}
+                        onClick={() => closeQuota(false)}
+                        className={buttonClass({ size: "sm" })}
+                      >
+                        定制学习路线
+                      </Link>
+                      {pathname !== "/" && (
+                        <Link
+                          href="/"
+                          prefetch={false}
+                          onClick={() => closeQuota(false)}
+                          className={buttonClass({ variant: "secondary", size: "sm" })}
+                        >
+                          首页体验
+                        </Link>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {pathname !== "/learn" ? (
+                        <Link
+                          href="/learn"
+                          prefetch={false}
+                          onClick={() => closeQuota(false)}
+                          className={buttonClass({ size: "sm" })}
+                        >
+                          去学习工作台
+                        </Link>
+                      ) : (
+                        <Link
+                          href="/review"
+                          prefetch={false}
+                          onClick={() => closeQuota(false)}
+                          className={buttonClass({ size: "sm" })}
+                        >
+                          盲区复习
+                        </Link>
+                      )}
+                      <Link
+                        href="/setup"
+                        prefetch={false}
+                        onClick={() => closeQuota(false)}
+                        className={buttonClass({ variant: "secondary", size: "sm" })}
+                      >
+                        重新定制
+                      </Link>
+                    </>
+                  )}
                 </div>
               </div>
             )}
           </div>
 
-          {pathname !== "/learn" && pathname !== "/setup" && (
+          {pathname !== "/learn" &&
+            pathname !== "/setup" &&
+            !(pathname === "/" && !hasCompletedOnboarding) && (
             <Link
               href={hasCompletedOnboarding ? "/learn" : "/setup"}
               prefetch={false}

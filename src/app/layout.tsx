@@ -37,8 +37,8 @@ export default function RootLayout({
         {process.env.MATU_STATIC_EXPORT === "1" ? <StaticRouteShim /> : null}
       </head>
       <body className="relative flex min-h-screen flex-col bg-canvas text-ink antialiased">
-        <AmbientTechBackground />
         <MatuStateProvider curriculum={curriculum}>
+          <AmbientTechBackground />
           <a
             href="#main"
             className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-control focus:border focus:border-brand-line focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-brand-ink"
