@@ -2,7 +2,17 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, CalendarCheck2, CheckCircle2, Inbox, RotateCcw, Sparkles, XCircle } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarCheck2,
+  CheckCircle2,
+  Inbox,
+  Lightbulb,
+  Loader2,
+  RotateCcw,
+  Sparkles,
+  XCircle,
+} from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
@@ -11,6 +21,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Textarea } from "@/components/ui/Field";
 import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
 import { QuestionText } from "@/components/ui/QuestionText";
+import type { ActiveReviewState } from "@/lib/state/client-adapter";
 import { IS_DEMO_MODE } from "@/lib/state/demo-config";
 import { useDemoControls, useReviewState, useWalletState } from "@/lib/state/hooks";
 import { cn } from "@/lib/utils";
@@ -22,31 +33,90 @@ const REVIEW_STAGES = [
   { days: 14, label: "14 天" },
 ];
 
+function buildSampleAnswer(item: { mistakeKey: string; summary: string }): string {
+  if (item.mistakeKey === "null_equals_null") {
+    return [
+      "关键点：NULL 表示“未知”，任何与 NULL 的比较（包括 NULL = NULL、status <> 'online'）结果都是 UNKNOWN 而非 TRUE。WHERE 只保留条件为 TRUE 的行，所以直接用 = / <> 比较会漏掉 NULL 行。",
+      "正确写法：SELECT id FROM devices WHERE status <> 'online' OR status IS NULL;",
+      "逐行推导：id=1(offline) 保留；id=2(online) 排除；id=3(NULL) 由 IS NULL 命中保留；id=4(offline) 保留。最终返回 1、3、4。",
+    ].join("\n");
+  }
+  return `我过去卡在：${item.summary}。现在我会先拆解题目中的关键概念与边界条件，再用具体数据逐行推导，避免把未知值或特殊值当作普通值处理。`;
+}
+
+function ReviewVerdictBadge({ review }: { review: ActiveReviewState }) {
+  if (review.verdict === "pass") {
+    return (
+      <Badge tone="success" mono>
+        <CheckCircle2 aria-hidden="true" className="h-3 w-3" />
+        PASS · 已消除
+      </Badge>
+    );
+  }
+  if (review.verdict === "fail") {
+    return (
+      <Badge tone="danger" mono>
+        <XCircle aria-hidden="true" className="h-3 w-3" />
+        FAIL · 未消除
+      </Badge>
+    );
+  }
+  return (
+    <Badge tone="warning" mono>
+      <XCircle aria-hidden="true" className="h-3 w-3" />
+      证据不足 · 次日再来
+    </Badge>
+  );
+}
+
 export default function ReviewPage() {
   const { balances } = useWalletState();
-  const { misconceptions, checkedInToday, performDailyCheckin, submitReviewAttempt } = useReviewState();
+  const {
+    misconceptions,
+    checkedInToday,
+    activeReview,
+    performDailyCheckin,
+    seedSampleMisconception,
+    submitReviewWithAI,
+  } = useReviewState();
   const { toggleSampleDueMisconception } = useDemoControls();
 
   const [draftAnswers, setDraftAnswers] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const reviewBal = balances.find((b) => b.kind === "review")?.available ?? 0;
   const dueList = misconceptions.filter((m) => m.isDueToday);
+  const isReviewing = activeReview?.status === "running";
 
   const handleCheckin = () => {
     const res = performDailyCheckin();
     setFeedback({ ok: res.ok, text: res.message });
   };
 
-  const handleAnswer = (id: string, pass: boolean) => {
-    const res = submitReviewAttempt(id, pass, draftAnswers[id]);
+  const handleSeedSample = () => {
+    const res = seedSampleMisconception();
     setFeedback({ ok: res.ok, text: res.message });
-    if (res.ok) {
-      setDraftAnswers((prev) => {
-        const next = { ...prev };
-        delete next[id];
-        return next;
-      });
+  };
+
+  const handleFillSample = (item: { id: string; mistakeKey: string; summary: string }) => {
+    setDraftAnswers((prev) => ({ ...prev, [item.id]: buildSampleAnswer(item) }));
+  };
+
+  const handleSubmit = async (item: { id: string }) => {
+    setFeedback(null);
+    const res = await submitReviewWithAI(item.id, draftAnswers[item.id] ?? "");
+    if (!res.ok) {
+      const isPreflight =
+        res.code === 402 || res.code === 409 || res.code === 422 || res.code === 404;
+      if (isPreflight) {
+        setFeedback({ ok: false, text: res.message ?? "提交失败，请稍后重试。" });
+      }
+      return;
     }
+    setDraftAnswers((prev) => {
+      const next = { ...prev };
+      delete next[item.id];
+      return next;
+    });
   };
 
   return (
@@ -56,11 +126,11 @@ export default function ReviewPage() {
           <>
             <span>SPACED REVIEW</span>
             <span aria-hidden="true">/</span>
-            <span>上海时间每日校准</span>
+            <span>真 AI 复查判定</span>
           </>
         }
         title="盲区复习中心"
-        description="存在到期旧盲区时，每日签到最多领取 3 轮专用 review 额度（当日 24:00 失效，不累计，不可开启新课）。"
+        description="在到期旧盲区卡片中写下修正后的判断，服务端会真实调用苏格拉底引擎复查是否真正消除误区，并由判定结果自动推进 1 → 3 → 7 → 14 天复习节奏。"
         actions={
           <>
             {IS_DEMO_MODE && (
@@ -138,6 +208,43 @@ export default function ReviewPage() {
         </Alert>
       )}
 
+      {activeReview?.status === "completed" && (
+        <Card padding="none" className="matu-enter overflow-hidden border-brand-line">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface-muted/50 px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-chip bg-brand px-2 py-0.5 font-mono text-[12px] font-semibold text-on-brand">
+                {activeReview.nodeCode}
+              </span>
+              <span className="text-[14px] font-semibold text-ink">{activeReview.nodeTitle}</span>
+              <span className="text-[12px] text-ink-subtle">AI 复查结果</span>
+            </div>
+            <ReviewVerdictBadge review={activeReview} />
+          </div>
+          <div className="space-y-3 px-4 py-4">
+            {activeReview.rationale && (
+              <p className="text-[13px] leading-relaxed text-ink-muted">
+                <span className="font-medium text-ink">判定依据：</span>
+                {activeReview.rationale}
+              </p>
+            )}
+            <div className="rounded-control border-l-2 border-brand bg-surface-muted/70 px-3 py-2.5 text-[13px] leading-relaxed text-ink">
+              <div className="mb-1 flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-[0.12em] text-ink-subtle">
+                <Sparkles aria-hidden="true" className="h-3 w-3" />
+                <span>AI 导师复查反馈</span>
+              </div>
+              <div className="whitespace-pre-line">
+                <QuestionText text={activeReview.draftText} />
+              </div>
+            </div>
+            <p className="text-[12px] text-ink-subtle">
+              {activeReview.verdict === "pass"
+                ? `已确认消除该误区，复习间隔自动推进至 ${activeReview.nextReviewDate ?? "下一阶梯"}。`
+                : `本次未确认消除误区，复习节奏已重置（下次：${activeReview.nextReviewDate ?? "次日"}），建议先回学习工作台巩固再来。`}
+            </p>
+          </div>
+        </Card>
+      )}
+
       {dueList.length === 0 ? (
         <EmptyState
           title="今日暂无到期旧盲区"
@@ -145,20 +252,34 @@ export default function ReviewPage() {
           description={
             <>
               无到期盲区时不发放 3 轮 review 额度，也不会消耗今日签到资格。你可以前往工作台学习触发误区，
-              {IS_DEMO_MODE ? "或用页头的演示按钮注入一条样本进行演练。" : "后续出现误区记录时会在此按到期日提醒复习。"}
+              {IS_DEMO_MODE
+                ? "或用下方按钮注入一条样本，直接体验真实 AI 复查。"
+                : "或先用「NULL = NULL」典型样本体验一次真 AI 复查。"}
             </>
           }
           action={
-            <Link href="/learn" className={buttonClass({ variant: "inverse", size: "md" })}>
-              <span>回到学习工作台</span>
-              <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Link href="/learn" className={buttonClass({ variant: "inverse", size: "md" })}>
+                <span>去工作台答题触发误区</span>
+                <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+              </Link>
+              <button
+                type="button"
+                onClick={handleSeedSample}
+                className={buttonClass({ variant: "secondary", size: "md" })}
+              >
+                <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
+                <span>一键体验典型盲区复查（NULL = NULL）</span>
+              </button>
+            </div>
           }
         />
       ) : (
         <ul className="space-y-4">
           {dueList.map((item) => {
             const answerValue = draftAnswers[item.id] ?? "";
+            const runningThis = activeReview?.status === "running" && activeReview.misconceptionId === item.id;
+            const failedThis = activeReview?.status === "failed" && activeReview.misconceptionId === item.id;
             return (
               <li key={item.id}>
                 <Card padding="none" className="matu-enter overflow-hidden">
@@ -194,21 +315,45 @@ export default function ReviewPage() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <label htmlFor={`review-input-${item.id}`} className="block text-[12px] font-medium text-ink-muted">
-                        我的复习作答（Stage 4 将直连服务端多轮追问评估）
+                      <label
+                        htmlFor={`review-input-${item.id}`}
+                        className="block text-[12px] font-medium text-ink-muted"
+                      >
+                        我的复习作答（提交后由服务端 AI 评估是否真正消除误区）
                       </label>
                       <Textarea
                         id={`review-input-${item.id}`}
-                        rows={2}
+                        rows={3}
                         maxLength={4000}
                         value={answerValue}
                         onChange={(e) =>
                           setDraftAnswers((prev) => ({ ...prev, [item.id]: e.target.value }))
                         }
-                        placeholder="写下你的判断依据或修正后的 SQL..."
+                        placeholder="写出你的判断依据、逐行推导或修正后的 SQL..."
+                        disabled={isReviewing}
                         className="matu-autogrow bg-canvas"
                       />
                     </div>
+
+                    {runningThis && (
+                      <div className="rounded-control border border-info-line bg-info-soft px-3 py-2.5 text-[13px] leading-relaxed text-info">
+                        <div className="mb-1 flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-[0.12em]">
+                          <Loader2 aria-hidden="true" className="h-3 w-3 animate-spin" />
+                          <span>AI 导师正在复查…</span>
+                        </div>
+                        <div className="whitespace-pre-line">
+                          <QuestionText
+                            text={activeReview?.draftText || "正在研读你的作答并评估是否真正消除该盲区…"}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {failedThis && (
+                      <Alert tone="danger" role="alert">
+                        {activeReview?.error ?? "复查未完成，预占额度已释放，请重试。"}
+                      </Alert>
+                    )}
 
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
                       <span className="text-[12px] text-ink-subtle">
@@ -217,19 +362,25 @@ export default function ReviewPage() {
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
-                          onClick={() => handleAnswer(item.id, true)}
-                          className={buttonClass({ variant: "success", size: "sm" })}
+                          onClick={() => handleFillSample(item)}
+                          disabled={isReviewing}
+                          className={buttonClass({ variant: "ghost", size: "sm" })}
                         >
-                          <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" />
-                          <span>独立答对（推进间隔）</span>
+                          <Lightbulb aria-hidden="true" className="h-3.5 w-3.5" />
+                          <span>填入示例回答</span>
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleAnswer(item.id, false)}
-                          className={buttonClass({ variant: "danger", size: "sm" })}
+                          onClick={() => handleSubmit(item)}
+                          disabled={isReviewing || !answerValue.trim()}
+                          className={buttonClass({ variant: "primary", size: "sm" })}
                         >
-                          <XCircle aria-hidden="true" className="h-3.5 w-3.5" />
-                          <span>答错（重置次日）</span>
+                          {runningThis ? (
+                            <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
+                          )}
+                          <span>{runningThis ? "AI 复查中…" : "提交给 AI 复查"}</span>
                         </button>
                       </div>
                     </div>

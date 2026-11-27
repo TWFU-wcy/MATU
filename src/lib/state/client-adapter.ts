@@ -71,9 +71,24 @@ export interface LearnSlice {
   userProvider: UserLlmProvider;
 }
 
+export type ReviewVerdict = "pass" | "fail" | "insufficient";
+
+export interface ActiveReviewState {
+  misconceptionId: string;
+  nodeCode: string;
+  nodeTitle: string;
+  status: "running" | "completed" | "failed";
+  draftText: string;
+  verdict: ReviewVerdict | null;
+  rationale: string | null;
+  error: string | null;
+  nextReviewDate: string | null;
+}
+
 export interface ReviewSlice {
   misconceptions: MisconceptionItem[];
   checkedInToday: boolean;
+  activeReview: ActiveReviewState | null;
 }
 
 export interface DemoSlice {
@@ -129,13 +144,21 @@ export interface LearnActions {
   confirmViewTier3: () => Promise<void>;
 }
 
+export interface SubmitReviewResult {
+  ok: boolean;
+  code?: number;
+  errorCode?: string;
+  message?: string;
+  verdict?: ReviewVerdict;
+}
+
 export interface ReviewActions {
   performDailyCheckin: () => { ok: boolean; message: string };
-  submitReviewAttempt: (
+  seedSampleMisconception: () => { ok: boolean; message: string };
+  submitReviewWithAI: (
     misconceptionId: string,
-    pass: boolean,
-    answerText?: string
-  ) => { ok: boolean; message: string };
+    answerText: string
+  ) => Promise<SubmitReviewResult>;
 }
 
 export interface DemoActions {

@@ -14,15 +14,18 @@ import type {
   HintTier,
   LearnerBackground,
   LedgerEntry,
+  MisconceptionItem,
   MockChatOutcome,
   UserLlmProvider,
 } from "../types";
 import type {
   MatuClientAdapter,
   MatuStoreSnapshot,
+  ReviewVerdict,
   RoadmapApplyPayload,
   SendLearnMessageOptions,
   SendLearnMessageResult,
+  SubmitReviewResult,
 } from "./client-adapter";
 
 const STORAGE_KEY = "matu-competition-store-v1";
@@ -135,6 +138,7 @@ function createInitialSnapshot(curriculum: PublicSqlCurriculum): MatuStoreSnapsh
     review: {
       misconceptions: [],
       checkedInToday: false,
+      activeReview: null,
     },
     demo: {
       simulatedChatOutcome: "pass_step",
@@ -149,12 +153,17 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
   // In-memory ONLY BYOK key — NEVER persisted to sessionStorage or serialized to snapshots
   let memoryUserApiKey = "";
   let inFlightAbortController: AbortController | null = null;
+  let reviewInFlightAbortController: AbortController | null = null;
   const listeners = new Set<() => void>();
 
   const abortInFlight = () => {
     if (inFlightAbortController) {
       inFlightAbortController.abort();
       inFlightAbortController = null;
+    }
+    if (reviewInFlightAbortController) {
+      reviewInFlightAbortController.abort();
+      reviewInFlightAbortController = null;
     }
   };
 
@@ -169,6 +178,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
           activeRequest: null,
           hasUserApiKey: false,
         },
+        review: { ...state.review, activeReview: null },
       };
       window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(snapshotToSave));
     } catch {
@@ -212,7 +222,9 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
               hasUserApiKey: memoryUserApiKey.length > 0,
             }
           : state.learn,
-        review: saved.review ? { ...state.review, ...saved.review } : state.review,
+        review: saved.review
+          ? { ...state.review, ...saved.review, activeReview: null }
+          : state.review,
         demo: saved.demo ? { ...state.demo, ...saved.demo } : state.demo,
       };
     } catch {
@@ -1281,79 +1293,482 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
         return { ok: true, message: "签到成功！已发放今日 3 轮旧盲区复习额度（24:00 失效）。" };
       },
 
-      submitReviewAttempt: (misconceptionId: string, pass: boolean, answerText?: string) => {
+      seedSampleMisconception: () => {
         ensureLoaded();
-        const sourceKind = allocateQuotaSource(
-          state.wallet.balances,
-          "review",
-          state.wallet.isPackRefundFrozen
+        const already = state.review.misconceptions.some(
+          (m) => m.nodeCode === "SQL03" && m.mistakeKey === "null_equals_null"
         );
-        if (!sourceKind) {
-          return { ok: false, message: "可用额度不足，请先签到（若未领）或填入自备 API Key。" };
+        if (already) {
+          return { ok: false, message: "「NULL = NULL」样本误区已在待复习列表中。" };
+        }
+        const node = state.learn.nodes.find((n) => n.code === "SQL03");
+        const questions = state.learn.questionsByNode.SQL03 ?? [];
+        const prompt =
+          questions.find((q) => q.questionId === "SQL03-app-02")?.promptToStudent ??
+          questions[questions.length - 1]?.promptToStudent ??
+          "表 devices(id, owner, status) 中部分 status 为 NULL。请写出查询“状态明确不是 online（含 NULL）”的 SQL，并推导返回的 id。";
+        const sample: MisconceptionItem = {
+          id: makeId("misc"),
+          nodeCode: "SQL03",
+          nodeTitle: node?.title ?? "NULL 与三值逻辑",
+          mistakeKey: "null_equals_null",
+          summary:
+            "曾误以为 NULL = NULL 结果为 TRUE，导致 WHERE status <> 'online' 漏掉 status 为 NULL 的记录",
+          reviewStage: 1,
+          nextReviewDate: "今日到期",
+          isDueToday: true,
+          questionPrompt: prompt,
+        };
+        commit((prev) => ({
+          ...prev,
+          review: {
+            ...prev.review,
+            misconceptions: [sample, ...prev.review.misconceptions],
+            activeReview: null,
+          },
+        }));
+        return {
+          ok: true,
+          message: "已注入「NULL = NULL」典型盲区，请在卡片中作答并提交，体验真实 AI 复查判定。",
+        };
+      },
+
+      submitReviewWithAI: async (
+        misconceptionId: string,
+        answerText: string
+      ): Promise<SubmitReviewResult> => {
+        ensureLoaded();
+        const trimmed = answerText.trim();
+        if (!trimmed) {
+          return { ok: false, code: 422, message: "请先写下你的复查作答，再提交给 AI 评估。" };
+        }
+        if (trimmed.length > 4000) {
+          return { ok: false, code: 422, message: "单次回答最多 4000 字符。" };
         }
 
         const target = state.review.misconceptions.find((m) => m.id === misconceptionId);
-        if (!target) return { ok: false, message: "盲区记录不存在。" };
+        if (!target) {
+          return { ok: false, code: 404, message: "盲区记录不存在，可能已被清理。" };
+        }
+        if (state.review.activeReview?.status === "running") {
+          return { ok: false, code: 409, message: "正在生成 AI 复查结果，请稍候。" };
+        }
 
-        const { nextStage, nextDateLabel } = advanceReviewSchedule(target.reviewStage, pass);
-        const answerSnippet = answerText?.trim() ? `（已提交作答 ${answerText.trim().length} 字）` : "";
-
-        commit((prev) => {
-          const curNode = prev.learn.nodeProgress[target.nodeCode];
+        const usingUserApiKey = memoryUserApiKey.length > 0;
+        const sourceKind = usingUserApiKey
+          ? null
+          : allocateQuotaSource(state.wallet.balances, "review", state.wallet.isPackRefundFrozen);
+        if (!usingUserApiKey && !sourceKind) {
           return {
-            ...prev,
-            wallet: {
-              ...prev.wallet,
-              balances: prev.wallet.balances.map((b) =>
-                b.kind === sourceKind ? { ...b, available: b.available - 1 } : b
-              ),
-              ledger: prependLedger(prev.wallet.ledger, {
-                grantKind: sourceKind,
-                event: "settle",
-                deltaAvailable: -1,
-                deltaReserved: 0,
-                summary: `完成 1 轮盲区复习抽查（消耗 ${sourceKind}）${answerSnippet}`,
-              }),
+            ok: false,
+            code: 402,
+            errorCode: "NO_QUOTA",
+            message: "可用额度不足：请先签到领取复习额度，或填入自备 API Key 继续体验。",
+          };
+        }
+
+        const node = state.learn.nodes.find((n) => n.code === target.nodeCode);
+        const nodeTitle = target.nodeTitle || node?.title || target.nodeCode;
+        const reviewQuestionId = `review-${target.id}`;
+        const domainTitle = state.learn.selectedDomainTitle || state.learn.track.title;
+        const usedTurnsSnapshot = state.learn.guestTurnsUsed;
+        const guestTokenSnapshot = state.learn.guestQuotaToken;
+        const clientReqId = makeId("cli");
+        const resolvedSourceKind = sourceKind;
+
+        commit((prev) => ({
+          ...prev,
+          wallet: resolvedSourceKind
+            ? {
+                ...prev.wallet,
+                balances: prev.wallet.balances.map((b) =>
+                  b.kind === resolvedSourceKind
+                    ? { ...b, available: Math.max(0, b.available - 1), reserved: b.reserved + 1 }
+                    : b
+                ),
+                ledger: prependLedger(prev.wallet.ledger, {
+                  grantKind: resolvedSourceKind,
+                  event: "reserve",
+                  deltaAvailable: -1,
+                  deltaReserved: 1,
+                  summary: `预占 1 轮盲区复查（${target.nodeCode}），等待 AI 判定是否消除误区`,
+                }),
+              }
+            : prev.wallet,
+          review: {
+            ...prev.review,
+            activeReview: {
+              misconceptionId: target.id,
+              nodeCode: target.nodeCode,
+              nodeTitle,
+              status: "running",
+              draftText: "",
+              verdict: null,
+              rationale: null,
+              error: null,
+              nextReviewDate: null,
             },
+          },
+          learn: { ...prev.learn, lastApiError: null },
+        }));
+
+        const controller = new AbortController();
+        reviewInFlightAbortController = controller;
+
+        const headers: Record<string, string> = { "Content-Type": "application/json" };
+        if (guestTokenSnapshot) {
+          headers["x-matu-guest-token"] = guestTokenSnapshot;
+        }
+
+        const requestPayload = {
+          clientRequestId: clientReqId,
+          mode: "review" as const,
+          nodeCode: target.nodeCode,
+          questionId: reviewQuestionId,
+          message: trimmed,
+          history: [],
+          noProgressCount: 0,
+          tier3Confirmed: false,
+          usedTurns: usedTurnsSnapshot,
+          nodeContext: {
+            domainTitle,
+            nodeTitle: node?.title ?? nodeTitle,
+            coreObjectives: node?.coreObjectives,
+            dialectNotes: node?.dialectNotes,
+            checkType: "application" as const,
+            promptToStudent: target.questionPrompt,
+            misconceptionKey: target.mistakeKey,
+            misconceptionSummary: target.summary,
+          },
+          userApiKey: usingUserApiKey ? memoryUserApiKey : undefined,
+          userProvider: usingUserApiKey ? state.learn.userProvider : undefined,
+        };
+
+        const failReview = (
+          visibleText: string,
+          summary: string,
+          apiError: { code?: number; errorCode?: string; message: string },
+          serverRemainingTurns?: number
+        ) => {
+          commit((prev) => ({
+            ...prev,
+            wallet: resolvedSourceKind
+              ? {
+                  ...prev.wallet,
+                  balances: prev.wallet.balances.map((b) => {
+                    if (b.kind !== resolvedSourceKind) return b;
+                    const nextAvail =
+                      resolvedSourceKind === "trial" && typeof serverRemainingTurns === "number"
+                        ? serverRemainingTurns
+                        : b.available + 1;
+                    return {
+                      ...b,
+                      available: Math.max(0, nextAvail),
+                      reserved: Math.max(0, b.reserved - 1),
+                    };
+                  }),
+                  ledger: prependLedger(prev.wallet.ledger, {
+                    grantKind: resolvedSourceKind,
+                    event: "release",
+                    deltaAvailable: 1,
+                    deltaReserved: -1,
+                    summary,
+                  }),
+                }
+              : prev.wallet,
             review: {
               ...prev.review,
-              misconceptions: prev.review.misconceptions.map((m) =>
-                m.id === misconceptionId
+              activeReview:
+                prev.review.activeReview?.misconceptionId === target.id
                   ? {
-                      ...m,
-                      reviewStage: nextStage,
-                      isDueToday: false,
-                      nextReviewDate: nextDateLabel,
+                      ...prev.review.activeReview,
+                      status: "failed",
+                      draftText: visibleText,
+                      error: apiError.message,
                     }
-                  : m
-              ),
+                  : prev.review.activeReview,
             },
-            learn:
-              !pass && curNode
-                ? {
-                    ...prev.learn,
-                    nodeProgress: {
-                      ...prev.learn.nodeProgress,
-                      [target.nodeCode]: {
-                        ...curNode,
-                        status: "learning",
-                        applicationPassed: false,
-                        masteryScore:
-                          (curNode.conceptPassed ? 30 : 0) + (curNode.boundaryPassed ? 30 : 0),
-                        nextReviewAt: "次日",
-                      },
-                    },
-                  }
-                : prev.learn,
-          };
-        });
+            learn: {
+              ...prev.learn,
+              lastApiError: apiError,
+              guestTurnsUsed:
+                typeof serverRemainingTurns === "number"
+                  ? Math.max(0, prev.learn.guestMaxTurns - serverRemainingTurns)
+                  : prev.learn.guestTurnsUsed,
+            },
+          }));
+        };
 
-        return pass
-          ? { ok: true, message: `复习通过${answerSnippet}！下一次复习已按规则延后至 ${nextDateLabel}。` }
-          : {
-              ok: true,
-              message: `复习未通过${answerSnippet}：${target.nodeCode} 已退回 learning 且下次复习重置为次日（已解锁后继节点保持可用）。`,
+        try {
+          const response = await fetch("/api/chat", {
+            method: "POST",
+            headers,
+            body: JSON.stringify(requestPayload),
+            signal: controller.signal,
+          });
+
+          if (!response.ok) {
+            type ChatErrorBody = {
+              error?: { code?: string; message?: string; remainingGuestTurns?: number };
             };
+            let errBody: ChatErrorBody | null = null;
+            try {
+              errBody = (await response.json()) as ChatErrorBody;
+            } catch {
+              errBody = null;
+            }
+            const errMsg =
+              errBody?.error?.message ??
+              (response.status === 402
+                ? "可用额度不足，请签到领取复习额度或填入自备 API Key。"
+                : response.status === 429
+                  ? "请求过于频繁或达到今日网络上限，请稍后再试。"
+                  : "复查服务暂时不可用，本次额度已释放，请重试。");
+            const apiError = {
+              code: response.status,
+              errorCode: errBody?.error?.code,
+              message: errMsg,
+            };
+            failReview(
+              `【未完成】${errMsg}`,
+              `复查请求被拒绝（HTTP ${response.status}）：释放预占 1 轮`,
+              apiError,
+              errBody?.error?.remainingGuestTurns
+            );
+            return { ok: false, ...apiError };
+          }
+
+          if (!response.body) {
+            const apiError = {
+              code: 502,
+              errorCode: "EMPTY_STREAM",
+              message: "服务端未返回流式响应，本次额度已释放，请重试。",
+            };
+            failReview(`【未完成】${apiError.message}`, "复查流式通道为空：释放预占 1 轮", apiError);
+            return { ok: false, ...apiError };
+          }
+
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder("utf-8");
+          let buffer = "";
+          let accumulatedReply = "";
+          let terminalHandled = false;
+          let finalResult: SubmitReviewResult = { ok: true };
+
+          const handleSseEvent = (evt: ParsedSseEvent) => {
+            if (evt.event === "fragment") {
+              const delta = typeof evt.data.delta === "string" ? evt.data.delta : "";
+              if (!delta) return;
+              accumulatedReply += delta;
+              const currentText = accumulatedReply;
+              commit((prev) => ({
+                ...prev,
+                review: {
+                  ...prev.review,
+                  activeReview:
+                    prev.review.activeReview?.misconceptionId === target.id
+                      ? { ...prev.review.activeReview, draftText: currentText }
+                      : prev.review.activeReview,
+                },
+              }));
+              return;
+            }
+
+            if (evt.event === "completed") {
+              terminalHandled = true;
+              const assessment = evt.data.assessment as
+                | { result?: string; rationale?: string }
+                | undefined;
+              const rawVerdict = assessment?.result;
+              const verdict: ReviewVerdict =
+                rawVerdict === "pass" || rawVerdict === "fail" || rawVerdict === "insufficient"
+                  ? rawVerdict
+                  : "insufficient";
+              const replyText =
+                typeof evt.data.reply === "string" && evt.data.reply.trim()
+                  ? evt.data.reply.trim()
+                  : accumulatedReply.trim();
+              const rationale =
+                typeof assessment?.rationale === "string" && assessment.rationale.trim()
+                  ? assessment.rationale.trim()
+                  : null;
+              const pass = verdict === "pass";
+              const { nextStage, nextDateLabel } = advanceReviewSchedule(target.reviewStage, pass);
+              const remainingGuestTurns =
+                typeof evt.data.remainingGuestTurns === "number"
+                  ? evt.data.remainingGuestTurns
+                  : undefined;
+              const guestMaxTurns =
+                typeof evt.data.guestMaxTurns === "number"
+                  ? evt.data.guestMaxTurns
+                  : state.learn.guestMaxTurns;
+              const nextQuotaToken =
+                typeof evt.data.guestQuotaToken === "string" ? evt.data.guestQuotaToken : null;
+
+              commit((prev) => {
+                const curNode = prev.learn.nodeProgress[target.nodeCode];
+                const nextLearnProgress =
+                  !pass && curNode
+                    ? {
+                        ...prev.learn.nodeProgress,
+                        [target.nodeCode]: {
+                          ...curNode,
+                          status: "learning" as const,
+                          applicationPassed: false,
+                          masteryScore:
+                            (curNode.conceptPassed ? 30 : 0) + (curNode.boundaryPassed ? 30 : 0),
+                          nextReviewAt: "次日",
+                        },
+                      }
+                    : prev.learn.nodeProgress;
+
+                return {
+                  ...prev,
+                  wallet: resolvedSourceKind
+                    ? {
+                        ...prev.wallet,
+                        balances: prev.wallet.balances.map((b) => {
+                          if (b.kind !== resolvedSourceKind) return b;
+                          const syncedAvailable =
+                            resolvedSourceKind === "trial" &&
+                            typeof remainingGuestTurns === "number"
+                              ? Math.max(0, remainingGuestTurns)
+                              : b.available;
+                          return {
+                            ...b,
+                            available: syncedAvailable,
+                            reserved: Math.max(0, b.reserved - 1),
+                          };
+                        }),
+                        ledger: prependLedger(prev.wallet.ledger, {
+                          grantKind: resolvedSourceKind,
+                          event: "settle",
+                          deltaAvailable: 0,
+                          deltaReserved: -1,
+                          summary: `完成 1 轮盲区复查（${target.nodeCode} · ${verdict.toUpperCase()}）`,
+                        }),
+                      }
+                    : prev.wallet,
+                  review: {
+                    ...prev.review,
+                    misconceptions: prev.review.misconceptions.map((m) =>
+                      m.id === target.id
+                        ? {
+                            ...m,
+                            reviewStage: nextStage,
+                            isDueToday: false,
+                            nextReviewDate: nextDateLabel,
+                          }
+                        : m
+                    ),
+                    activeReview: {
+                      misconceptionId: target.id,
+                      nodeCode: target.nodeCode,
+                      nodeTitle,
+                      status: "completed",
+                      draftText: replyText,
+                      verdict,
+                      rationale,
+                      error: null,
+                      nextReviewDate: nextDateLabel,
+                    },
+                  },
+                  learn: {
+                    ...prev.learn,
+                    nodeProgress: nextLearnProgress,
+                    guestMaxTurns,
+                    guestTurnsUsed:
+                      typeof remainingGuestTurns === "number" && !usingUserApiKey
+                        ? Math.max(0, guestMaxTurns - remainingGuestTurns)
+                        : prev.learn.guestTurnsUsed,
+                    guestQuotaToken: nextQuotaToken ?? prev.learn.guestQuotaToken,
+                    lastApiError: null,
+                  },
+                };
+              });
+
+              finalResult = { ok: true, verdict };
+              return;
+            }
+
+            if (evt.event === "failed") {
+              terminalHandled = true;
+              const errMsg =
+                typeof evt.data.message === "string"
+                  ? evt.data.message
+                  : "复查响应中断，本次额度已释放，请重试。";
+              const apiError = {
+                code: 502,
+                errorCode: typeof evt.data.code === "string" ? evt.data.code : "STREAM_FAILED",
+                message: errMsg,
+              };
+              const restoredRemaining =
+                typeof evt.data.remainingGuestTurns === "number"
+                  ? evt.data.remainingGuestTurns
+                  : undefined;
+              failReview(
+                `【未完成】${errMsg}`,
+                "复查评估或流式失败：释放预占 1 轮",
+                apiError,
+                restoredRemaining
+              );
+              finalResult = { ok: false, ...apiError };
+            }
+          };
+
+          try {
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              buffer += decoder.decode(value, { stream: true });
+              const parts = buffer.split(/\r?\n\r?\n/);
+              buffer = parts.pop() ?? "";
+              for (const part of parts) {
+                const parsed = parseSseBlock(part);
+                if (parsed) handleSseEvent(parsed);
+              }
+            }
+            const trailing = decoder.decode();
+            if (trailing) buffer += trailing;
+            if (buffer.trim()) {
+              const parsed = parseSseBlock(buffer);
+              if (parsed) handleSseEvent(parsed);
+            }
+          } finally {
+            reader.releaseLock();
+          }
+
+          if (!terminalHandled) {
+            const apiError = {
+              code: 502,
+              errorCode: "INCOMPLETE_STREAM",
+              message: "流式连接意外中断，未收到服务端完成确认，预占额度已自动释放。",
+            };
+            failReview(
+              `【连接中断】${apiError.message}`,
+              "复查 SSE 未收到完成事件：释放预占 1 轮",
+              apiError
+            );
+            return { ok: false, ...apiError };
+          }
+
+          return finalResult;
+        } catch {
+          if (controller.signal.aborted) {
+            return { ok: false, code: 499, errorCode: "ABORTED", message: "已取消本次复查。" };
+          }
+          const apiError = {
+            code: 502,
+            errorCode: "NETWORK_ERROR",
+            message: "网络请求失败，本次额度已释放，请稍后重试。",
+          };
+          failReview(`【网络异常】${apiError.message}`, "复查网络异常：释放预占 1 轮", apiError);
+          return { ok: false, ...apiError };
+        } finally {
+          if (reviewInFlightAbortController === controller) {
+            reviewInFlightAbortController = null;
+          }
+        }
       },
     },
 
