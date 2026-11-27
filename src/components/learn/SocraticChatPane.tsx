@@ -88,6 +88,7 @@ export function SocraticChatPane({
     questionId: currentQuestion?.questionId,
     checkType: currentQuestion?.checkType,
     nodeTitle: node?.title,
+    questionPrompt: currentQuestion?.promptToStudent,
   });
 
   const displayedError = localError
@@ -341,7 +342,7 @@ export function SocraticChatPane({
               <p>{displayedError.text}</p>
               {displayedError.code === 402 && (
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-xs">
-                  <Link href="/review" className="font-medium underline underline-offset-4">
+                  <Link href="/review" prefetch={false} className="font-medium underline underline-offset-4">
                     去盲区复习中心
                   </Link>
                 </div>

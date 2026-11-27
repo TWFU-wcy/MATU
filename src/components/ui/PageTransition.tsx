@@ -9,7 +9,8 @@ export function PageTransition({
   children: React.ReactNode;
   className?: string;
 }) {
-  const pathname = usePathname();
+  const rawPathname = usePathname() ?? "/";
+  const pathname = rawPathname.replace(/\.html$/i, "") || "/";
   return (
     <div key={pathname} className={className ? `matu-page-enter ${className}` : "matu-page-enter"}>
       {children}

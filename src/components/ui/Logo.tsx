@@ -22,6 +22,7 @@ export function Logo({ className }: { className?: string }) {
   return (
     <Link
       href="/"
+      prefetch={false}
       className={cn("group inline-flex items-center gap-2.5", className)}
       aria-label="码途 MATU 首页"
     >

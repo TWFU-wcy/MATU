@@ -15,10 +15,10 @@ export default function NotFound() {
             description="你可以返回首页，或直接从 14 大计算机领域中定制专属学习路线。"
             action={
               <div className="flex flex-wrap items-center justify-center gap-2">
-                <Link href="/" className={buttonClass({ size: "md" })}>
+                <Link href="/" prefetch={false} className={buttonClass({ size: "md" })}>
                   返回首页
                 </Link>
-                <Link href="/setup" className={buttonClass({ variant: "secondary", size: "md" })}>
+                <Link href="/setup" prefetch={false} className={buttonClass({ variant: "secondary", size: "md" })}>
                   定制学习路线
                 </Link>
               </div>

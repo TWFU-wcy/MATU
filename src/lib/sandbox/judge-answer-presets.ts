@@ -136,13 +136,44 @@ const SQL_QUESTION_PRESETS: Record<string, JudgeAnswerPreset> = {
   },
 };
 
+// 静态种子题干关键词守卫：防止 AI 动态生成路线复用相同 questionId 但换了表/场景时，误展示不匹配的静态示范胶囊
+const SQL_PROMPT_KEYWORDS: Record<string, readonly string[]> = {
+  "SQL01-concept-01": ["student_no", "学号", "主键"],
+  "SQL01-boundary-01": ["email", "重编号", "主键"],
+  "SQL01-app-01": ["member_name", "student_id"],
+  "SQL01-app-02": ["semester", "course_id", "重修"],
+  "SQL02-concept-01": ["status", "SELECT"],
+  "SQL02-boundary-01": ["credits", "is_open", "CS"],
+  "SQL02-app-01": ["peripheral", "stock", "products"],
+  "SQL02-app-02": ["tickets", "assignee", "priority"],
+  "SQL03-concept-01": ["email", "users"],
+  "SQL03-boundary-01": ["employees", "ENG", "王五"],
+  "SQL03-app-01": ["submissions", "reviewer", "score"],
+  "SQL03-app-02": ["devices", "online", "offline"],
+  "SQL05-concept-01": ["bonus", "COUNT"],
+  "SQL05-boundary-01": ["orders", "SUM", "amount"],
+  "SQL05-app-01": ["sales", "region", "East"],
+  "SQL06-concept-01": ["Alice", "Bob", "LEFT JOIN"],
+  "SQL06-boundary-01": ["Bob", "paid", "LEFT JOIN"],
+  "SQL07-concept-01": ["NOT IN", "黑名单", "NOT EXISTS"],
+};
+
 export function getJudgeAnswerPreset(params: {
   questionId?: string;
   checkType?: CheckType;
   nodeTitle?: string;
+  questionPrompt?: string;
 }): JudgeAnswerPreset {
   if (params.questionId && SQL_QUESTION_PRESETS[params.questionId]) {
-    return SQL_QUESTION_PRESETS[params.questionId];
+    const keywords = SQL_PROMPT_KEYWORDS[params.questionId];
+    const prompt = params.questionPrompt?.trim();
+    const promptMatches =
+      !prompt ||
+      !keywords ||
+      keywords.some((kw) => prompt.toLowerCase().includes(kw.toLowerCase()));
+    if (promptMatches) {
+      return SQL_QUESTION_PRESETS[params.questionId];
+    }
   }
 
   const title = params.nodeTitle || "当前知识点";

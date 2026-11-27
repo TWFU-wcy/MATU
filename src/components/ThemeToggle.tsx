@@ -15,40 +15,83 @@ const OPTIONS: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
 
 const CHANGE_EVENT = "matu-theme-change";
 
+// 内存兜底状态：防止移动端隐私模式或受限 WebView 禁用 localStorage 时点击切换浅色/深色失效
+let memoryChoice: ThemeChoice | null = null;
+
 function readChoice(): ThemeChoice {
-  const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-  return stored === "light" || stored === "dark" ? stored : "system";
+  try {
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (stored === "light" || stored === "dark" || stored === "system") {
+      memoryChoice = stored;
+      return stored;
+    }
+  } catch {
+    /* 受限环境下读取内存兜底值 */
+  }
+  return memoryChoice ?? "light";
 }
 
-function resolve(choice: ThemeChoice) {
-  if (choice !== "system") return choice;
+function resolveTheme(choice: ThemeChoice): "light" | "dark" {
+  if (choice === "dark") return "dark";
+  if (choice === "light") return "light";
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function applyThemeToDom(choice: ThemeChoice) {
+  const resolved = resolveTheme(choice);
+  const root = document.documentElement;
+  root.setAttribute("data-theme", resolved);
+  root.style.colorScheme = resolved;
+
+  const colorSchemeMeta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+  if (colorSchemeMeta) {
+    colorSchemeMeta.content = resolved === "dark" ? "dark" : "light";
+  }
+
+  const themeColorMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (themeColorMeta) {
+    themeColorMeta.content = resolved === "dark" ? "#080b12" : "#e9eef6";
+  }
 }
 
 function subscribe(onChange: () => void) {
   const media = window.matchMedia("(prefers-color-scheme: dark)");
-  media.addEventListener("change", onChange);
-  window.addEventListener("storage", onChange);
+  const handleSystemChange = () => {
+    if (readChoice() === "system") {
+      applyThemeToDom("system");
+    }
+    onChange();
+  };
+  const handleStorageChange = () => {
+    applyThemeToDom(readChoice());
+    onChange();
+  };
+  media.addEventListener("change", handleSystemChange);
+  window.addEventListener("storage", handleStorageChange);
   window.addEventListener(CHANGE_EVENT, onChange);
   return () => {
-    media.removeEventListener("change", onChange);
-    window.removeEventListener("storage", onChange);
+    media.removeEventListener("change", handleSystemChange);
+    window.removeEventListener("storage", handleStorageChange);
     window.removeEventListener(CHANGE_EVENT, onChange);
   };
 }
 
+function persistThemeChoice(next: ThemeChoice) {
+  memoryChoice = next;
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, next);
+  } catch {
+    /* 隐私模式下写入失败时仍以内存态与 DOM 即时生效 */
+  }
+  applyThemeToDom(next);
+  window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
 export function ThemeToggle({ className }: { className?: string }) {
-  const choice = useSyncExternalStore<ThemeChoice>(subscribe, readChoice, () => "system");
+  const choice = useSyncExternalStore<ThemeChoice>(subscribe, readChoice, () => "light");
 
   const select = (next: ThemeChoice) => {
-    try {
-      if (next === "system") window.localStorage.removeItem(THEME_STORAGE_KEY);
-      else window.localStorage.setItem(THEME_STORAGE_KEY, next);
-    } catch {
-      /* 隐私模式下写入失败时仍按本次选择渲染 */
-    }
-    document.documentElement.setAttribute("data-theme", resolve(next));
-    window.dispatchEvent(new Event(CHANGE_EVENT));
+    persistThemeChoice(next);
   };
 
   return (

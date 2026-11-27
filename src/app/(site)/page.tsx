@@ -119,6 +119,7 @@ export default function HomePage() {
             <div className="mt-7 flex flex-wrap items-center gap-3.5 sm:mt-9">
               <Link
                 href="/setup"
+                prefetch={false}
                 className="inline-flex min-h-12 items-center gap-2 rounded-control bg-hero-btn-bg px-6 py-3 font-display text-[15px] font-bold text-hero-btn-ink shadow-pop transition-[background-color,transform,box-shadow] duration-150 hover:bg-white motion-safe:hover:-translate-y-px motion-safe:active:scale-[0.98]"
               >
                 <Sparkles aria-hidden="true" className="size-4" />
@@ -243,6 +244,7 @@ export default function HomePage() {
 
               <Link
                 href="/setup"
+                prefetch={false}
                 className="group/link flex items-center justify-between gap-2 border-t border-hero-line-soft pt-4 text-sm font-semibold text-hero-ink-link hover:underline sm:text-[15px]"
               >
                 <span>选一个领域，开启你的第一场苏格拉底对话</span>
@@ -321,6 +323,7 @@ export default function HomePage() {
                   <span>想在自己的目标学科里体验完整多轮苏格拉底追问？</span>
                   <Link
                     href="/setup"
+                    prefetch={false}
                     className="inline-flex items-center gap-1 font-display font-semibold text-brand-ink hover:underline"
                   >
                     去定制专属路线 <ArrowRight aria-hidden="true" className="size-4" />
@@ -390,6 +393,7 @@ export default function HomePage() {
                 <Link
                   key={domain.id}
                   href="/setup"
+                  prefetch={false}
                   className="rounded-pill border border-line bg-surface/90 px-3 py-1 text-xs font-medium text-ink-muted shadow-xs transition-colors hover:border-brand hover:bg-brand-soft hover:text-brand-ink"
                 >
                   {domain.title}
@@ -415,6 +419,7 @@ export default function HomePage() {
             <Reveal delayMs={40}>
               <Link
                 href="/setup"
+                prefetch={false}
                 className="group flex h-full items-start gap-4 rounded-panel border border-brand-line bg-gradient-to-br from-brand-soft/75 via-surface/85 to-surface/85 px-5 py-5 shadow-elevated backdrop-blur-md transition-[border-color,box-shadow,transform] duration-200 hover:border-brand hover:shadow-pop motion-safe:hover:-translate-y-0.5 sm:p-6"
               >
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-brand text-on-brand shadow-xs">
@@ -437,6 +442,7 @@ export default function HomePage() {
             <Reveal delayMs={110}>
               <Link
                 href="/review"
+                prefetch={false}
                 className="matu-glass-strong group flex h-full items-start gap-4 rounded-panel border border-line/90 px-5 py-5 shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand-line hover:shadow-elevated motion-safe:hover:-translate-y-0.5 sm:p-6"
               >
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-control border border-violet-line bg-violet-soft text-violet">

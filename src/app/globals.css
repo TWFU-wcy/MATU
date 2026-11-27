@@ -8,7 +8,7 @@
    所有颜色只在此处出现，业务代码一律使用语义类名。
 ------------------------------------------------------------------- */
 :root {
-  color-scheme: light;
+  color-scheme: light only;
 
   --matu-canvas: #e9eef6;
   --matu-surface: #ffffff;
@@ -92,8 +92,12 @@
   --nav-h-mobile: 7.25rem;
 }
 
+[data-theme="light"] {
+  color-scheme: light only;
+}
+
 [data-theme="dark"] {
-  color-scheme: dark;
+  color-scheme: dark only;
 
   --matu-canvas: #080b12;
   --matu-surface: #141a28;
@@ -351,23 +355,57 @@
     background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 28px 28px;
   }
 
-  /* 上层毛玻璃分层表面：与底层漂浮图标重叠时呈现细腻高斯模糊穿透感 */
+  /* 上层毛玻璃分层表面：先提供 rgba 兼容底色防旧版/移动端 WebView 丢色透明，再渐进增强 color-mix + 高斯模糊 */
   .matu-glass {
-    background-color: color-mix(in oklab, var(--matu-surface) 80%, transparent);
-    backdrop-filter: blur(14px) saturate(135%);
-    -webkit-backdrop-filter: blur(14px) saturate(135%);
+    background-color: rgba(255, 255, 255, 0.84);
+    background-color: color-mix(in srgb, var(--matu-surface) 84%, transparent);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
   }
 
   .matu-glass-strong {
-    background-color: color-mix(in oklab, var(--matu-surface) 86%, transparent);
-    backdrop-filter: blur(18px) saturate(140%);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    background-color: rgba(255, 255, 255, 0.9);
+    background-color: color-mix(in srgb, var(--matu-surface) 90%, transparent);
+    backdrop-filter: blur(20px) saturate(150%);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
   }
 
   .matu-glass-soft {
-    background-color: color-mix(in oklab, var(--matu-surface-muted) 72%, transparent);
-    backdrop-filter: blur(12px) saturate(125%);
-    -webkit-backdrop-filter: blur(12px) saturate(125%);
+    background-color: rgba(242, 245, 251, 0.78);
+    background-color: color-mix(in srgb, var(--matu-surface-muted) 78%, transparent);
+    backdrop-filter: blur(12px) saturate(130%);
+    -webkit-backdrop-filter: blur(12px) saturate(130%);
+  }
+
+  /* 顶部吸顶导航专用高遮蔽毛玻璃：隔离合成层，滚动时下方文字清晰虚化且绝不透叠干扰 */
+  .matu-navbar-glass {
+    isolation: isolate;
+    background-color: rgba(255, 255, 255, 0.92);
+    background-color: color-mix(in srgb, var(--matu-surface) 88%, transparent);
+    backdrop-filter: blur(22px) saturate(170%);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    box-shadow: 0 4px 20px -12px rgba(15, 23, 42, 0.18);
+  }
+
+  [data-theme="dark"] .matu-glass {
+    background-color: rgba(20, 26, 40, 0.84);
+    background-color: color-mix(in srgb, var(--matu-surface) 84%, transparent);
+  }
+
+  [data-theme="dark"] .matu-glass-strong {
+    background-color: rgba(20, 26, 40, 0.9);
+    background-color: color-mix(in srgb, var(--matu-surface) 90%, transparent);
+  }
+
+  [data-theme="dark"] .matu-glass-soft {
+    background-color: rgba(25, 33, 51, 0.78);
+    background-color: color-mix(in srgb, var(--matu-surface-muted) 78%, transparent);
+  }
+
+  [data-theme="dark"] .matu-navbar-glass {
+    background-color: rgba(16, 22, 34, 0.92);
+    background-color: color-mix(in srgb, var(--matu-surface) 88%, transparent);
+    box-shadow: 0 6px 24px -12px rgba(2, 6, 18, 0.55);
   }
 
   /* 数字统一等宽对齐，避免余额/分数跳动 */
@@ -552,19 +590,19 @@
     }
 
     .matu-hero-stagger > * {
-      animation: matu-fade-up 0.55s var(--ease-enter) both;
+      animation: matu-fade-up 0.34s var(--ease-enter) backwards;
     }
 
     .matu-hero-stagger > *:nth-child(2) {
-      animation-delay: 80ms;
+      animation-delay: 40ms;
     }
 
     .matu-hero-stagger > *:nth-child(3) {
-      animation-delay: 160ms;
+      animation-delay: 80ms;
     }
 
     .matu-hero-stagger > *:nth-child(4) {
-      animation-delay: 240ms;
+      animation-delay: 110ms;
     }
 
     .matu-orb-drift {

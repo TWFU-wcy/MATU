@@ -13,10 +13,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#e9eef6" },
-    { media: "(prefers-color-scheme: dark)", color: "#080b12" },
-  ],
+  themeColor: "#e9eef6",
+  colorScheme: "light",
 };
 
 export default function RootLayout({
@@ -29,10 +27,12 @@ export default function RootLayout({
   return (
     <html
       lang="zh-CN"
+      data-theme="light"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <head>
+        <meta name="color-scheme" content="light" />
         <ThemeScript />
         {process.env.MATU_STATIC_EXPORT === "1" ? <StaticRouteShim /> : null}
       </head>

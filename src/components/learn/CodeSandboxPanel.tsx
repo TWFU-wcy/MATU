@@ -498,16 +498,8 @@ export function CodeSandboxPanel({
         )}
       </div>
 
-      {/* 底部苏格拉底联动栏 */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line bg-surface/90 px-4 py-2.5">
-        <button
-          type="button"
-          disabled={!code.trim()}
-          onClick={() => handleDispatchToTutor(false)}
-          className={buttonClass({ variant: "secondary", size: "sm", className: "whitespace-nowrap" })}
-        >
-          填入对话输入框
-        </button>
+      {/* 底部苏格拉底联动栏：主按钮靠左并预留右下角安全边距，避开平台右下角浮标 */}
+      <div className="flex shrink-0 flex-wrap items-center justify-start gap-2.5 border-t border-line bg-surface/95 px-4 pt-2.5 pb-14 lg:pb-3 lg:pr-36">
         <button
           type="button"
           disabled={!code.trim() || Boolean(activeRequest)}
@@ -516,6 +508,14 @@ export function CodeSandboxPanel({
         >
           <Send aria-hidden="true" className="size-3.5" />
           {sandboxMode === "ai-dry-run" ? "请导师推演并追问" : "把代码和运行结果发给导师"}
+        </button>
+        <button
+          type="button"
+          disabled={!code.trim()}
+          onClick={() => handleDispatchToTutor(false)}
+          className={buttonClass({ variant: "secondary", size: "sm", className: "whitespace-nowrap" })}
+        >
+          填入对话输入框
         </button>
       </div>
     </section>

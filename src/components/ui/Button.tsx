@@ -53,6 +53,6 @@ type ButtonLinkProps = ComponentProps<typeof Link> & {
   children: ReactNode;
 };
 
-export function ButtonLink({ variant = "primary", size = "md", className, ...props }: ButtonLinkProps) {
-  return <Link {...props} className={buttonClass({ variant, size, className })} />;
+export function ButtonLink({ variant = "primary", size = "md", className, prefetch = false, ...props }: ButtonLinkProps) {
+  return <Link prefetch={prefetch} {...props} className={buttonClass({ variant, size, className })} />;
 }

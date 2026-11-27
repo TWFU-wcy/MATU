@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -14,9 +14,11 @@ import {
   Layers,
   Loader2,
   Lock,
+  Search,
   Sparkles,
   Terminal,
   Wand2,
+  X,
 } from "lucide-react";
 import { DiagnosisLoadingOverlay } from "@/components/onboarding/DiagnosisLoadingOverlay";
 import { apiUrl } from "@/lib/api-url";
@@ -143,6 +145,17 @@ const SANDBOX_MODE_LABEL: Record<SandboxMode, string> = {
   "ai-dry-run": "代码台 + AI 推演",
 };
 
+const CUSTOM_DOMAIN_GROUP = "其他领域（自定义）" as const;
+type DomainFilterGroup = "全部" | OnboardingDomainGroup | typeof CUSTOM_DOMAIN_GROUP;
+
+const CUSTOM_DOMAIN_EXAMPLES = [
+  "Redis 缓存与高可用",
+  "Docker 与 Kubernetes",
+  "编译原理基础",
+  "分布式一致性 Raft",
+  "Flutter 跨端开发",
+] as const;
+
 const WIZARD_STEPS = [
   { id: 1 as const, title: "选择学习领域", hint: "14 大学科或自定义" },
   { id: 2 as const, title: "3 题水平摸底", hint: "概念 · 边界 · 实战" },
@@ -169,8 +182,13 @@ export function LearningSetupWizard({
   } = useLearnState();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [activeGroup, setActiveGroup] = useState<"全部" | OnboardingDomainGroup>("全部");
+  const [activeGroup, setActiveGroup] = useState<DomainFilterGroup>("全部");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const [customDomainInput, setCustomDomainInput] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const customInputRef = useRef<HTMLInputElement>(null);
+  const hasMountedStepRef = useRef(false);
 
   const [selectedDomainId, setSelectedDomainId] = useState<string>("");
   const [selectedDomainTitle, setSelectedDomainTitle] = useState<string>("");
@@ -191,11 +209,41 @@ export function LearningSetupWizard({
   const [byokInput, setByokInput] = useState("");
   const [byokProvider, setByokProvider] = useState<UserLlmProvider>(userProvider);
 
+  // 每次步骤切换（如 2→3 生成专属路线完成）自动平滑滚回顶部，避免停留在页面底部错过上方路线预览
+  useEffect(() => {
+    if (!hasMountedStepRef.current) {
+      hasMountedStepRef.current = true;
+      return;
+    }
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+  }, [step]);
+
+  useEffect(() => {
+    if (searchOpen) {
+      searchInputRef.current?.focus();
+    }
+  }, [searchOpen]);
+
+  useEffect(() => {
+    if (step === 1 && activeGroup === CUSTOM_DOMAIN_GROUP) {
+      customInputRef.current?.focus();
+    }
+  }, [step, activeGroup]);
+
   const remainingTurns = Math.max(0, guestMaxTurns - guestTurnsUsed);
-  const filteredDomains =
-    activeGroup === "全部"
-      ? ONBOARDING_DOMAINS
-      : ONBOARDING_DOMAINS.filter((d) => d.group === activeGroup);
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const isCustomGroupSelected = activeGroup === CUSTOM_DOMAIN_GROUP;
+  const filteredDomains = normalizedQuery
+    ? ONBOARDING_DOMAINS.filter((d) => {
+        const haystack = `${d.title} ${d.tagline} ${d.group} ${d.scenario} ${d.language} ${d.id}`.toLowerCase();
+        return haystack.includes(normalizedQuery);
+      })
+    : isCustomGroupSelected
+      ? []
+      : activeGroup === "全部"
+        ? ONBOARDING_DOMAINS
+        : ONBOARDING_DOMAINS.filter((d) => d.group === activeGroup);
 
   const answeredCount = quizQuestions.filter((q) => (answers[q.id] ?? "").trim().length > 0).length;
 
@@ -224,14 +272,14 @@ export function LearningSetupWizard({
     setStep(2);
   };
 
-  const handleGenerateCustomQuiz = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const trimmed = customDomainInput.trim();
+  const triggerCustomQuizGeneration = async (domainText: string) => {
+    const trimmed = domainText.trim();
     if (!trimmed) {
       setErrorInfo({ message: "请先输入你想学习的计算机或技术领域（如 Docker、编译原理、分布式系统）。" });
       return;
     }
 
+    setCustomDomainInput(trimmed);
     setErrorInfo(null);
     setLoadingQuiz(true);
     try {
@@ -279,6 +327,11 @@ export function LearningSetupWizard({
     } finally {
       setLoadingQuiz(false);
     }
+  };
+
+  const handleGenerateCustomQuiz = async (event: React.FormEvent) => {
+    event.preventDefault();
+    await triggerCustomQuizGeneration(customDomainInput);
   };
 
   const fillAllSampleAnswers = (level: "beginner" | "proficient") => {
@@ -554,136 +607,317 @@ export function LearningSetupWizard({
       {/* STEP 1: 选择学习领域 */}
       {step === 1 && (
         <section className="matu-enter space-y-6" aria-label="选择学习领域">
-          {/* 分类筛选承托槽 */}
+          {/* 分类筛选承托槽 + 领域搜索 */}
           <div className="matu-glass-soft rounded-2xl border border-line/90 p-2.5 shadow-card">
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="领域分类筛选">
-              {(["全部", ...ONBOARDING_DOMAIN_GROUPS] as const).map((group) => {
-                const isSelected = activeGroup === group;
-                const theme = group === "全部" ? null : GROUP_THEME[group];
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="领域分类筛选">
+                {(["全部", ...ONBOARDING_DOMAIN_GROUPS, CUSTOM_DOMAIN_GROUP] as const).map((group) => {
+                  const isSelected = !normalizedQuery && activeGroup === group;
+                  const isCustomPill = group === CUSTOM_DOMAIN_GROUP;
+                  const theme =
+                    group === "全部" || isCustomPill ? null : GROUP_THEME[group];
+                  return (
+                    <button
+                      key={group}
+                      type="button"
+                      onClick={() => {
+                        setActiveGroup(group);
+                        if (searchQuery) setSearchQuery("");
+                      }}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-pill border px-3.5 py-1.5 font-display text-[13px] font-semibold transition-[background-color,border-color,color,box-shadow] duration-150",
+                        isSelected
+                          ? "border-brand bg-brand text-on-brand shadow-xs"
+                          : isCustomPill
+                            ? "border-brand-line/90 bg-brand-soft/75 text-brand-ink hover:border-brand hover:bg-brand-soft"
+                            : "border-transparent bg-surface/85 text-ink-muted hover:border-line-strong hover:bg-surface hover:text-ink"
+                      )}
+                    >
+                      {isCustomPill ? (
+                        <Compass aria-hidden="true" className="size-3.5 shrink-0" />
+                      ) : theme ? (
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "size-2 rounded-full",
+                            isSelected ? "bg-on-brand/85" : theme.dot
+                          )}
+                        />
+                      ) : null}
+                      <span>{group === "全部" ? `全部领域 (${ONBOARDING_DOMAINS.length})` : group}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* 紧凑领域搜索控件：平时呈现小搜索图标，点击展开输入框 */}
+              <div className="flex shrink-0 items-center">
+                {searchOpen || searchQuery ? (
+                  <div className="flex items-center gap-1.5 rounded-pill border border-brand-line bg-surface px-3 py-1 shadow-xs focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
+                    <Search aria-hidden="true" className="size-3.5 shrink-0 text-brand-ink" />
+                    <input
+                      ref={searchInputRef}
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") {
+                          setSearchQuery("");
+                          setSearchOpen(false);
+                        }
+                      }}
+                      placeholder="搜索领域或语言，如 SQL / Rust..."
+                      aria-label="搜索学习领域"
+                      className="w-44 bg-transparent text-[13px] text-ink placeholder:text-ink-subtle focus:outline-none sm:w-56"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery("");
+                        setSearchOpen(false);
+                      }}
+                      aria-label="关闭搜索"
+                      className="inline-flex size-5 items-center justify-center rounded-full text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
+                    >
+                      <X aria-hidden="true" className="size-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setSearchOpen(true)}
+                    aria-label="搜索学习领域"
+                    title="搜索学习领域"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-pill border border-line bg-surface/90 text-ink-muted shadow-xs transition-colors hover:border-brand-line hover:bg-brand-soft hover:text-brand-ink"
+                  >
+                    <Search aria-hidden="true" className="size-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {normalizedQuery && (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-line/75 pt-2 text-xs text-ink-muted">
+                <span>
+                  搜索「<strong className="font-semibold text-ink">{searchQuery.trim()}</strong>」找到{" "}
+                  <strong className="num font-mono text-brand-ink">{filteredDomains.length}</strong> 个内置领域
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSearchOpen(false);
+                  }}
+                  className="font-medium text-brand-ink hover:underline"
+                >
+                  清除搜索
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* 当点击「其他领域（自定义）」分类时，直接在顶部高亮展示自定义输入卡片 */}
+          {isCustomGroupSelected && !normalizedQuery && (
+            <form
+              onSubmit={handleGenerateCustomQuiz}
+              className="matu-enter rounded-2xl border-2 border-dashed border-brand bg-gradient-to-br from-brand-soft/85 via-surface/90 to-teal-soft/60 p-5 shadow-elevated backdrop-blur-md sm:p-6"
+            >
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="flex size-8 items-center justify-center rounded-control bg-brand text-on-brand shadow-xs">
+                  <Compass aria-hidden="true" className="size-4" />
+                </span>
+                <span className="font-display text-base font-bold text-ink">其他领域（自定义输入）</span>
+                <Badge tone="brand">AI 现场出 3 题</Badge>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-ink-muted sm:text-[13.5px]">
+                输入任意计算机或技术方向，AI 将即时为你生成 3 道阶梯诊断题并编排专属知识树与练习代码。
+              </p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <input
+                  ref={customInputRef}
+                  type="text"
+                  maxLength={80}
+                  value={customDomainInput}
+                  onChange={(e) => setCustomDomainInput(e.target.value)}
+                  placeholder="输入你想学习的技术领域，例如：Redis 缓存与高可用"
+                  className="min-h-11 w-full min-w-0 rounded-control border border-brand-line/80 bg-surface px-4 text-sm text-ink shadow-xs placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none sm:w-auto sm:min-w-[16rem] sm:flex-1"
+                />
+                <button
+                  type="submit"
+                  disabled={loadingQuiz || !customDomainInput.trim()}
+                  className={buttonClass({ size: "lg", className: "shadow-brand" })}
+                >
+                  {loadingQuiz ? (
+                    <>
+                      <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                      正在生成 3 道诊断题...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles aria-hidden="true" className="size-4" />
+                      生成自定义摸底题
+                    </>
+                  )}
+                </button>
+              </div>
+              <div className="mt-3.5 flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+                <span className="mr-1 font-medium text-ink-subtle">热门自定义灵感：</span>
+                {CUSTOM_DOMAIN_EXAMPLES.map((example) => (
+                  <button
+                    key={example}
+                    type="button"
+                    onClick={() => setCustomDomainInput(example)}
+                    className="rounded-pill border border-line bg-surface/90 px-2.5 py-1 text-xs font-medium text-ink-muted transition-colors hover:border-brand hover:bg-brand-soft hover:text-brand-ink"
+                  >
+                    {example}
+                  </button>
+                ))}
+              </div>
+            </form>
+          )}
+
+          {/* 搜索无内置命中时，提供一键转为自定义领域入口 */}
+          {normalizedQuery && filteredDomains.length === 0 && (
+            <div className="matu-enter matu-glass-strong rounded-2xl border border-brand-line p-6 text-center shadow-card">
+              <p className="font-display text-base font-bold text-ink">
+                14 个预设领域中未找到「{searchQuery.trim()}」
+              </p>
+              <p className="mt-1.5 text-sm text-ink-muted">
+                没关系，码途支持任意自定义技术主题——可直接让 AI 现场为你生成 3 道阶梯摸底题。
+              </p>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  disabled={loadingQuiz}
+                  onClick={() => void triggerCustomQuizGeneration(searchQuery.trim())}
+                  className={buttonClass({ size: "md", className: "shadow-brand" })}
+                >
+                  {loadingQuiz ? (
+                    <>
+                      <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                      正在生成 3 道诊断题...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles aria-hidden="true" className="size-4" />
+                      以「{searchQuery.trim()}」自定义生成摸底题
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSearchOpen(false);
+                  }}
+                  className={buttonClass({ variant: "secondary", size: "md" })}
+                >
+                  返回查看全部领域
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* 14 大领域分色卡片网格（桌面 3 列、超宽 2xl 4 列，避免 1280px 挤压换行） */}
+          {filteredDomains.length > 0 && (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+              {filteredDomains.map((domain) => {
+                const theme = GROUP_THEME[domain.group];
+                const isRealSandbox = domain.sandboxMode !== "ai-dry-run";
                 return (
                   <button
-                    key={group}
+                    key={domain.id}
                     type="button"
-                    onClick={() => setActiveGroup(group)}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-pill border px-3.5 py-1.5 font-display text-[13px] font-semibold transition-[background-color,border-color,color,box-shadow] duration-150",
-                      isSelected
-                        ? "border-brand bg-brand text-on-brand shadow-xs"
-                        : "border-transparent bg-surface/85 text-ink-muted hover:border-line-strong hover:bg-surface hover:text-ink"
-                    )}
+                    onClick={() => handleSelectPresetDomain(domain)}
+                    className="matu-glass-strong group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-line/90 text-left shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand hover:shadow-elevated motion-safe:hover:-translate-y-0.5"
                   >
-                    {theme && (
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "size-2 rounded-full",
-                          isSelected ? "bg-on-brand/85" : theme.dot
-                        )}
-                      />
-                    )}
-                    <span>{group === "全部" ? `全部领域 (${ONBOARDING_DOMAINS.length})` : group}</span>
+                    {/* 顶部按学科分类着色条 */}
+                    <div className={cn("h-1.5 w-full opacity-90 transition-opacity group-hover:opacity-100", theme.topBar)} />
+
+                    <div className="flex flex-1 flex-col p-4 sm:p-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1.5 rounded-pill border px-2.5 py-0.5 text-[11px] font-semibold",
+                            theme.pill
+                          )}
+                        >
+                          <span className={cn("size-1.5 rounded-full", theme.dot)} aria-hidden="true" />
+                          {domain.group}
+                        </span>
+                        <Badge tone={isRealSandbox ? "success" : "neutral"}>
+                          {domain.sandboxLabel}
+                        </Badge>
+                      </div>
+
+                      <h2 className="mt-3 font-display text-[17px] font-bold tracking-tight text-ink transition-colors group-hover:text-brand-ink">
+                        {domain.title}
+                      </h2>
+                      <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{domain.tagline}</p>
+                    </div>
+
+                    {/* 沉降底部场景与进入指示条 */}
+                    <div className="flex items-center justify-between gap-2 border-t border-line bg-surface-muted/65 px-4 py-2.5 text-xs text-ink-muted transition-colors group-hover:bg-brand-soft/60 sm:px-5">
+                      <span className="truncate font-medium">{domain.scenario}</span>
+                      <span className="inline-flex shrink-0 items-center gap-1 font-display font-semibold text-brand-ink">
+                        开始摸底
+                        <ArrowRight
+                          aria-hidden="true"
+                          className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
+                        />
+                      </span>
+                    </div>
                   </button>
                 );
               })}
             </div>
-          </div>
+          )}
 
-          {/* 14 大领域分色卡片网格（桌面 3 列、超宽 2xl 4 列，避免 1280px 挤压换行） */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-            {filteredDomains.map((domain) => {
-              const theme = GROUP_THEME[domain.group];
-              const isRealSandbox = domain.sandboxMode !== "ai-dry-run";
-              return (
+          {/* 底部自定义领域专属渐变卡片（当未单独切到自定义分类且非空搜索时保底保留） */}
+          {!isCustomGroupSelected && (!normalizedQuery || filteredDomains.length > 0) && (
+            <form
+              onSubmit={handleGenerateCustomQuiz}
+              className="rounded-2xl border-2 border-dashed border-brand-line bg-gradient-to-br from-brand-soft/80 via-surface/85 to-teal-soft/55 p-5 shadow-card backdrop-blur-md sm:p-6"
+            >
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="flex size-8 items-center justify-center rounded-control bg-brand text-on-brand shadow-xs">
+                  <Compass aria-hidden="true" className="size-4" />
+                </span>
+                <span className="font-display text-base font-bold text-ink">其他领域（自定义输入）</span>
+                <Badge tone="brand">AI 现场出 3 题</Badge>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-ink-muted sm:text-[13.5px]">
+                想学上述 14 个主流方向之外的主题？输入任意技术或学科方向（如「Docker 与 Kubernetes」「编译原理」「Redis 底层原理」「Flutter」），AI 将即时生成 3 道阶梯诊断题。
+              </p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <input
+                  type="text"
+                  maxLength={80}
+                  value={customDomainInput}
+                  onChange={(e) => setCustomDomainInput(e.target.value)}
+                  placeholder="输入你想学习的技术领域，例如：Redis 缓存与高可用"
+                  className="min-h-11 w-full min-w-0 rounded-control border border-brand-line/80 bg-surface px-4 text-sm text-ink shadow-xs placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none sm:w-auto sm:min-w-[16rem] sm:flex-1"
+                />
                 <button
-                  key={domain.id}
-                  type="button"
-                  onClick={() => handleSelectPresetDomain(domain)}
-                  className="matu-glass-strong group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-line/90 text-left shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand hover:shadow-elevated motion-safe:hover:-translate-y-0.5"
+                  type="submit"
+                  disabled={loadingQuiz || !customDomainInput.trim()}
+                  className={buttonClass({ size: "lg", className: "shadow-brand" })}
                 >
-                  {/* 顶部按学科分类着色条 */}
-                  <div className={cn("h-1.5 w-full opacity-90 transition-opacity group-hover:opacity-100", theme.topBar)} />
-
-                  <div className="flex flex-1 flex-col p-4 sm:p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-1.5 rounded-pill border px-2.5 py-0.5 text-[11px] font-semibold",
-                          theme.pill
-                        )}
-                      >
-                        <span className={cn("size-1.5 rounded-full", theme.dot)} aria-hidden="true" />
-                        {domain.group}
-                      </span>
-                      <Badge tone={isRealSandbox ? "success" : "neutral"}>
-                        {domain.sandboxLabel}
-                      </Badge>
-                    </div>
-
-                    <h2 className="mt-3 font-display text-[17px] font-bold tracking-tight text-ink transition-colors group-hover:text-brand-ink">
-                      {domain.title}
-                    </h2>
-                    <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{domain.tagline}</p>
-                  </div>
-
-                  {/* 沉降底部场景与进入指示条 */}
-                  <div className="flex items-center justify-between gap-2 border-t border-line bg-surface-muted/65 px-4 py-2.5 text-xs text-ink-muted transition-colors group-hover:bg-brand-soft/60 sm:px-5">
-                    <span className="truncate font-medium">{domain.scenario}</span>
-                    <span className="inline-flex shrink-0 items-center gap-1 font-display font-semibold text-brand-ink">
-                      开始摸底
-                      <ArrowRight
-                        aria-hidden="true"
-                        className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
-                      />
-                    </span>
-                  </div>
+                  {loadingQuiz ? (
+                    <>
+                      <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                      正在生成 3 道诊断题...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles aria-hidden="true" className="size-4" />
+                      生成自定义摸底题
+                    </>
+                  )}
                 </button>
-              );
-            })}
-          </div>
-
-          {/* 底部自定义领域专属渐变卡片 */}
-          <form
-            onSubmit={handleGenerateCustomQuiz}
-            className="rounded-2xl border-2 border-dashed border-brand-line bg-gradient-to-br from-brand-soft/80 via-surface/85 to-teal-soft/55 p-5 shadow-card backdrop-blur-md sm:p-6"
-          >
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="flex size-8 items-center justify-center rounded-control bg-brand text-on-brand shadow-xs">
-                <Compass aria-hidden="true" className="size-4" />
-              </span>
-              <span className="font-display text-base font-bold text-ink">其他领域（自定义输入）</span>
-              <Badge tone="brand">AI 现场出 3 题</Badge>
-            </div>
-            <p className="mt-2 text-xs leading-relaxed text-ink-muted sm:text-[13.5px]">
-              想学上述 14 个主流方向之外的主题？输入任意技术或学科方向（如「Docker 与 Kubernetes」「编译原理」「Redis 底层原理」「Flutter」），AI 将即时生成 3 道阶梯诊断题。
-            </p>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <input
-                type="text"
-                maxLength={80}
-                value={customDomainInput}
-                onChange={(e) => setCustomDomainInput(e.target.value)}
-                placeholder="输入你想学习的技术领域，例如：Redis 缓存与高可用"
-                className="min-h-11 w-full min-w-0 rounded-control border border-brand-line/80 bg-surface px-4 text-sm text-ink shadow-xs placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none sm:w-auto sm:min-w-[16rem] sm:flex-1"
-              />
-              <button
-                type="submit"
-                disabled={loadingQuiz || !customDomainInput.trim()}
-                className={buttonClass({ size: "lg", className: "shadow-brand" })}
-              >
-                {loadingQuiz ? (
-                  <>
-                    <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-                    正在生成 3 道诊断题...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles aria-hidden="true" className="size-4" />
-                    生成自定义摸底题
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
+              </div>
+            </form>
+          )}
         </section>
       )}
 
@@ -960,9 +1194,19 @@ export function LearningSetupWizard({
                 </span>
               </div>
 
-              <h2 className="mt-3.5 font-display text-xl font-bold text-ink sm:text-2xl">
-                {generatedRoadmap.track.title}
-              </h2>
+              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-display text-xl font-bold text-ink sm:text-2xl">
+                  {generatedRoadmap.track.title}
+                </h2>
+                <button
+                  type="button"
+                  onClick={handleEnterWorkbench}
+                  className={buttonClass({ size: "md", className: "font-display font-semibold shadow-brand" })}
+                >
+                  进入苏格拉底学习工作台
+                  <ArrowRight aria-hidden="true" className="size-4" />
+                </button>
+              </div>
               <p className="mt-3 rounded-xl border border-brand-line/70 border-l-4 border-l-brand bg-brand-soft/45 px-4 py-3.5 text-sm leading-relaxed text-ink">
                 {generatedRoadmap.diagnosisSummary}
               </p>
@@ -1039,34 +1283,36 @@ export function LearningSetupWizard({
                 })}
               </ol>
 
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
-                <div className="flex flex-wrap gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setStep(2)}
-                    className={buttonClass({ variant: "secondary", size: "md" })}
-                  >
-                    <ArrowLeft aria-hidden="true" className="size-4" />
-                    修改摸底作答
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStep(1)}
-                    className={buttonClass({ variant: "secondary", size: "md" })}
-                  >
-                    <ArrowLeftRight aria-hidden="true" className="size-4" />
-                    更换学习领域
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleEnterWorkbench}
-                  className={buttonClass({ size: "lg", className: "font-display text-[15px] font-semibold shadow-brand" })}
-                >
-                  进入苏格拉底学习工作台
-                  <ArrowRight aria-hidden="true" className="size-4" />
-                </button>
-              </div>
+            </div>
+          </div>
+
+          {/* 吸底操作栏：浏览路线任意位置均可一键进入工作台，主按钮置左避开右下角悬浮角标 */}
+          <div className="matu-glass-strong sticky bottom-14 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-line/85 px-4 py-3 shadow-elevated sm:bottom-4 sm:px-5 sm:pr-16">
+            <button
+              type="button"
+              onClick={handleEnterWorkbench}
+              className={buttonClass({ size: "lg", className: "font-display text-[15px] font-semibold shadow-brand" })}
+            >
+              进入苏格拉底学习工作台
+              <ArrowRight aria-hidden="true" className="size-4" />
+            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setStep(2)}
+                className={buttonClass({ variant: "secondary", size: "md" })}
+              >
+                <ArrowLeft aria-hidden="true" className="size-4" />
+                修改摸底作答
+              </button>
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className={buttonClass({ variant: "secondary", size: "md" })}
+              >
+                <ArrowLeftRight aria-hidden="true" className="size-4" />
+                更换学习领域
+              </button>
             </div>
           </div>
         </section>

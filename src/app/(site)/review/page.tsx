@@ -34,12 +34,38 @@ const REVIEW_STAGES = [
   { days: 14, label: "14 天" },
 ];
 
-function buildSampleAnswer(item: { mistakeKey: string; summary: string }): string {
+function buildSampleAnswer(item: {
+  mistakeKey: string;
+  summary: string;
+  questionPrompt?: string;
+}): string {
+  const prompt = item.questionPrompt ?? "";
   if (item.mistakeKey === "null_equals_null") {
+    if (/devices|status/i.test(prompt)) {
+      return [
+        "关键点：NULL 表示“未知”，任何与 NULL 的比较（包括 NULL = NULL、status <> 'online'）结果都是 UNKNOWN 而非 TRUE。WHERE 只保留条件为 TRUE 的行，所以直接用 = / <> 比较会漏掉 NULL 行。",
+        "正确写法：SELECT id FROM devices WHERE status <> 'online' OR status IS NULL;",
+        "逐行推导：id=1(offline) 保留；id=2(online) 排除；id=3(NULL) 由 IS NULL 命中保留；id=4(offline) 保留。最终返回 1、3、4。",
+      ].join("\n");
+    }
+    if (/employees|dept/i.test(prompt)) {
+      return [
+        "关键点：NULL 表示“未知”，NULL != 'ENG' 的求值结果是 UNKNOWN 而非 TRUE；WHERE 只保留求值为 TRUE 的行，因此 dept 为 NULL 的行会被排除。",
+        "正确写法：若要包含未知部门的员工，必须显式写 WHERE dept != 'ENG' OR dept IS NULL;",
+        "逐行推导：张三('ENG') 为 FALSE 排除；李四('HR') 为 TRUE 保留；王五(NULL) 单独写 != 'ENG' 会被过滤，加上 OR dept IS NULL 后才会被保留。",
+      ].join("\n");
+    }
+    if (/email/i.test(prompt)) {
+      return [
+        "关键点：NULL 表示“未知值”，不是空字符串。任何值与 NULL 用 = 或 <> 比较（包括 email = NULL）都会得到 UNKNOWN（既非 TRUE 也非 FALSE），而 WHERE 只保留条件为 TRUE 的行，因此会返回 0 行或漏掉 NULL 行。",
+        "正确写法：判断空值必须用 IS NULL（例如 WHERE email IS NULL）；过滤不等于某值且保留空值时需写 OR email IS NULL。",
+        "验证思路：先用三值逻辑（TRUE / FALSE / UNKNOWN）逐行判断条件，再确认 NULL 行是否被显式覆盖。",
+      ].join("\n");
+    }
     return [
-      "关键点：NULL 表示“未知”，任何与 NULL 的比较（包括 NULL = NULL、status <> 'online'）结果都是 UNKNOWN 而非 TRUE。WHERE 只保留条件为 TRUE 的行，所以直接用 = / <> 比较会漏掉 NULL 行。",
-      "正确写法：SELECT id FROM devices WHERE status <> 'online' OR status IS NULL;",
-      "逐行推导：id=1(offline) 保留；id=2(online) 排除；id=3(NULL) 由 IS NULL 命中保留；id=4(offline) 保留。最终返回 1、3、4。",
+      "关键点：SQL 中的 NULL 表示“未知”而非普通值，任何普通比较运算符（=、!=、<>、<、>）遇到 NULL 都会求值为 UNKNOWN，而 WHERE 只保留结果为 TRUE 的行。",
+      "正确做法：判断空值必须使用 IS NULL / IS NOT NULL；做反向不等筛选且需要保留空值行时，必须显式补上 OR <列> IS NULL。",
+      "验证思路：按题目数据逐行带入三值逻辑（TRUE / FALSE / UNKNOWN）核对最终保留的行集合。",
     ].join("\n");
   }
   return `我过去卡在：${item.summary}。现在我会先拆解题目中的关键概念与边界条件，再用具体数据逐行推导，避免把未知值或特殊值当作普通值处理。`;
@@ -110,7 +136,12 @@ export default function ReviewPage() {
     setFeedback({ ok: true, text: "已启用自备 API Key（仅存当前内存，刷新页面即失效）。" });
   };
 
-  const handleFillSample = (item: { id: string; mistakeKey: string; summary: string }) => {
+  const handleFillSample = (item: {
+    id: string;
+    mistakeKey: string;
+    summary: string;
+    questionPrompt?: string;
+  }) => {
     setDraftAnswers((prev) => ({ ...prev, [item.id]: buildSampleAnswer(item) }));
   };
 
@@ -328,7 +359,11 @@ export default function ReviewPage() {
           }
           action={
             <div className="flex flex-wrap items-center justify-center gap-2">
-              <Link href="/learn" className={buttonClass({ variant: "inverse", size: "md" })}>
+              <Link
+                href="/learn"
+                prefetch={false}
+                className={buttonClass({ variant: "inverse", size: "md" })}
+              >
                 <span>去工作台答题触发误区</span>
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
               </Link>

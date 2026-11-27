@@ -67,7 +67,7 @@ export function LearnWorkbenchClient({
   };
 
   return (
-    <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)] px-3 pt-4 pb-6 sm:px-6 lg:h-[calc(100dvh-var(--nav-h))] lg:min-h-[480px] lg:grid-cols-[15rem_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:p-0 xl:grid-cols-[16.5rem_minmax(0,1fr)] 2xl:grid-cols-[17.5rem_minmax(0,1fr)]">
+    <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)] px-3 pt-4 pb-12 sm:px-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:p-0 xl:h-[calc(100dvh-var(--nav-h))] xl:min-h-[540px] xl:grid-cols-[16.5rem_minmax(0,1fr)] 2xl:grid-cols-[17.5rem_minmax(0,1fr)]">
       <header className="mb-4 flex w-full flex-wrap items-center justify-between gap-2.5 lg:col-start-2 lg:row-start-1 lg:mb-0 lg:px-5 lg:pt-3.5 lg:pb-2.5 xl:px-6 xl:pt-4 xl:pb-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="font-display text-lg font-bold tracking-tight text-ink sm:text-xl xl:text-2xl">
@@ -169,7 +169,7 @@ export function LearnWorkbenchClient({
 
       <div
         className={cn(
-          "min-h-0 min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:border-r lg:border-line/90 lg:bg-surface/85 lg:backdrop-blur-md",
+          "min-h-0 min-w-0 lg:sticky lg:top-[var(--nav-h)] lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:h-[calc(100dvh-var(--nav-h))] lg:border-r lg:border-line/90 lg:bg-surface/85 lg:backdrop-blur-md xl:static xl:h-auto",
           mobilePane === "tree" ? "block" : "hidden lg:block"
         )}
       >
@@ -182,17 +182,17 @@ export function LearnWorkbenchClient({
 
       <div
         className={cn(
-          "grid min-h-0 min-w-0 gap-3.5 lg:col-start-2 lg:row-start-2 lg:px-5 lg:pb-4 xl:gap-4 xl:px-6 xl:pb-5",
+          "grid min-h-0 min-w-0 gap-3.5 lg:col-start-2 lg:row-start-2 lg:px-5 lg:pb-12 xl:gap-4 xl:px-6 xl:pb-5",
           showSandboxDesktop
             ? desktopSplit === "side"
-              ? "grid-cols-1 lg:grid-rows-[minmax(0,1.05fr)_minmax(0,0.95fr)] xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] xl:grid-rows-1"
-              : "grid-cols-1 lg:grid-rows-[minmax(0,1.05fr)_minmax(0,0.95fr)]"
+              ? "grid-cols-1 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] xl:grid-rows-1"
+              : "grid-cols-1 xl:grid-rows-[minmax(0,1.05fr)_minmax(0,0.95fr)]"
             : "grid-cols-1"
         )}
       >
         <div
           className={cn(
-            "min-h-[68dvh] min-w-0 lg:min-h-0",
+            "min-h-[68dvh] min-w-0 lg:min-h-[500px] xl:min-h-0",
             mobilePane === "chat" ? "block" : "hidden lg:block"
           )}
         >
@@ -205,7 +205,7 @@ export function LearnWorkbenchClient({
 
         <div
           className={cn(
-            "min-h-[68dvh] min-w-0 lg:min-h-0",
+            "min-h-[68dvh] min-w-0 lg:min-h-[420px] xl:min-h-0",
             mobilePane === "code"
               ? "block"
               : showSandboxDesktop

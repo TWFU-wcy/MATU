@@ -12,6 +12,7 @@ import {
   GUEST_DEFAULT_TRIAL_TURNS,
 } from "../domain-logic.ts";
 import type {
+  ChatMessageItem,
   HintTier,
   LearnerBackground,
   LedgerEntry,
@@ -152,6 +153,8 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
   let loadedFromStorage = false;
   // In-memory ONLY BYOK key — NEVER persisted to sessionStorage or serialized to snapshots
   let memoryUserApiKey = "";
+  // 按节点分桶缓存对话历史，切去查看其他节点再切回时不丢失当前节点追问上下文
+  const messagesByNode = new Map<string, ChatMessageItem[]>();
   let inFlightAbortController: AbortController | null = null;
   let reviewInFlightAbortController: AbortController | null = null;
   const listeners = new Set<() => void>();
@@ -426,29 +429,36 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
               : 0;
         const nextQuestion = questions[nextQIdx] ?? questions[0];
 
-        commit((prev) => ({
-          ...prev,
-          learn: {
-            ...prev.learn,
-            activeNodeCode: code,
-            activeQuestionIndex: nextQIdx,
-            currentHintTier: 0,
-            noProgressCount: 0,
-            lastApiError: null,
-            messages: [
-              {
-                id: makeId("msg-switch"),
-                role: "assistant",
-                content: `已切换到节点 **${code}**。先写下你的判断，并用题目中的关键边界说明理由；你也可以直接在代码台先实验再发给我。`,
-                status: "completed",
-                hintTier: 0,
-                questionId: nextQuestion?.questionId,
-                checkType: nextQuestion?.checkType,
-                createdAt: nowTimeLabel(),
-              },
-            ],
-          },
-        }));
+        commit((prev) => {
+          messagesByNode.set(prev.learn.activeNodeCode, prev.learn.messages);
+          const restoredMessages = messagesByNode.get(code);
+          return {
+            ...prev,
+            learn: {
+              ...prev.learn,
+              activeNodeCode: code,
+              activeQuestionIndex: nextQIdx,
+              currentHintTier: 0,
+              noProgressCount: 0,
+              lastApiError: null,
+              messages:
+                restoredMessages && restoredMessages.length > 0
+                  ? restoredMessages
+                  : [
+                      {
+                        id: makeId("msg-switch"),
+                        role: "assistant",
+                        content: `已切换到节点 **${code}**。先写下你的判断，并用题目中的关键边界说明理由；你也可以直接在代码台先实验再发给我。`,
+                        status: "completed",
+                        hintTier: 0,
+                        questionId: nextQuestion?.questionId,
+                        checkType: nextQuestion?.checkType,
+                        createdAt: nowTimeLabel(),
+                      },
+                    ],
+            },
+          };
+        });
         return { ok: true };
       },
 
@@ -461,6 +471,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
 
       applyCustomRoadmap: (payload: RoadmapApplyPayload) => {
         abortInFlight();
+        messagesByNode.clear();
         const startCode =
           payload.nodes.find((n) => n.code === payload.recommendedStartNodeCode)?.code ??
           payload.nodes[0]?.code ??
@@ -507,6 +518,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
 
       resetRoadmap: () => {
         abortInFlight();
+        messagesByNode.clear();
         commit((prev) => ({
           ...prev,
           learn: {
