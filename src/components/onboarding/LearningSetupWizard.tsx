@@ -473,7 +473,7 @@ export function LearningSetupWizard({
               定制你的专属计算机学习路线
             </h1>
             <p className="max-w-2xl text-sm leading-relaxed text-hero-ink-soft">
-              14 大主流领域本地秒出 3 题摸底（0 模型消耗），也支持输入任意冷门方向。完成 3 题诊断后，AI 将编排 5~6 节点前置知识树并匹配实时代码台。
+              14 大主流领域本地秒出 3 题摸底（0 模型消耗），也支持输入任意冷门方向。完成 3 题诊断后，AI 将按你当前水平聚焦编排本阶段 5~6 个核心主干节点并匹配实时代码台。
             </p>
           </div>
         </div>
@@ -1164,7 +1164,7 @@ export function LearningSetupWizard({
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone="success">诊断完成</Badge>
                   <Badge tone="info" mono>
-                    {generatedRoadmap.nodes.length} 个前置有序节点
+                    本阶段 · {generatedRoadmap.nodes.length} 个核心节点
                   </Badge>
                   <Badge tone="neutral">
                     <Code2 aria-hidden="true" className="mr-1 inline size-3" />
@@ -1191,6 +1191,12 @@ export function LearningSetupWizard({
               </div>
               <p className="mt-3 rounded-xl border border-brand-line/70 border-l-4 border-l-brand bg-brand-soft/45 px-4 py-3.5 text-sm leading-relaxed text-ink">
                 {generatedRoadmap.diagnosisSummary}
+              </p>
+              <p className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-relaxed text-ink-subtle">
+                <span className="font-semibold text-ink-muted">阶段式路线说明：</span>
+                <span>
+                  本路线精选你现阶段最值得攻克的 {generatedRoadmap.nodes.length} 个核心主干关口（每关均需通过概念、边界与实战三维验证），并非泛泛罗列全学科目录；学完后可点击「重新定制路线」输入进阶目标，继续生成下一阶段路线。
+                </span>
               </p>
 
               <ol className="mt-5 grid gap-3.5 sm:grid-cols-2">
