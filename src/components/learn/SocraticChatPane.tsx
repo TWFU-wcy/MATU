@@ -5,7 +5,6 @@ import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "reac
 import { ArrowDown, ArrowUp, Eye, KeyRound, Loader2, Sparkles } from "lucide-react";
 import type { SendCodeToTutorPayload } from "@/components/learn/CodeSandboxPanel";
 import { Alert } from "@/components/ui/Alert";
-import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { QuestionText } from "@/components/ui/QuestionText";
@@ -37,10 +36,12 @@ export function SocraticChatPane({
   ref,
   nodes,
   questionsByNode,
+  wide = false,
 }: {
   ref?: Ref<SocraticChatPaneHandle>;
   nodes: PublicCourseNode[];
   questionsByNode: Record<string, NodeQuestionPrompt[]>;
+  wide?: boolean;
 }) {
   const {
     activeNodeCode,
@@ -218,25 +219,18 @@ export function SocraticChatPane({
           tabIndex={-1}
           className="slim-scroll h-full overflow-y-auto outline-none"
         >
-          <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
+          <div className={cn("mx-auto w-full px-4 sm:px-6", wide ? "max-w-5xl" : "max-w-3xl")}>
             <section
               key={currentQuestion?.questionId ?? activeNodeCode}
               className="matu-enter border-b border-line py-4 sm:py-5"
               aria-labelledby="current-question-heading"
             >
-              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 id="current-question-heading" className="text-sm font-semibold text-brand-ink">
-                    当前问题
-                  </h3>
-                  {currentQuestion && (
-                    <Badge tone="neutral" mono>
-                      {currentQuestion.questionId}
-                    </Badge>
-                  )}
-                </div>
+              <div className="mb-2 flex items-baseline justify-between gap-2">
+                <h3 id="current-question-heading" className="text-sm font-semibold text-brand-ink">
+                  当前问题
+                </h3>
                 {currentHintTier > 0 && (
-                  <span className="text-xs text-ink-muted">提示级别 Tier {currentHintTier}</span>
+                  <span className="text-xs text-ink-muted">提示 Tier {currentHintTier}</span>
                 )}
               </div>
               <div className="text-sm leading-[1.8] break-words whitespace-pre-line text-ink sm:text-base">
@@ -320,7 +314,7 @@ export function SocraticChatPane({
       </div>
 
       <form onSubmit={handleSend} className="shrink-0 border-t border-line bg-surface px-4 py-3 sm:px-6">
-        <div className="mx-auto max-w-3xl space-y-2">
+        <div className={cn("mx-auto space-y-2", wide ? "max-w-5xl" : "max-w-3xl")}>
           {activeRequest && (
             <div className="matu-enter flex flex-wrap items-center justify-between gap-2 rounded-control border border-info-line bg-info-soft px-3 py-2 text-xs text-info">
               <span role="status" className="flex items-center gap-2">
@@ -350,38 +344,40 @@ export function SocraticChatPane({
             </Alert>
           )}
 
-          {/* 评委快捷填入示范回答胶囊 + 剩余体验轮次 */}
+          {/* 精简快捷示范胶囊 */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-subtle">
                 <Sparkles aria-hidden="true" className="size-3 text-brand-ink" />
-                快捷示范回答：
+                快捷填入：
               </span>
               <button
                 type="button"
                 disabled={Boolean(activeRequest)}
+                title={judgePreset.misconceptionLabel}
                 onClick={() => {
                   setInput(judgePreset.misconceptionAnswer);
                   setAttachedCodeContext(undefined);
                 }}
-                className="rounded-pill border border-warning-line bg-warning-soft px-2.5 py-1 text-[11px] font-medium text-warning transition-opacity hover:opacity-85 disabled:opacity-50"
+                className="rounded-pill border border-warning-line bg-warning-soft px-2.5 py-0.5 text-[11px] font-medium text-warning transition-opacity hover:opacity-85 disabled:opacity-50"
               >
-                {judgePreset.misconceptionLabel}
+                典型误区
               </button>
               <button
                 type="button"
                 disabled={Boolean(activeRequest)}
+                title={judgePreset.correctLabel}
                 onClick={() => {
                   setInput(judgePreset.correctAnswer);
                   setAttachedCodeContext(undefined);
                 }}
-                className="rounded-pill border border-success-line bg-success-soft px-2.5 py-1 text-[11px] font-medium text-success transition-opacity hover:opacity-85 disabled:opacity-50"
+                className="rounded-pill border border-success-line bg-success-soft px-2.5 py-0.5 text-[11px] font-medium text-success transition-opacity hover:opacity-85 disabled:opacity-50"
               >
-                {judgePreset.correctLabel}
+                参考思路
               </button>
             </div>
-            <span className="num font-mono text-[11px] text-ink-muted">
-              {hasUserApiKey ? "自备 Key 模式" : `剩余 ${remainingTurns} / ${guestMaxTurns} 轮`}
+            <span className="num font-mono text-[11px] text-ink-subtle">
+              {hasUserApiKey ? "自备 Key" : `余 ${remainingTurns}/${guestMaxTurns} 轮`}
             </span>
           </div>
 

@@ -68,6 +68,7 @@ export function Navbar() {
 
   const remainingTurns = Math.max(0, guestMaxTurns - guestTurnsUsed);
   const dueCount = misconceptions.filter((m) => m.isDueToday).length;
+  const isWorkbenchLayout = pathname === "/learn" && hasCompletedOnboarding;
 
   return (
     <header
@@ -77,55 +78,83 @@ export function Navbar() {
         mobileHidden && "-translate-y-full"
       )}
     >
-      <div className="mx-auto flex h-[4.25rem] max-w-[96rem] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-10 xl:px-12">
-        <div className="flex min-w-0 items-center gap-3 lg:gap-5 xl:gap-8">
-          <Logo className="shrink-0" />
-
-          <nav
-            aria-label="主导航"
-            className="hidden items-center gap-0.5 rounded-pill border border-line/85 bg-surface/80 p-1 shadow-card md:flex lg:gap-1"
+      <div
+        className={cn(
+          "relative flex h-[4.25rem] w-full items-center",
+          isWorkbenchLayout
+            ? "px-3 sm:px-6 lg:px-0"
+            : "px-3 sm:px-6 lg:pl-6 lg:pr-10 xl:pr-12 min-[1800px]:px-0"
+        )}
+      >
+        <div
+          className={cn(
+            "flex h-full w-full items-center justify-between gap-2 sm:gap-3",
+            isWorkbenchLayout
+              ? "lg:pr-5 xl:pr-6"
+              : "min-[1800px]:mx-auto min-[1800px]:max-w-[96rem] min-[1800px]:px-12"
+          )}
+        >
+          <div
+            className={cn(
+              "flex min-w-0 items-center gap-3 lg:gap-5 xl:gap-6",
+              isWorkbenchLayout &&
+                "lg:pl-[calc(15rem+1.25rem)] xl:pl-[calc(16.5rem+1.5rem)] 2xl:pl-[calc(17.5rem+1.5rem)]"
+            )}
           >
-            {NAV_ITEMS.map((item) => {
-              const active = pathname === item.href;
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  prefetch={false}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill px-2.5 py-1.5 font-display text-[13.5px] font-semibold tracking-[0.01em] transition-[background-color,color,box-shadow] duration-150 lg:gap-2 lg:px-3.5 lg:text-[14.5px] xl:px-4 xl:text-[15px]",
-                    active
-                      ? "bg-brand text-on-brand shadow-xs"
-                      : "text-ink-muted hover:bg-surface-muted hover:text-ink"
-                  )}
-                >
-                  <Icon
-                    aria-hidden="true"
-                    className={cn(
-                      "hidden h-4 w-4 shrink-0 transition-colors lg:inline-block",
-                      active ? "text-on-brand" : "text-ink-subtle"
-                    )}
-                  />
-                  <span>{item.label}</span>
-                  {item.href === "/review" && dueCount > 0 && (
-                    <span
-                      className={cn(
-                        "num inline-flex h-5 min-w-5 items-center justify-center rounded-pill px-1.5 font-mono text-[11px] font-bold",
-                        active ? "bg-white/20 text-on-brand" : "bg-danger text-on-danger"
-                      )}
-                    >
-                      {dueCount}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
+            <Logo
+              className={cn(
+                "shrink-0",
+                isWorkbenchLayout
+                  ? "lg:absolute lg:top-1/2 lg:left-5 lg:-translate-y-1/2 lg:z-10"
+                  : "min-[1800px]:absolute min-[1800px]:top-1/2 min-[1800px]:left-6 min-[1800px]:-translate-y-1/2 min-[1800px]:z-10"
+              )}
+            />
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 lg:gap-2.5">
+            <nav
+              aria-label="主导航"
+              className="hidden items-center gap-0.5 rounded-pill border border-line/85 bg-surface/80 p-1 shadow-card md:flex lg:gap-1"
+            >
+              {NAV_ITEMS.map((item) => {
+                const active = pathname === item.href;
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    prefetch={false}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill px-2.5 py-1.5 font-display text-[13.5px] font-semibold tracking-[0.01em] transition-[background-color,color,box-shadow] duration-150 lg:gap-2 lg:px-3.5 lg:text-[14.5px] xl:px-4 xl:text-[15px]",
+                      active
+                        ? "bg-brand text-on-brand shadow-xs"
+                        : "text-ink-muted hover:bg-surface-muted hover:text-ink"
+                    )}
+                  >
+                    <Icon
+                      aria-hidden="true"
+                      className={cn(
+                        "hidden h-4 w-4 shrink-0 transition-colors lg:inline-block",
+                        active ? "text-on-brand" : "text-ink-subtle"
+                      )}
+                    />
+                    <span>{item.label}</span>
+                    {item.href === "/review" && dueCount > 0 && (
+                      <span
+                        className={cn(
+                          "num inline-flex h-5 min-w-5 items-center justify-center rounded-pill px-1.5 font-mono text-[11px] font-bold",
+                          active ? "bg-white/20 text-on-brand" : "bg-danger text-on-danger"
+                        )}
+                      >
+                        {dueCount}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 lg:gap-2.5">
           <ThemeToggle className="shrink-0" />
 
           <Link
@@ -167,6 +196,7 @@ export function Navbar() {
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
             </Link>
           )}
+          </div>
         </div>
       </div>
 

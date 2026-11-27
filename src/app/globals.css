@@ -19,8 +19,8 @@
   --matu-ink-muted: #464f5e;
   --matu-ink-subtle: #5f697a;
 
-  --matu-line: #d4dce9;
-  --matu-line-strong: #8794ab;
+  --matu-line: #c2cde0;
+  --matu-line-strong: #7d8ba3;
 
   --matu-brand: #1e4be0;
   --matu-brand-strong: #1533ab;
@@ -88,6 +88,9 @@
   --matu-accent-rose-soft: #fdeef3;
   --matu-accent-rose-line: #f4c3d3;
 
+  --matu-shadow-card: 0 0 0 1px rgba(30, 64, 155, 0.08), 0 2px 6px -2px rgba(21, 25, 31, 0.06);
+  --matu-shadow-elevated: 0 0 0 1px rgba(30, 64, 155, 0.12), 0 10px 26px -14px rgba(16, 26, 44, 0.18), 0 2px 6px -2px rgba(16, 26, 44, 0.06);
+
   --nav-h: 4.3125rem;
   --nav-h-mobile: 7.25rem;
 }
@@ -108,8 +111,8 @@
   --matu-ink-muted: #b6bdcb;
   --matu-ink-subtle: #9aa3b2;
 
-  --matu-line: #283246;
-  --matu-line-strong: #5d6a82;
+  --matu-line: #32405a;
+  --matu-line-strong: #62728f;
 
   --matu-brand: #7c9cff;
   --matu-brand-strong: #a2b9ff;
@@ -155,6 +158,8 @@
 
   --matu-focus: #7c9cff;
   --matu-scrim: 3 5 9;
+  --matu-shadow-card: 0 0 0 1px rgba(148, 179, 255, 0.12), 0 2px 8px -2px rgba(2, 6, 18, 0.45);
+  --matu-shadow-elevated: 0 0 0 1px rgba(148, 179, 255, 0.18), 0 12px 28px -14px rgba(2, 6, 18, 0.65);
 }
 
 @theme inline {
@@ -247,8 +252,8 @@
   --radius-panel: 16px;
   --radius-pill: 999px;
 
-  --shadow-card: 0 1px 2px rgba(21, 25, 31, 0.06), 0 2px 6px -2px rgba(21, 25, 31, 0.04);
-  --shadow-elevated: 0 10px 26px -14px rgba(16, 26, 44, 0.16), 0 2px 6px -2px rgba(16, 26, 44, 0.06);
+  --shadow-card: var(--matu-shadow-card);
+  --shadow-elevated: var(--matu-shadow-elevated);
   --shadow-brand: 0 12px 28px -10px rgba(30, 75, 224, 0.42);
   --shadow-pop: 0 14px 32px -14px rgba(21, 25, 31, 0.24);
   --shadow-modal: 0 32px 72px -24px rgba(10, 16, 32, 0.48);

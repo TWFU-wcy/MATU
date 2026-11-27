@@ -16,7 +16,6 @@ import {
   Lock,
   Search,
   Sparkles,
-  Terminal,
   Wand2,
   X,
 } from "lucide-react";
@@ -161,8 +160,6 @@ export function LearningSetupWizard({
   const router = useRouter();
   const {
     applyCustomRoadmap,
-    guestMaxTurns,
-    guestTurnsUsed,
     hasUserApiKey,
     userProvider,
     setUserApiKey,
@@ -220,7 +217,6 @@ export function LearningSetupWizard({
     }
   }, [step, activeGroup]);
 
-  const remainingTurns = Math.max(0, guestMaxTurns - guestTurnsUsed);
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const isCustomGroupSelected = activeGroup === CUSTOM_DOMAIN_GROUP;
   const filteredDomains = normalizedQuery
@@ -442,45 +438,25 @@ export function LearningSetupWizard({
         sandboxLabel={loadingRoadmap ? SANDBOX_MODE_LABEL[selectedSandboxMode] : undefined}
       />
 
-      {/* L1 顶部深墨蓝视觉锚点横幅 + 可回退步骤条 */}
-      <header className="relative isolate overflow-hidden rounded-2xl border border-hero-line/70 bg-hero-bg p-5 text-hero-ink shadow-elevated sm:p-7">
+      {/* 顶部精简视觉横幅 + 步骤条 */}
+      <header className="relative isolate overflow-hidden rounded-2xl border border-hero-line/70 bg-hero-bg px-5 py-4 text-hero-ink shadow-elevated sm:px-6 sm:py-5">
         <div
           aria-hidden="true"
           className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_15%,var(--matu-hero-glow)_0%,transparent_58%),linear-gradient(135deg,var(--matu-hero-bg)_45%,var(--matu-hero-bg-end)_100%)]"
         />
 
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-pill border border-hero-line bg-hero-panel/90 px-3 py-0.5 text-xs font-semibold text-hero-ink-accent">
-                <Sparkles aria-hidden="true" className="size-3.5" />
-                先诊水平 · 再造路线 · 苏格拉底追问
-              </span>
-              <span
-                className={cn(
-                  "num inline-flex items-center gap-1.5 rounded-pill border px-3 py-0.5 font-mono text-xs font-semibold",
-                  hasUserApiKey
-                    ? "border-hero-dot-2/50 bg-hero-dot-2/15 text-hero-dot-2"
-                    : "border-hero-line bg-hero-quote/90 text-hero-ink"
-                )}
-              >
-                {hasUserApiKey
-                  ? "自备 Key 模式（仅存内存）"
-                  : `免登录赠 ${remainingTurns} / ${guestMaxTurns} 轮`}
-              </span>
-            </div>
-            <h1 className="font-display text-2xl font-bold tracking-tight text-hero-ink sm:text-[28px]">
-              定制你的专属计算机学习路线
-            </h1>
-            <p className="max-w-2xl text-sm leading-relaxed text-hero-ink-soft">
-              14 大主流领域本地秒出 3 题摸底（0 模型消耗），也支持输入任意冷门方向。完成 3 题诊断后，AI 将按你当前水平聚焦编排本阶段 5~6 个核心主干节点并匹配实时代码台。
-            </p>
-          </div>
+        <div className="space-y-1">
+          <h1 className="font-display text-xl font-bold tracking-tight text-hero-ink sm:text-2xl">
+            定制你的专属学习路线
+          </h1>
+          <p className="max-w-2xl text-xs leading-relaxed text-hero-ink-soft sm:text-sm">
+            选领域做 3 题摸底，AI 按你当前水平生成本阶段 5～6 个核心节点并匹配实时代码台。
+          </p>
         </div>
 
         <ol
           aria-label="定制步骤"
-          className="mt-5 grid grid-cols-1 gap-2.5 border-t border-hero-line-soft/80 pt-4 sm:grid-cols-3 sm:gap-3"
+          className="mt-4 grid grid-cols-1 gap-2 border-t border-hero-line-soft/75 pt-3.5 sm:grid-cols-3 sm:gap-3"
         >
           {WIZARD_STEPS.map((item) => {
             const isCurrent = step === item.id;
@@ -807,9 +783,9 @@ export function LearningSetupWizard({
             </div>
           )}
 
-          {/* 14 大领域分色卡片网格（桌面 3 列、超宽 2xl 4 列，避免 1280px 挤压换行） */}
+          {/* 14 大领域精简卡片网格：去冗余胶囊与厚底槽，保留轻量分类 + 标题 + 简介 */}
           {filteredDomains.length > 0 && (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {filteredDomains.map((domain) => {
                 const theme = GROUP_THEME[domain.group];
                 const isRealSandbox = domain.sandboxMode !== "ai-dry-run";
@@ -818,40 +794,31 @@ export function LearningSetupWizard({
                     key={domain.id}
                     type="button"
                     onClick={() => handleSelectPresetDomain(domain)}
-                    className="matu-glass-strong group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-line/90 text-left shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand/55 hover:shadow-elevated motion-safe:hover:-translate-y-0.5"
+                    className="matu-glass-strong group relative flex h-full flex-col justify-between rounded-2xl border border-line/90 p-4 text-left shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand/55 hover:shadow-elevated motion-safe:hover:-translate-y-0.5 sm:p-5"
                   >
-                    <div className="flex flex-1 flex-col p-4 sm:p-5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span
-                          className={cn(
-                            "inline-flex items-center gap-1.5 rounded-pill border px-2.5 py-0.5 text-[11px] font-semibold",
-                            theme.pill
-                          )}
-                        >
-                          <span className={cn("size-1.5 rounded-full", theme.dot)} aria-hidden="true" />
+                    <div>
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="inline-flex items-center gap-1.5 font-medium text-ink-subtle">
+                          <span className={cn("size-2 rounded-full", theme.dot)} aria-hidden="true" />
                           {domain.group}
                         </span>
-                        <Badge tone={isRealSandbox ? "success" : "neutral"}>
-                          {domain.sandboxLabel}
-                        </Badge>
+                        {isRealSandbox && (
+                          <span className="rounded-pill bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success">
+                            {domain.sandboxLabel}
+                          </span>
+                        )}
                       </div>
 
-                      <h2 className="mt-3 font-display text-[17px] font-bold tracking-tight text-ink transition-colors group-hover:text-brand-ink">
-                        {domain.title}
-                      </h2>
-                      <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{domain.tagline}</p>
-                    </div>
-
-                    {/* 沉降底部场景与进入指示条 */}
-                    <div className="flex items-center justify-between gap-2 border-t border-line bg-surface-muted/65 px-4 py-2.5 text-xs text-ink-muted transition-colors group-hover:bg-brand-soft/60 sm:px-5">
-                      <span className="truncate font-medium">{domain.scenario}</span>
-                      <span className="inline-flex shrink-0 items-center gap-1 font-display font-semibold text-brand-ink">
-                        开始摸底
+                      <h2 className="mt-2.5 flex items-center justify-between gap-2 font-display text-[16.5px] font-bold tracking-tight text-ink transition-colors group-hover:text-brand-ink">
+                        <span>{domain.title}</span>
                         <ArrowRight
                           aria-hidden="true"
-                          className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
+                          className="size-4 shrink-0 text-ink-subtle/70 transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-brand-ink"
                         />
-                      </span>
+                      </h2>
+                      <p className="mt-1.5 line-clamp-2 text-[13.5px] leading-relaxed text-ink-muted">
+                        {domain.tagline}
+                      </p>
                     </div>
                   </button>
                 );
@@ -859,49 +826,41 @@ export function LearningSetupWizard({
             </div>
           )}
 
-          {/* 底部自定义领域专属渐变卡片（当未单独切到自定义分类且非空搜索时保底保留） */}
+          {/* 底部紧凑自定义输入条 */}
           {!isCustomGroupSelected && (!normalizedQuery || filteredDomains.length > 0) && (
             <form
               onSubmit={handleGenerateCustomQuiz}
-              className="rounded-2xl border-2 border-dashed border-brand-line bg-gradient-to-br from-brand-soft/80 via-surface/85 to-teal-soft/55 p-5 shadow-card backdrop-blur-md sm:p-6"
+              className="matu-glass-soft flex flex-col gap-3 rounded-2xl border border-dashed border-brand-line/90 p-4 sm:flex-row sm:items-center sm:px-5"
             >
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="flex size-8 items-center justify-center rounded-control bg-brand text-on-brand shadow-xs">
-                  <Compass aria-hidden="true" className="size-4" />
-                </span>
-                <span className="font-display text-base font-bold text-ink">其他领域（自定义输入）</span>
-                <Badge tone="brand">AI 现场出 3 题</Badge>
+              <div className="flex shrink-0 items-center gap-2 text-sm font-semibold text-ink">
+                <Compass aria-hidden="true" className="size-4 text-brand-ink" />
+                <span>想学其他方向？</span>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-ink-muted sm:text-[13.5px]">
-                想学上述 14 个主流方向之外的主题？输入任意技术或学科方向（如「Docker 与 Kubernetes」「编译原理」「Redis 底层原理」「Flutter」），AI 将即时生成 3 道阶梯诊断题。
-              </p>
-              <div className="mt-4 flex flex-wrap gap-3">
-                <input
-                  type="text"
-                  maxLength={80}
-                  value={customDomainInput}
-                  onChange={(e) => setCustomDomainInput(e.target.value)}
-                  placeholder="输入你想学习的技术领域，例如：Redis 缓存与高可用"
-                  className="min-h-11 w-full min-w-0 rounded-control border border-brand-line/80 bg-surface px-4 text-sm text-ink shadow-xs placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none sm:w-auto sm:min-w-[16rem] sm:flex-1"
-                />
-                <button
-                  type="submit"
-                  disabled={loadingQuiz || !customDomainInput.trim()}
-                  className={buttonClass({ size: "lg", className: "shadow-brand" })}
-                >
-                  {loadingQuiz ? (
-                    <>
-                      <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-                      正在生成 3 道诊断题...
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles aria-hidden="true" className="size-4" />
-                      生成自定义摸底题
-                    </>
-                  )}
-                </button>
-              </div>
+              <input
+                type="text"
+                maxLength={80}
+                value={customDomainInput}
+                onChange={(e) => setCustomDomainInput(e.target.value)}
+                placeholder="输入任意主题，如 Redis / Docker / 编译原理"
+                className="min-h-10 w-full min-w-0 rounded-control border border-line bg-surface px-3.5 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none sm:flex-1"
+              />
+              <button
+                type="submit"
+                disabled={loadingQuiz || !customDomainInput.trim()}
+                className={buttonClass({ size: "md", className: "shrink-0 whitespace-nowrap" })}
+              >
+                {loadingQuiz ? (
+                  <>
+                    <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                    生成中...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles aria-hidden="true" className="size-4" />
+                    自定义出题
+                  </>
+                )}
+              </button>
             </form>
           )}
         </section>
@@ -981,58 +940,66 @@ export function LearningSetupWizard({
                     isAnswered ? "border-brand-line" : "border-line/90"
                   )}
                 >
-                  <div className="p-5 sm:p-6">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/80 pb-3.5">
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <span
-                          className={cn(
-                            "num flex size-7 items-center justify-center rounded-lg border font-mono text-xs font-bold",
-                            style.numClass
-                          )}
-                        >
-                          Q{idx + 1}
-                        </span>
-                        <Badge tone={style.tone}>{style.label}</Badge>
-                        <span className="text-xs font-semibold text-ink-muted">
-                          {question.conceptTag}
-                        </span>
-                        {isAnswered && (
-                          <span className="inline-flex items-center gap-1 rounded-pill border border-success-line bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success">
-                            <CheckCircle2 aria-hidden="true" className="size-3" />
-                            已作答
-                          </span>
+                  {/* 独立浅底标题条：让 Q1 / Q2 / Q3 每题卡片一目了然 */}
+                  <div
+                    className={cn(
+                      "flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5 transition-colors sm:px-6",
+                      isAnswered
+                        ? "border-brand/40 bg-brand/[0.20] dark:border-brand/35 dark:bg-brand/[0.22]"
+                        : "border-brand/25 bg-brand/[0.13] dark:border-brand-line/80 dark:bg-brand/[0.14]"
+                    )}
+                  >
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span
+                        className={cn(
+                          "num flex size-7 items-center justify-center rounded-lg border font-mono text-xs font-bold",
+                          style.numClass
                         )}
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setAnswers((prev) => ({
-                              ...prev,
-                              [question.id]: question.sampleBeginnerAnswer,
-                            }))
-                          }
-                          className="rounded-chip border border-warning-line/70 bg-warning-soft/50 px-2.5 py-1 text-[11px] font-medium text-warning transition-colors hover:bg-warning-soft"
-                        >
-                          填误区示例
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setAnswers((prev) => ({
-                              ...prev,
-                              [question.id]: question.sampleProficientAnswer,
-                            }))
-                          }
-                          className="rounded-chip border border-success-line/70 bg-success-soft/50 px-2.5 py-1 text-[11px] font-medium text-success transition-colors hover:bg-success-soft"
-                        >
-                          填准确示例
-                        </button>
-                      </div>
+                      >
+                        Q{idx + 1}
+                      </span>
+                      <Badge tone={style.tone}>{style.label}</Badge>
+                      <span className="text-xs font-semibold text-ink-muted">
+                        {question.conceptTag}
+                      </span>
+                      {isAnswered && (
+                        <span className="inline-flex items-center gap-1 rounded-pill border border-success-line bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success">
+                          <CheckCircle2 aria-hidden="true" className="size-3" />
+                          已作答
+                        </span>
+                      )}
                     </div>
 
-                    <div className="mt-4 text-[15px] leading-relaxed font-medium text-ink sm:text-base">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAnswers((prev) => ({
+                            ...prev,
+                            [question.id]: question.sampleBeginnerAnswer,
+                          }))
+                        }
+                        className="rounded-chip border border-warning-line/70 bg-surface/90 px-2.5 py-1 text-[11px] font-medium text-warning transition-colors hover:bg-warning-soft"
+                      >
+                        填误区示例
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAnswers((prev) => ({
+                            ...prev,
+                            [question.id]: question.sampleProficientAnswer,
+                          }))
+                        }
+                        className="rounded-chip border border-success-line/70 bg-surface/90 px-2.5 py-1 text-[11px] font-medium text-success transition-colors hover:bg-success-soft"
+                      >
+                        填准确示例
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="p-5 sm:p-6">
+                    <div className="text-[15px] leading-relaxed font-medium text-ink sm:text-base">
                       <QuestionText text={question.prompt} />
                     </div>
 
@@ -1192,11 +1159,8 @@ export function LearningSetupWizard({
               <p className="mt-3 rounded-xl border border-brand-line/70 border-l-4 border-l-brand bg-brand-soft/45 px-4 py-3.5 text-sm leading-relaxed text-ink">
                 {generatedRoadmap.diagnosisSummary}
               </p>
-              <p className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-relaxed text-ink-subtle">
-                <span className="font-semibold text-ink-muted">阶段式路线说明：</span>
-                <span>
-                  本路线精选你现阶段最值得攻克的 {generatedRoadmap.nodes.length} 个核心主干关口（每关均需通过概念、边界与实战三维验证），并非泛泛罗列全学科目录；学完后可点击「重新定制路线」输入进阶目标，继续生成下一阶段路线。
-                </span>
+              <p className="mt-2.5 text-xs leading-relaxed text-ink-subtle">
+                聚焦本阶段最关键的 {generatedRoadmap.nodes.length} 个主干关口，通关后可输入进阶目标继续生成下一阶段。
               </p>
 
               <ol className="mt-5 grid gap-3.5 sm:grid-cols-2">
@@ -1204,7 +1168,6 @@ export function LearningSetupWizard({
                   const prog = generatedRoadmap.nodeProgress[node.code];
                   const status = prog?.status ?? "locked";
                   const isRecommendedStart = node.code === generatedRoadmap.recommendedStartNodeCode;
-                  const qCount = generatedRoadmap.questionsByNode[node.code]?.length ?? 0;
 
                   return (
                     <li
@@ -1254,18 +1217,10 @@ export function LearningSetupWizard({
                       )}
 
                       <ul className="mt-2.5 space-y-1 text-xs leading-relaxed text-ink-muted">
-                        {node.coreObjectives.slice(0, 3).map((obj) => (
+                        {node.coreObjectives.slice(0, 2).map((obj) => (
                           <li key={obj}>· {obj}</li>
                         ))}
                       </ul>
-
-                      <div className="mt-3 flex items-center justify-between border-t border-line/80 pt-2.5 text-[11px] text-ink-subtle">
-                        <span>含 {qCount} 道三维度苏格拉底引导题</span>
-                        <span className="inline-flex items-center gap-1 font-mono">
-                          <Terminal aria-hidden="true" className="size-3" />
-                          已备初始代码
-                        </span>
-                      </div>
                     </li>
                   );
                 })}

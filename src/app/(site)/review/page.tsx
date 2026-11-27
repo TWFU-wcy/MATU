@@ -222,15 +222,8 @@ export default function ReviewPage() {
   return (
     <PageContainer width="narrow" className="space-y-6">
       <PageHeader
-        eyebrow={
-          <>
-            <span>SPACED REVIEW</span>
-            <span aria-hidden="true">/</span>
-            <span>真 AI 复查判定</span>
-          </>
-        }
         title="盲区复习中心"
-        description="在到期旧盲区卡片中写下修正后的判断，服务端会真实调用苏格拉底引擎复查是否真正消除误区，并由判定结果自动推进 1 → 3 → 7 → 14 天复习节奏。"
+        description="写出修正后的判断，AI 复查通过后自动按 1 → 3 → 7 → 14 天推进复习节奏。"
         actions={
           IS_DEMO_MODE && (
             <button
@@ -248,49 +241,36 @@ export default function ReviewPage() {
           )
         }
         meta={
-          <div className="grid gap-4 md:grid-cols-12 md:items-center">
-            <div className="min-w-0 md:col-span-7">
-              <div className="mb-2 font-mono text-[12px] uppercase tracking-[0.12em] text-ink-subtle">
-                复习阶梯 · 1 → 3 → 7 → 14 天
-              </div>
-              <ol className="flex flex-wrap items-center gap-1.5">
-                {REVIEW_STAGES.map((stage, idx) => (
-                  <li key={stage.days} className="flex items-center gap-1.5">
-                    <span className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface px-2.5 py-1 text-[12px] font-medium text-ink-muted">
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "h-1.5 w-1.5 rounded-full",
-                          idx === 0 ? "bg-brand" : "bg-line-strong/50"
-                        )}
-                      />
-                      <span className="num font-mono">{stage.days}</span>
-                      <span className="text-ink-subtle">{stage.label}</span>
-                    </span>
-                    {idx < REVIEW_STAGES.length - 1 && (
-                      <span aria-hidden="true" className="h-px w-4 bg-line-strong/40" />
-                    )}
-                  </li>
-                ))}
-              </ol>
-            </div>
-
-            <div className="matu-glass-strong flex items-center justify-between gap-3 rounded-card border border-line/90 px-4 py-2.5 shadow-card md:col-span-5 md:min-w-0">
-              <span className="text-[12px] text-ink-muted">共享免费体验额度</span>
-              {hasUserApiKey ? (
-                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-success">
-                  <KeyRound aria-hidden="true" className="h-3.5 w-3.5" />
-                  自备 Key 模式
-                </span>
-              ) : (
-                <span className="num font-mono text-xl font-semibold text-brand-ink">
-                  {remainingTurns}
-                  <span className="ml-1 text-[12px] font-normal text-ink-subtle">
-                    / {guestMaxTurns} 轮
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <ol aria-label="复习间隔阶梯" className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+              <span className="mr-1 text-ink-subtle">复习节奏：</span>
+              {REVIEW_STAGES.map((stage, idx) => (
+                <li key={stage.days} className="flex items-center gap-1.5">
+                  <span className="num rounded-pill border border-line bg-surface px-2 py-0.5 font-mono text-[11px]">
+                    {stage.label}
                   </span>
-                </span>
+                  {idx < REVIEW_STAGES.length - 1 && (
+                    <span aria-hidden="true" className="text-ink-subtle">→</span>
+                  )}
+                </li>
+              ))}
+            </ol>
+
+            <button
+              type="button"
+              onClick={() => setByokOpen((prev) => !prev)}
+              className={cn(
+                "inline-flex items-center gap-1.5 text-xs font-medium transition-colors",
+                shouldHighlightByok
+                  ? "text-warning"
+                  : hasUserApiKey
+                    ? "text-success"
+                    : "text-ink-subtle hover:text-brand-ink"
               )}
-            </div>
+            >
+              <KeyRound aria-hidden="true" className="h-3.5 w-3.5" />
+              <span>{hasUserApiKey ? "自备 Key 已启用" : "自备 API Key"}</span>
+            </button>
           </div>
         }
       />
@@ -301,24 +281,24 @@ export default function ReviewPage() {
         </Alert>
       )}
 
-      <details
-        open={byokOpen}
-        onToggle={(event) => setByokOpen(event.currentTarget.open)}
-        className={cn(
-          "matu-enter matu-glass-strong rounded-card border px-4 py-2.5 shadow-card",
-          shouldHighlightByok ? "border-warning-line" : "border-line/90"
-        )}
-      >
-        <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-[12px] font-medium text-ink-muted [&::-webkit-details-marker]:hidden">
-          <span className="inline-flex items-center gap-1.5">
-            <KeyRound aria-hidden="true" className="h-3.5 w-3.5 text-brand-ink" />
-            自备 API Key（仅存当前内存，不落盘）
-          </span>
-          <span className="text-ink-subtle">
-            {hasUserApiKey ? "已启用 · 不消耗共享额度" : "15 轮用尽后可在此兜底"}
-          </span>
-        </summary>
-        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+      {byokOpen && (
+        <div
+          className={cn(
+            "matu-enter matu-glass-strong rounded-card border px-4 py-3 shadow-card",
+            shouldHighlightByok ? "border-warning-line" : "border-line/90"
+          )}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+            <span>仅存当前浏览器内存，刷新即失效</span>
+            <button
+              type="button"
+              onClick={() => setByokOpen(false)}
+              className="text-ink-subtle hover:text-ink"
+            >
+              收起
+            </button>
+          </div>
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <select
             aria-label="模型服务商"
             value={byokProvider}
@@ -353,8 +333,9 @@ export default function ReviewPage() {
               清除
             </button>
           )}
+          </div>
         </div>
-      </details>
+      )}
 
       {activeReview?.status === "completed" && (
         <Card padding="none" className="matu-enter overflow-hidden border-brand-line">
