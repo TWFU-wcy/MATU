@@ -73,66 +73,55 @@ const CHECK_TYPE_STYLE: Record<
   {
     label: string;
     tone: "brand" | "warning" | "success";
-    barClass: string;
     numClass: string;
   }
 > = {
   concept: {
     label: "1 · 核心概念",
     tone: "brand",
-    barClass: "bg-brand",
     numClass: "border-brand-line bg-brand-soft text-brand-ink",
   },
   boundary: {
     label: "2 · 边界陷阱",
     tone: "warning",
-    barClass: "bg-warning",
     numClass: "border-warning-line bg-warning-soft text-warning",
   },
   application: {
     label: "3 · 实战应用",
     tone: "success",
-    barClass: "bg-success",
     numClass: "border-success-line bg-success-soft text-success",
   },
 };
 
 const GROUP_THEME: Record<
   OnboardingDomainGroup,
-  { topBar: string; pill: string; dot: string }
+  { pill: string; dot: string }
 > = {
   "数据与存储": {
-    topBar: "bg-teal",
     pill: "border-teal-line bg-teal-soft text-teal",
     dot: "bg-teal",
   },
   "后端开发": {
-    topBar: "bg-brand",
     pill: "border-brand-line bg-brand-soft text-brand-ink",
     dot: "bg-brand",
   },
   "前端开发": {
-    topBar: "bg-info",
     pill: "border-info-line bg-info-soft text-info",
     dot: "bg-info",
   },
   "系统与底层": {
-    topBar: "bg-warning",
     pill: "border-warning-line bg-warning-soft text-warning",
     dot: "bg-warning",
   },
   "计算机基础": {
-    topBar: "bg-violet",
     pill: "border-violet-line bg-violet-soft text-violet",
     dot: "bg-violet",
   },
   "AI 与工程": {
-    topBar: "bg-rose",
     pill: "border-rose-line bg-rose-soft text-rose",
     dot: "bg-rose",
   },
   "工程质量": {
-    topBar: "bg-success",
     pill: "border-success-line bg-success-soft text-success",
     dot: "bg-success",
   },
@@ -829,11 +818,8 @@ export function LearningSetupWizard({
                     key={domain.id}
                     type="button"
                     onClick={() => handleSelectPresetDomain(domain)}
-                    className="matu-glass-strong group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-line/90 text-left shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand hover:shadow-elevated motion-safe:hover:-translate-y-0.5"
+                    className="matu-glass-strong group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-line/90 text-left shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand/55 hover:shadow-elevated motion-safe:hover:-translate-y-0.5"
                   >
-                    {/* 顶部按学科分类着色条 */}
-                    <div className={cn("h-1.5 w-full opacity-90 transition-opacity group-hover:opacity-100", theme.topBar)} />
-
                     <div className="flex flex-1 flex-col p-4 sm:p-5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span
@@ -981,7 +967,7 @@ export function LearningSetupWizard({
             </div>
           </div>
 
-          {/* 3 道阶梯摸底题卡片（按题型彩色顶条 + 序号徽章 + 层次分明选项与底槽） */}
+          {/* 3 道阶梯摸底题卡片（克制边框 + 序号徽章 + 层次分明选项与底槽） */}
           <div className="space-y-5">
             {quizQuestions.map((question, idx) => {
               const style = CHECK_TYPE_STYLE[question.checkType];
@@ -995,8 +981,6 @@ export function LearningSetupWizard({
                     isAnswered ? "border-brand-line" : "border-line/90"
                   )}
                 >
-                  <div className={cn("h-1 w-full", style.barClass)} aria-hidden="true" />
-
                   <div className="p-5 sm:p-6">
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/80 pb-3.5">
                       <div className="flex flex-wrap items-center gap-2.5">
@@ -1174,9 +1158,7 @@ export function LearningSetupWizard({
       {/* STEP 3: 专属路线拓扑预览 */}
       {step === 3 && generatedRoadmap && (
         <section className="matu-enter space-y-5" aria-label="专属路线预览">
-          <div className="matu-glass-strong overflow-hidden rounded-2xl border border-brand-line shadow-elevated">
-            <div className="h-1.5 bg-gradient-to-r from-success via-brand to-teal" aria-hidden="true" />
-
+          <div className="matu-glass-strong overflow-hidden rounded-2xl border border-line/90 shadow-elevated">
             <div className="p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
@@ -1286,33 +1268,39 @@ export function LearningSetupWizard({
             </div>
           </div>
 
-          {/* 吸底操作栏：浏览路线任意位置均可一键进入工作台，主按钮置左避开右下角悬浮角标 */}
-          <div className="matu-navbar-glass sticky bottom-14 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-line/85 px-4 py-3 shadow-elevated sm:bottom-4 sm:px-5 sm:pr-16">
-            <button
-              type="button"
-              onClick={handleEnterWorkbench}
-              className={buttonClass({ size: "lg", className: "font-display text-[15px] font-semibold shadow-brand" })}
-            >
-              进入苏格拉底学习工作台
-              <ArrowRight aria-hidden="true" className="size-4" />
-            </button>
-            <div className="flex flex-wrap gap-2">
+          {/* 居中收窄悬浮操作岛（Dock 胶囊形态）：明显窄于下方路线卡片以拉开前景/背景层级，同时天然避开右下角角标与滚动按钮 */}
+          <div className="pointer-events-none sticky bottom-14 z-20 flex justify-center sm:bottom-5">
+            <div className="matu-navbar-glass pointer-events-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-2 rounded-2xl border border-line-strong/40 px-2.5 py-2 shadow-[0_18px_40px_-14px_rgba(15,23,42,0.3)] ring-1 ring-white/30 sm:flex-nowrap sm:gap-2.5 sm:rounded-full sm:px-3.5 sm:py-2 dark:ring-white/10">
               <button
                 type="button"
-                onClick={() => setStep(2)}
-                className={buttonClass({ variant: "secondary", size: "md" })}
+                onClick={handleEnterWorkbench}
+                className={buttonClass({
+                  size: "md",
+                  className: "rounded-full px-5 font-display text-[14px] font-semibold shadow-brand",
+                })}
               >
-                <ArrowLeft aria-hidden="true" className="size-4" />
-                修改摸底作答
+                进入苏格拉底学习工作台
+                <ArrowRight aria-hidden="true" className="size-4" />
               </button>
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className={buttonClass({ variant: "secondary", size: "md" })}
-              >
-                <ArrowLeftRight aria-hidden="true" className="size-4" />
-                更换学习领域
-              </button>
+              <span aria-hidden="true" className="hidden h-5 w-px bg-line sm:inline-block" />
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setStep(2)}
+                  className={buttonClass({ variant: "ghost", size: "sm", className: "rounded-full px-3" })}
+                >
+                  <ArrowLeft aria-hidden="true" className="size-3.5" />
+                  修改作答
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className={buttonClass({ variant: "ghost", size: "sm", className: "rounded-full px-3" })}
+                >
+                  <ArrowLeftRight aria-hidden="true" className="size-3.5" />
+                  更换领域
+                </button>
+              </div>
             </div>
           </div>
         </section>

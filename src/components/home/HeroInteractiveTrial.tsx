@@ -46,12 +46,10 @@ export function HeroInteractiveTrial({ className }: { className?: string }) {
     <section
       aria-labelledby="trial-heading"
       className={cn(
-        "matu-glass-strong flex min-w-0 flex-col overflow-hidden rounded-panel border border-brand-line/80 shadow-elevated transition-shadow duration-200 hover:shadow-pop",
+        "matu-glass-strong flex min-w-0 flex-col overflow-hidden rounded-panel border border-line/90 shadow-elevated transition-[border-color,box-shadow] duration-200 hover:border-brand-line hover:shadow-pop",
         className
       )}
     >
-      <div className="h-1 shrink-0 bg-gradient-to-r from-brand via-teal to-violet" aria-hidden="true" />
-
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line bg-surface-muted/55 px-5 py-4 sm:px-6">
         <h2 id="trial-heading" className="inline-flex items-center gap-2 font-display text-[15px] font-bold text-ink">
           <MessageCircleQuestion aria-hidden="true" className="size-4 text-brand-ink" />

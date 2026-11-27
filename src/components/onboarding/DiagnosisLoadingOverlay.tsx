@@ -117,13 +117,7 @@ function DiagnosisLoadingCard({
       />
 
       {/* 屏幕正中央毛玻璃进度提示卡片 */}
-      <div className="matu-overlay-card relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto rounded-2xl border border-brand-line/85 bg-surface/95 shadow-modal backdrop-blur-xl">
-        {/* 顶部流光渐变彩条 */}
-        <div
-          aria-hidden="true"
-          className="matu-progress-sheen h-1.5 w-full bg-gradient-to-r from-brand via-teal to-violet"
-        />
-
+      <div className="matu-overlay-card relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto rounded-2xl border border-line-strong/40 bg-surface/95 shadow-modal backdrop-blur-xl">
         <div className="space-y-5 p-5 sm:p-6">
           {/* 头部图标 + 标题 + 实时计时 */}
           <div className="flex items-start gap-4">

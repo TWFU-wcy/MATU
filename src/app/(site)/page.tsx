@@ -48,28 +48,25 @@ const SOCRATIC_PILLARS = [
 
 const LEARNING_STEPS = [
   {
-    step: "STEP 01",
+    step: "01",
     title: "选领域 + 3 题秒测摸底",
     description:
       "覆盖 SQL、Python、Go、前端、算法、网络等 14 大主流领域本地秒出 3 题（0 模型消耗），也支持输入任意冷门技术方向。",
     icon: Compass,
-    accentClass: "border-t-brand bg-brand-soft/45 text-brand-ink",
   },
   {
-    step: "STEP 02",
+    step: "02",
     title: "AI 编排专属前置知识树",
     description:
       "根据 3 道阶梯作答识别已掌握与薄弱点，动态生成 5~6 个前置有序节点、跳过已懂基础、精准定位起点并备好初始练习代码。",
     icon: GitBranch,
-    accentClass: "border-t-teal bg-teal-soft/45 text-teal",
   },
   {
-    step: "STEP 03",
+    step: "03",
     title: "苏格拉底追问 + 代码台 + 盲区复习",
     description:
       "左树右答配合实时代码沙盒，逐层追问直到自己推导出原理与边界；免登录即赠 15 轮真实 AI 对话，暴露盲区自动进入复查闭环。",
     icon: MessageCircleQuestion,
-    accentClass: "border-t-violet bg-violet-soft/45 text-violet",
   },
 ];
 
@@ -357,25 +354,23 @@ export default function HomePage() {
             </div>
           </Reveal>
 
-          <ol className="mt-8 grid gap-4 md:grid-cols-3 md:gap-5">
-            {LEARNING_STEPS.map(({ step, title, description, icon: Icon, accentClass }, index) => (
-              <li key={title}>
-                <Reveal delayMs={index * 80}>
-                  <div
-                    className={`matu-glass-strong group/card h-full rounded-panel border border-line/90 border-t-[3px] p-5 shadow-card transition-[box-shadow,transform] duration-200 hover:shadow-elevated motion-safe:hover:-translate-y-0.5 sm:p-6 ${accentClass.split(" ")[0]}`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span
-                        className={`flex size-10 items-center justify-center rounded-control ${accentClass.split(" ").slice(1).join(" ")}`}
-                      >
+          <ol className="mt-8 grid items-stretch gap-4 md:grid-cols-3 md:gap-5">
+            {LEARNING_STEPS.map(({ step, title, description, icon: Icon }, index) => (
+              <li key={title} className="h-full">
+                <Reveal delayMs={index * 80} className="h-full">
+                  <div className="matu-glass-strong group/card flex h-full flex-col rounded-panel border border-line/90 p-5 shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand/45 hover:shadow-elevated motion-safe:hover:-translate-y-0.5 sm:p-6">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="flex size-10 items-center justify-center rounded-xl border border-line bg-surface-muted/85 text-ink-muted transition-colors duration-200 group-hover/card:border-brand-line group-hover/card:bg-brand-soft group-hover/card:text-brand-ink">
                         <Icon aria-hidden="true" className="size-5" />
                       </span>
-                      <span className="font-mono text-xs font-semibold text-ink-subtle">
-                        {step}
+                      <span className="num rounded-pill border border-line/85 bg-surface-muted/70 px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-ink-subtle">
+                        STEP {step}
                       </span>
                     </div>
-                    <h3 className="mt-4 font-display text-lg font-bold text-ink">{title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-ink-muted sm:text-[15px]">
+                    <h3 className="mt-5 font-display text-lg font-bold tracking-tight text-ink">
+                      {title}
+                    </h3>
+                    <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-muted sm:text-[15px]">
                       {description}
                     </p>
                   </div>
