@@ -312,6 +312,7 @@ export async function handleOnboardingRequest(request: Request): Promise<Respons
       domainTitle,
       sandboxMode,
       language,
+      quizAnswers,
     });
 
     if (!validated.ok) {

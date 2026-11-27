@@ -59,7 +59,7 @@ export interface OnboardingDomainSpec {
   ];
 }
 
-export const ONBOARDING_DOMAINS: readonly OnboardingDomainSpec[] = [
+const RAW_ONBOARDING_DOMAINS: readonly OnboardingDomainSpec[] = [
   {
     id: "sql",
     group: "数据与存储",
@@ -902,6 +902,85 @@ export const ONBOARDING_DOMAINS: readonly OnboardingDomainSpec[] = [
   },
 ] as const;
 
+const PRESET_LETTERS = ["A", "B", "C", "D"] as const;
+// 为 14 个内置领域分配各不相同的 3 题正确选项位置，避免出现 3 题全 B
+const PRESET_TARGET_CORRECT_PATTERNS: readonly (readonly [0 | 1 | 2 | 3, 0 | 1 | 2 | 3, 0 | 1 | 2 | 3])[] = [
+  [2, 0, 3], // sql: C, A, D
+  [0, 3, 1], // python: A, D, B
+  [3, 1, 0], // go: D, B, A
+  [1, 3, 2], // java: B, D, C
+  [0, 2, 3], // nodejs: A, C, D
+  [2, 3, 0], // frontend-web: C, D, A
+  [3, 0, 2], // react-ts: D, A, C
+  [1, 0, 3], // cpp: B, A, D
+  [2, 1, 0], // rust: C, B, A
+  [0, 3, 2], // algorithms: A, D, C
+  [3, 2, 1], // networks: D, C, B
+  [1, 2, 0], // os-linux: B, C, A
+  [2, 0, 1], // ai-llm: C, A, B
+  [0, 1, 3], // git-devops: A, B, D
+];
+
+function stripPresetOptionPrefix(opt: string): string {
+  return opt.trim().replace(/^[A-D][.、,，):：]\s*/i, "").trim();
+}
+
+function remapPresetAnswerLetter(text: string, letterMap: Map<string, string>): string {
+  let updated = text.replace(
+    /^(\s*)([A-D])(?=[.、,，):：\s]|$)/i,
+    (match, ws: string, letter: string) => {
+      const mapped = letterMap.get(letter.toUpperCase());
+      return mapped ? `${ws}${mapped}` : match;
+    }
+  );
+  updated = updated.replace(
+    /(选|选择|选项|答案[是为]?)(\s*)([A-D])(?![a-zA-Z0-9_])/gi,
+    (match, prefix: string, ws: string, letter: string) => {
+      const mapped = letterMap.get(letter.toUpperCase());
+      return mapped ? `${prefix}${ws}${mapped}` : match;
+    }
+  );
+  return updated;
+}
+
+function permutePresetQuestion(
+  q: PresetDiagnosticQuestion,
+  targetCorrectIndex: 0 | 1 | 2 | 3
+): PresetDiagnosticQuestion {
+  const shift = (q.correctOptionIndex - targetCorrectIndex + 4) % 4;
+  if (shift === 0) return q;
+
+  const letterMap = new Map<string, string>();
+  const reordered = [0, 1, 2, 3].map((newIdx) => {
+    const oldIdx = (newIdx + shift) % 4;
+    letterMap.set(PRESET_LETTERS[oldIdx], PRESET_LETTERS[newIdx]);
+    return `${PRESET_LETTERS[newIdx]}. ${stripPresetOptionPrefix(q.options[oldIdx])}`;
+  }) as unknown as readonly [string, string, string, string];
+
+  return {
+    ...q,
+    options: reordered,
+    correctOptionIndex: targetCorrectIndex,
+    sampleBeginnerAnswer: remapPresetAnswerLetter(q.sampleBeginnerAnswer, letterMap),
+    sampleProficientAnswer: remapPresetAnswerLetter(q.sampleProficientAnswer, letterMap),
+  };
+}
+
+export const ONBOARDING_DOMAINS: readonly OnboardingDomainSpec[] = RAW_ONBOARDING_DOMAINS.map(
+  (domain, domainIdx) => {
+    const pattern =
+      PRESET_TARGET_CORRECT_PATTERNS[domainIdx % PRESET_TARGET_CORRECT_PATTERNS.length];
+    return {
+      ...domain,
+      questions: [
+        permutePresetQuestion(domain.questions[0], pattern[0]),
+        permutePresetQuestion(domain.questions[1], pattern[1]),
+        permutePresetQuestion(domain.questions[2], pattern[2]),
+      ] as const,
+    };
+  }
+);
+
 export function getOnboardingDomainById(id: string): OnboardingDomainSpec | undefined {
   return ONBOARDING_DOMAINS.find((domain) => domain.id === id);
 }
@@ -918,7 +997,8 @@ export function evaluatePresetAnswer(
   const correctOption = question.options[question.correctOptionIndex];
   const correctLetter = correctOption.slice(0, 1).toUpperCase();
   if (normalized === correctOption) return true;
-  if (normalized.toUpperCase().startsWith(`${correctLetter}.`) || normalized.toUpperCase().startsWith(`${correctLetter} `) || normalized.toUpperCase() === correctLetter) {
+  const lead = normalized.match(/^([A-D])(?:[.、,，):：\s]|$)/i)?.[1]?.toUpperCase();
+  if (lead && lead === correctLetter) {
     return true;
   }
   return false;

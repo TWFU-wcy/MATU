@@ -24,7 +24,7 @@ export const MESSAGE_STATUS: Record<
   "streaming_draft" | "completed" | "failed" | "cancelled",
   { label: string; tone: StatusTone }
 > = {
-  streaming_draft: { label: "生成中 · 未结算", tone: "info" },
+  streaming_draft: { label: "生成中…（完成后计 1 轮）", tone: "info" },
   completed: { label: "已结算", tone: "neutral" },
   failed: { label: "生成失败 · 已释放", tone: "danger" },
   cancelled: { label: "已取消 · 已退回", tone: "warning" },

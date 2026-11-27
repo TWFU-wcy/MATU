@@ -58,6 +58,20 @@ const SANDBOX_BADGE: Record<
   "ai-dry-run": { label: "AI 沙盒推演模式", tone: "warning" },
 };
 
+const CODE_EDITOR_TYPOGRAPHY = EditorView.theme({
+  "&": {
+    fontSize: "15px",
+  },
+  ".cm-content": {
+    lineHeight: "1.65",
+    padding: "8px 0",
+  },
+  ".cm-gutters": {
+    fontSize: "13.5px",
+    lineHeight: "1.65",
+  },
+});
+
 function getCodeMirrorExtensions(language: string, mode: SandboxMode): Extension[] {
   const lang = language.toLowerCase();
   const langExt: Extension =
@@ -78,7 +92,7 @@ function getCodeMirrorExtensions(language: string, mode: SandboxMode): Extension
                   : lang === "rust" || lang === "rs"
                     ? rust()
                     : javascript();
-  return [EditorView.lineWrapping, langExt];
+  return [EditorView.lineWrapping, CODE_EDITOR_TYPOGRAPHY, langExt];
 }
 
 function getFallbackStarterCode(
@@ -333,7 +347,7 @@ export function CodeSandboxPanel({
       )}
 
       {/* CodeMirror 6 编辑器 */}
-      <div className="min-h-[10rem] flex-1 overflow-auto border-b border-line bg-canvas text-[13px]">
+      <div className="min-h-[10rem] flex-1 overflow-auto border-b border-line bg-canvas text-[15px]">
         <CodeMirror
           value={code}
           height="100%"

@@ -113,7 +113,7 @@ export function KnowledgeTreePane({
                   )}
                 >
                   <span className="shrink-0 pt-0.5 font-mono text-xs">{node.code}</span>
-                  <span className="min-w-0 flex-1 line-clamp-2 break-words leading-snug">
+                  <span className="min-w-0 flex-1 break-words leading-snug">
                     {node.title}
                   </span>
                   {status !== "learning" && (

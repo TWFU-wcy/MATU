@@ -214,11 +214,11 @@ export function validateGeneratedQuiz(
 }
 
 const OPTION_LETTERS = ["A", "B", "C", "D", "E"] as const;
-const OPTION_PREFIX_RE = /^([A-E])(?:[.、):：]\s*|\s+)(.+)$/i;
+const OPTION_PREFIX_RE = /^([A-E])(?:[.、,，):：]\s*|\s+)(.+)$/i;
 
 function extractLeadingOptionLetter(text: string): string | null {
   const trimmed = text.trim();
-  const lead = trimmed.match(/^([A-E])(?:[.、):：\s]|$)/i);
+  const lead = trimmed.match(/^([A-E])(?:[.、,，):：\s]|$)/i);
   if (lead?.[1]) return lead[1].toUpperCase();
   const pick = trimmed.match(/(?:选|选择|选项|答案[是为]?)\s*([A-E])(?![a-zA-Z0-9_])/i);
   return pick?.[1] ? pick[1].toUpperCase() : null;
@@ -227,7 +227,7 @@ function extractLeadingOptionLetter(text: string): string | null {
 function remapOptionLettersInText(text: string, letterMap: Map<string, string>): string {
   if (letterMap.size === 0) return text;
   let updated = text.replace(
-    /^(\s*)([A-E])(?=[.、):：\s]|$)/i,
+    /^(\s*)([A-E])(?=[.、,，):：\s]|$)/i,
     (match, ws: string, letter: string) => {
       const mapped = letterMap.get(letter.toUpperCase());
       return mapped ? `${ws}${mapped}` : match;
@@ -374,6 +374,7 @@ export function validateAndNormalizeRoadmap(
     domainTitle: string;
     sandboxMode?: SandboxMode;
     language?: string;
+    quizAnswers?: OnboardingQuizAnswer[];
   }
 ): ValidationOutcome<GeneratedRoadmapResult> {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
@@ -543,17 +544,47 @@ export function validateAndNormalizeRoadmap(
   }
 
   // Build valid initial nodeProgress respecting prerequisite mastery invariant:
-  // a node can only start as "mastered" if all its prerequisites are also "mastered"
+  // 1) For preset domains with objective 3-question hints (isCorrectHint), converge pre-mastered
+  //    prefix nodes deterministically so identical answers always yield the same starting node.
+  // 2) For custom domains, keep model-requested mastered nodes only when all prerequisites are also mastered.
   const verifiedMastered = new Set<string>();
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const node of nodes) {
-      if (verifiedMastered.has(node.code)) continue;
-      if (!requestedMasteredCodes.has(node.code)) continue;
-      if (node.prerequisites.every((p) => verifiedMastered.has(p))) {
-        verifiedMastered.add(node.code);
-        changed = true;
+  const presetHints = (fallback.quizAnswers ?? []).filter(
+    (item) => typeof item.isCorrectHint === "boolean"
+  );
+
+  if (presetHints.length === 3) {
+    const conceptOk = presetHints.find((item) => item.checkType === "concept")?.isCorrectHint === true;
+    const boundaryOk = presetHints.find((item) => item.checkType === "boundary")?.isCorrectHint === true;
+    const appOk = presetHints.find((item) => item.checkType === "application")?.isCorrectHint === true;
+
+    const targetMasteredCount =
+      conceptOk && boundaryOk && appOk ? 2 : conceptOk ? 1 : 0;
+
+    // Pick first targetMasteredCount nodes in topological order (never mastering all nodes)
+    const maxAllowed = Math.max(0, Math.min(targetMasteredCount, nodes.length - 1));
+    let changed = true;
+    while (changed && verifiedMastered.size < maxAllowed) {
+      changed = false;
+      for (const node of nodes) {
+        if (verifiedMastered.size >= maxAllowed) break;
+        if (verifiedMastered.has(node.code)) continue;
+        if (node.prerequisites.every((p) => verifiedMastered.has(p))) {
+          verifiedMastered.add(node.code);
+          changed = true;
+        }
+      }
+    }
+  } else {
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const node of nodes) {
+        if (verifiedMastered.has(node.code)) continue;
+        if (!requestedMasteredCodes.has(node.code)) continue;
+        if (node.prerequisites.every((p) => verifiedMastered.has(p))) {
+          verifiedMastered.add(node.code);
+          changed = true;
+        }
       }
     }
   }
@@ -601,9 +632,36 @@ export function validateAndNormalizeRoadmap(
       `基于摸底诊断生成的「${trackTitle}」专属前置路线，结合实时代码台与苏格拉底逐层追问掌握核心难点。`,
   };
 
+  const rawDiagnosisSummary = asNonEmptyString(rec.diagnosisSummary, 320);
+  const masteredSetChanged =
+    verifiedMastered.size !== requestedMasteredCodes.size ||
+    Array.from(verifiedMastered).some((code) => !requestedMasteredCodes.has(code));
+
+  const lockedOrLearningClaimedMastered =
+    Boolean(rawDiagnosisSummary) &&
+    nodes.some((node) => {
+      if (verifiedMastered.has(node.code)) return false;
+      const escaped = node.code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return new RegExp(`${escaped}[^。；;]{0,18}(?:已掌握|标为掌握|标记为已掌握|跳过)`).test(
+        rawDiagnosisSummary!
+      );
+    });
+
+  const startNode = nodes.find((n) => n.code === recommendedStartNodeCode) ?? nodes[0];
+  const masteredNodes = nodes.filter((n) => verifiedMastered.has(n.code));
+
+  const buildConsistentSummary = () => {
+    if (masteredNodes.length > 0) {
+      const skippedText = masteredNodes.map((n) => `${n.code}（${n.title}）`).join("、");
+      return `已完成「${track.title}」三阶梯摸底诊断：前置基础 ${skippedText} 已标为已掌握跳过，推荐直接从 ${startNode.code}（${startNode.title}）开始深入学习与代码实操。`;
+    }
+    return `已完成「${track.title}」三阶梯摸底诊断：建议从基础起点 ${startNode.code}（${startNode.title}）起步，结合代码台与苏格拉底追问逐节打牢核心原理与边界。`;
+  };
+
   const diagnosisSummary =
-    asNonEmptyString(rec.diagnosisSummary, 320) ??
-    `已完成「${track.title}」三阶梯摸底诊断，建议从节点 ${recommendedStartNodeCode} 开始循序推进。`;
+    !rawDiagnosisSummary || masteredSetChanged || lockedOrLearningClaimedMastered
+      ? buildConsistentSummary()
+      : rawDiagnosisSummary;
 
   return {
     ok: true,
@@ -647,8 +705,8 @@ export function buildGenerateQuizPrompts(domainInput: string): {
       "prompt": "清晰具体的中文诊断题干",
       "options": ["A. ...", "B. ...", "C. ...", "D. ..."],
       "conceptTag": "核心考点标签",
-      "sampleBeginnerAnswer": "一句典型的零基础/常见误区示范作答",
-      "sampleProficientAnswer": "一句清晰准确的有基础示范作答"
+      "sampleBeginnerAnswer": "必须以对应干扰项字母开头（如 \"A. ...\"），写一句典型的零基础/常见误区示范作答",
+      "sampleProficientAnswer": "必须以对应正确选项字母开头（如 \"B. ...\"），写一句清晰准确的有基础示范作答，且字母与内容严格对应 options 中的同一选项"
     }
   ]
 }`,
@@ -687,7 +745,7 @@ export function buildGenerateRoadmapPrompts(params: {
     "核心约束：",
     "1. nodes 数组长度必须在 5 到 6 之间，形成合法无环 DAG，至少 1 个起始节点 prerequisites 为 []。",
     "2. 若摸底作答显示学习者已扎实掌握最基础的概念/边界，可将最前置 1~2 个基础节点标 initialStatus: \"mastered\"，其余标 \"learning\" 或 \"locked\"；绝不能把全部节点都标 mastered。",
-    "3. 每个节点包含 3~4 道苏格拉底引导题（至少覆盖 concept、boundary、application 各 1 道），每题 promptToStudent 精炼聚焦（40~140 中文字，带具体场景或小数据即可，切勿冗长）。",
+    "3. 每个节点包含 3~4 道苏格拉底引导题（至少覆盖 concept、boundary、application 各 1 道），每题 promptToStudent 精炼聚焦（40~160 中文字）且必须完全自包含：凡题干提及具体表结构、示例数据行（如“这两行”“第 2 行”）或查询/代码语句，必须在题干内完整写出对应数据与语句，严禁指代题干未列出的内容。",
     "4. 每个节点提供一段精炼且不改任何内容即可直接运行的 starterCode（控制在 6~15 行以内，带 1~2 句简短中文注释；SQL 严禁引用该节点预置表以外的表名，JS/Python 严禁出现语法错误占位符）。",
     "5. 直接输出紧凑合法 JSON（不要输出多余空行、缩进空白或 Markdown 代码块），确保完整闭合。",
     "JSON 结构必须严格如下：",

@@ -1005,11 +1005,19 @@ export function LearningSetupWizard({
 
                     <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
                       {question.options.map((opt) => {
-                        const selected = currentAnswer === opt;
+                        const optLetter = opt.trim().match(/^([A-E])(?:[.、,，):：\s]|$)/i)?.[1]?.toUpperCase();
+                        const ansLetter = currentAnswer
+                          .trim()
+                          .match(/^([A-E])(?:[.、,，):：\s]|$)/i)?.[1]
+                          ?.toUpperCase();
+                        const selected =
+                          currentAnswer === opt ||
+                          (Boolean(optLetter) && Boolean(ansLetter) && optLetter === ansLetter);
                         return (
                           <button
                             key={opt}
                             type="button"
+                            aria-pressed={selected}
                             onClick={() =>
                               setAnswers((prev) => ({ ...prev, [question.id]: opt }))
                             }
@@ -1042,14 +1050,14 @@ export function LearningSetupWizard({
                       </label>
                       <textarea
                         id={`quiz-answer-${idx}`}
-                        rows={2}
+                        rows={3}
                         maxLength={800}
                         value={currentAnswer}
                         onChange={(e) =>
                           setAnswers((prev) => ({ ...prev, [question.id]: e.target.value }))
                         }
                         placeholder="选一项或用一两句话说明你的思路（不确定的地方直接写出来，路线会更精准）"
-                        className="mt-2 block w-full rounded-control border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
+                        className="matu-autogrow mt-2 block min-h-[4.75rem] w-full rounded-control border border-line bg-surface px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
                       />
                     </div>
                   </div>
@@ -1069,7 +1077,7 @@ export function LearningSetupWizard({
               maxLength={200}
               value={learnerGoal}
               onChange={(e) => setLearnerGoal(e.target.value)}
-              placeholder="例如：准备期中考试 / 校招技术面 / 做课程项目落地"
+              placeholder="如：期中考试 / 校招面试 / 课程项目"
               className="mt-2 h-11 w-full rounded-control border border-line bg-surface px-3.5 text-sm text-ink shadow-xs placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
             />
             <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-4">

@@ -291,11 +291,11 @@ function createIcons(width: number, height: number): FloatingIcon[] {
   const rand = seededRandom(20261127);
   const items: FloatingIcon[] = [];
 
-  // 根据视口宽度动态计算数量：左右边距重点分布，小屏与中心稀疏低干扰
+  // 根据视口宽度动态计算数量：宽屏重点分布于左右留白边距，移动端（<768px）留足安全内距并大幅降低透明度，避免边缘半截裁切与压字
   const isWide = width >= 1280;
   const isMedium = width >= 768;
-  const sideCountEach = isWide ? 16 : isMedium ? 9 : 4;
-  const centerCount = isWide ? 10 : isMedium ? 6 : 3;
+  const sideCountEach = isWide ? 16 : isMedium ? 9 : 2;
+  const centerCount = isWide ? 10 : isMedium ? 6 : 2;
 
   // 计算左右边距区域比例（1536px 主内容区外侧及微重叠边缘）
   const contentWidth = Math.min(width * 0.84, 1520);
@@ -303,21 +303,45 @@ function createIcons(width: number, height: number): FloatingIcon[] {
   const sideRatio = Math.min(0.28, sidePx / Math.max(width, 1));
 
   const pushIcon = (zone: Zone, index: number, totalInZone: number) => {
+    const isSide = zone !== "center";
+    const size = !isMedium
+      ? 18 + rand() * 6
+      : isSide
+        ? 24 + rand() * 14
+        : 20 + rand() * 10;
+    const driftAmpX = !isMedium
+      ? 4 + rand() * 5
+      : isSide
+        ? 10 + rand() * 16
+        : 6 + rand() * 10;
+    const driftAmpY = !isMedium
+      ? 6 + rand() * 6
+      : isSide
+        ? 12 + rand() * 18
+        : 8 + rand() * 12;
+
+    // 保证图标在任意漂移位置均不会越出左右视口边缘被裁切一半
+    const safeEdgeRatio = Math.min(
+      0.24,
+      (size * 0.72 + driftAmpX + 14) / Math.max(width, 1)
+    );
+
     let anchorX: number;
     if (zone === "left") {
-      anchorX = 0.02 + rand() * Math.max(0.14, sideRatio - 0.02);
+      const span = Math.max(0.08, sideRatio - safeEdgeRatio);
+      anchorX = safeEdgeRatio + rand() * span;
     } else if (zone === "right") {
-      anchorX = 1 - (0.02 + rand() * Math.max(0.14, sideRatio - 0.02));
+      const span = Math.max(0.08, sideRatio - safeEdgeRatio);
+      anchorX = 1 - (safeEdgeRatio + rand() * span);
     } else {
-      anchorX = sideRatio + 0.04 + rand() * Math.max(0.2, 1 - sideRatio * 2 - 0.08);
+      const minCenter = Math.max(sideRatio + 0.04, safeEdgeRatio + 0.06);
+      const centerSpan = Math.max(0.16, 1 - minCenter * 2);
+      anchorX = minCenter + rand() * centerSpan;
     }
 
     // 纵向分层抖动，避免图标堆叠扎堆
     const band = (index + 0.15 + rand() * 0.7) / Math.max(totalInZone, 1);
-    const anchorY = 0.05 + band * 0.9;
-
-    const isSide = zone !== "center";
-    const size = isSide ? 24 + rand() * 14 : 20 + rand() * 10;
+    const anchorY = 0.08 + band * 0.84;
 
     items.push({
       kind: ICON_KINDS[Math.floor(rand() * ICON_KINDS.length)],
@@ -326,8 +350,8 @@ function createIcons(width: number, height: number): FloatingIcon[] {
       anchorY,
       baseX: anchorX * width,
       baseY: anchorY * height,
-      driftAmpX: isSide ? 10 + rand() * 16 : 6 + rand() * 10,
-      driftAmpY: isSide ? 12 + rand() * 18 : 8 + rand() * 12,
+      driftAmpX,
+      driftAmpY,
       driftSpeedX: 0.00025 + rand() * 0.00035,
       driftSpeedY: 0.00022 + rand() * 0.00032,
       phaseX: rand() * Math.PI * 2,
@@ -337,7 +361,11 @@ function createIcons(width: number, height: number): FloatingIcon[] {
       baseAngle: (rand() - 0.5) * 0.42,
       rotOffset: 0,
       size,
-      alpha: isSide ? 0.32 + rand() * 0.2 : 0.13 + rand() * 0.09,
+      alpha: !isMedium
+        ? 0.09 + rand() * 0.05
+        : isSide
+          ? 0.32 + rand() * 0.2
+          : 0.13 + rand() * 0.09,
       colorIndex: Math.floor(rand() * 5),
       glow: 0,
     });

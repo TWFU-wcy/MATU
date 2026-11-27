@@ -306,7 +306,7 @@ export function SocraticChatPane({
                   <span className="text-xs text-ink-muted">提示 Tier {currentHintTier}</span>
                 )}
               </div>
-              <div className="text-sm leading-[1.8] break-words whitespace-pre-line text-ink sm:text-base">
+              <div className="text-base leading-[1.8] break-words whitespace-pre-line text-ink sm:text-[17.5px]">
                 <QuestionText text={currentQuestion?.promptToStudent ?? ""} />
               </div>
               {needsIndependentCheck && (
@@ -316,7 +316,12 @@ export function SocraticChatPane({
               )}
             </section>
 
-            <div role="log" aria-relevant="additions text" aria-label="对话记录" className="space-y-4 py-4 sm:py-5">
+            <div
+              role="log"
+              aria-relevant="additions text"
+              aria-label="对话记录"
+              className="space-y-5 pt-4 pb-10 sm:pt-5 sm:pb-12"
+            >
               {messages.map((message) => {
                 const isUser = message.role === "user";
                 const isDraft = message.status === "streaming_draft";

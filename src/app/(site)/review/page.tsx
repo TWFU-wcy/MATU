@@ -24,7 +24,7 @@ import { QuestionText } from "@/components/ui/QuestionText";
 import type { ActiveReviewState } from "@/lib/state/client-adapter";
 import { buildReviewSampleAnswer } from "@/lib/review-sample-answers";
 import { IS_DEMO_MODE } from "@/lib/state/demo-config";
-import { useDemoControls, useLearnState, useReviewState } from "@/lib/state/hooks";
+import { useDemoControls, useIsHydrated, useLearnState, useReviewState } from "@/lib/state/hooks";
 import type { UserLlmProvider } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -61,6 +61,7 @@ function ReviewVerdictBadge({ review }: { review: ActiveReviewState }) {
 }
 
 export default function ReviewPage() {
+  const isHydrated = useIsHydrated();
   const {
     guestMaxTurns,
     guestTurnsUsed,
@@ -158,15 +159,18 @@ export default function ReviewPage() {
         }
         meta={
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <ol aria-label="复习间隔阶梯" className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
-              <span className="mr-1 text-ink-subtle">复习节奏：</span>
+            <ol
+              aria-label="复习间隔阶梯"
+              className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted"
+            >
+              <span className="mr-1 font-medium text-ink-muted">复习节奏：</span>
               {REVIEW_STAGES.map((stage, idx) => (
                 <li key={stage.days} className="flex items-center gap-1.5">
-                  <span className="num rounded-pill border border-line bg-surface px-2 py-0.5 font-mono text-[11px]">
+                  <span className="num rounded-pill border border-line-strong/55 bg-surface px-2.5 py-0.5 font-mono text-xs font-medium text-ink shadow-xs">
                     {stage.label}
                   </span>
                   {idx < REVIEW_STAGES.length - 1 && (
-                    <span aria-hidden="true" className="text-ink-subtle">→</span>
+                    <span aria-hidden="true" className="font-medium text-ink-muted">→</span>
                   )}
                 </li>
               ))}
@@ -290,7 +294,11 @@ export default function ReviewPage() {
         </Card>
       )}
 
-      {dueList.length === 0 ? (
+      {!isHydrated ? (
+        <div className="matu-glass-strong flex min-h-48 items-center justify-center rounded-card border border-line/90 p-8 shadow-card">
+          <p className="text-sm text-ink-muted">正在加载复习队列…</p>
+        </div>
+      ) : dueList.length === 0 ? (
         <EmptyState
           title="今日暂无到期旧盲区"
           icon={<Inbox aria-hidden="true" className="h-6 w-6" />}

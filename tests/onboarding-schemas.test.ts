@@ -175,6 +175,20 @@ describe("validateGeneratedQuiz", () => {
         );
       }
     }
+
+    // Verify Chinese comma ("C，...") is also remapped accurately
+    const commaShuffled = shuffleQuizOptions(
+      ["A. 干扰1", "B. 干扰2", "C. String 二进制安全且支持原子自增", "D. 干扰3"],
+      "A，我猜是这个",
+      "C，String 二进制安全且支持原子自增",
+      () => 0
+    );
+    const strIdx = commaShuffled.options.findIndex((o) => o.includes("String 二进制安全"));
+    const strLetter = ["A", "B", "C", "D"][strIdx];
+    assert.ok(
+      commaShuffled.sampleProficientAnswer.startsWith(`${strLetter}，`),
+      `expected Chinese comma answer to remap to ${strLetter}，, got ${commaShuffled.sampleProficientAnswer}`
+    );
   });
 });
 
@@ -313,5 +327,58 @@ describe("validateAndNormalizeRoadmap", () => {
       ],
     };
     assert.equal(validateAndNormalizeRoadmap(missingApp, { domainTitle: "Python" }).ok, false);
+  });
+
+  it("converges deterministic starting node for preset SQL answers and reconciles contradictory diagnosisSummary", () => {
+    const contradictorySqlRoadmap = {
+      diagnosisSummary: "推荐从 SQL01 起步，并将 SQL03 与 SQL06 标为已掌握。",
+      sandboxMode: "sql",
+      sandboxLanguage: "sql",
+      track: { slug: "sql-core", title: "SQL 与关系数据库" },
+      nodes: [
+        makeNode(1, { code: "SQL01", prerequisites: [], initialStatus: "learning" }),
+        makeNode(2, { code: "SQL02", prerequisites: ["SQL01"], initialStatus: "locked" }),
+        makeNode(3, { code: "SQL03", prerequisites: ["SQL02"], initialStatus: "mastered" }),
+        makeNode(4, { code: "SQL04", prerequisites: ["SQL03"], initialStatus: "locked" }),
+        makeNode(5, { code: "SQL05", prerequisites: ["SQL04"], initialStatus: "locked" }),
+        makeNode(6, { code: "SQL06", prerequisites: ["SQL05"], initialStatus: "mastered" }),
+      ],
+    };
+
+    const allCorrectHints = [
+      { questionId: "q1", checkType: "concept" as const, prompt: "p1", userAnswer: "C.", isCorrectHint: true },
+      { questionId: "q2", checkType: "boundary" as const, prompt: "p2", userAnswer: "A.", isCorrectHint: true },
+      { questionId: "q3", checkType: "application" as const, prompt: "p3", userAnswer: "D.", isCorrectHint: true },
+    ];
+
+    const res1 = validateAndNormalizeRoadmap(contradictorySqlRoadmap, {
+      domainTitle: "SQL 与关系数据库",
+      sandboxMode: "sql",
+      language: "sql",
+      quizAnswers: allCorrectHints,
+    });
+    assert.equal(res1.ok, true);
+    if (res1.ok) {
+      assert.equal(res1.value.recommendedStartNodeCode, "SQL03");
+      assert.equal(res1.value.nodeProgress.SQL01.status, "mastered");
+      assert.equal(res1.value.nodeProgress.SQL02.status, "mastered");
+      assert.equal(res1.value.nodeProgress.SQL03.status, "learning");
+      assert.equal(res1.value.nodeProgress.SQL06.status, "locked");
+      assert.match(res1.value.diagnosisSummary, /SQL03/);
+      assert.doesNotMatch(res1.value.diagnosisSummary, /将 SQL03 与 SQL06 标为已掌握/);
+    }
+
+    // Without preset hints (custom topic), contradictory diagnosisSummary still reconciles
+    const resCustom = validateAndNormalizeRoadmap(contradictorySqlRoadmap, {
+      domainTitle: "SQL 与关系数据库",
+      sandboxMode: "sql",
+      language: "sql",
+    });
+    assert.equal(resCustom.ok, true);
+    if (resCustom.ok) {
+      assert.equal(resCustom.value.recommendedStartNodeCode, "SQL01");
+      assert.equal(resCustom.value.nodeProgress.SQL03.status, "locked");
+      assert.doesNotMatch(resCustom.value.diagnosisSummary, /将 SQL03 与 SQL06 标为已掌握/);
+    }
   });
 });

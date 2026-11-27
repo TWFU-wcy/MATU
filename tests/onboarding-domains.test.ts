@@ -72,7 +72,19 @@ describe("14-domain preset diagnostic bank integrity", () => {
           true,
           `${q.id} correct option must evaluate true`
         );
+        const expectedLetter = ["A", "B", "C", "D"][q.correctOptionIndex];
+        assert.ok(
+          q.sampleProficientAnswer.startsWith(`${expectedLetter}.`),
+          `${q.id} sampleProficientAnswer must start with ${expectedLetter}.`
+        );
       }
+
+      const uniqueIndices = new Set(domain.questions.map((q) => q.correctOptionIndex));
+      assert.equal(
+        uniqueIndices.size,
+        3,
+        `${domain.id} 3 diagnostic questions should have 3 distinct correct option indices`
+      );
     }
 
     assert.equal(seenQuestionIds.size, 42);
