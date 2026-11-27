@@ -554,7 +554,7 @@ export function LearningSetupWizard({
       {step === 1 && (
         <section className="matu-enter space-y-6" aria-label="选择学习领域">
           {/* 分类筛选承托槽 */}
-          <div className="rounded-2xl border border-line bg-surface-muted/80 p-2.5 shadow-inner">
+          <div className="matu-glass-soft rounded-2xl border border-line/90 p-2.5 shadow-card">
             <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="领域分类筛选">
               {(["全部", ...ONBOARDING_DOMAIN_GROUPS] as const).map((group) => {
                 const isSelected = activeGroup === group;
@@ -597,7 +597,7 @@ export function LearningSetupWizard({
                   key={domain.id}
                   type="button"
                   onClick={() => handleSelectPresetDomain(domain)}
-                  className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-line bg-surface text-left shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand hover:shadow-elevated motion-safe:hover:-translate-y-0.5"
+                  className="matu-glass-strong group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-line/90 text-left shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand hover:shadow-elevated motion-safe:hover:-translate-y-0.5"
                 >
                   {/* 顶部按学科分类着色条 */}
                   <div className={cn("h-1.5 w-full opacity-90 transition-opacity group-hover:opacity-100", theme.topBar)} />
@@ -643,7 +643,7 @@ export function LearningSetupWizard({
           {/* 底部自定义领域专属渐变卡片 */}
           <form
             onSubmit={handleGenerateCustomQuiz}
-            className="rounded-2xl border-2 border-dashed border-brand-line bg-gradient-to-br from-brand-soft/85 via-surface to-teal-soft/55 p-5 shadow-card sm:p-6"
+            className="rounded-2xl border-2 border-dashed border-brand-line bg-gradient-to-br from-brand-soft/80 via-surface/85 to-teal-soft/55 p-5 shadow-card backdrop-blur-md sm:p-6"
           >
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="flex size-8 items-center justify-center rounded-control bg-brand text-on-brand shadow-xs">
@@ -690,7 +690,7 @@ export function LearningSetupWizard({
       {step === 2 && (
         <form onSubmit={handleGenerateRoadmap} className="matu-enter space-y-5">
           {/* 当前已选领域主信息栏 + 高辨识度「更换学习领域」按钮 */}
-          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-brand-line bg-gradient-to-r from-brand-soft/90 via-surface to-surface p-4 shadow-elevated sm:flex-row sm:items-center sm:px-6 sm:py-5">
+          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-brand-line bg-gradient-to-r from-brand-soft/85 via-surface/88 to-surface/88 p-4 shadow-elevated backdrop-blur-md sm:flex-row sm:items-center sm:px-6 sm:py-5">
             <div className="flex items-start gap-3.5">
               <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand shadow-xs">
                 <Compass aria-hidden="true" className="size-5" />
@@ -723,7 +723,7 @@ export function LearningSetupWizard({
           </div>
 
           {/* 评委/体验者快捷模拟作答工具条（暖琥珀辅助色，与领域栏和题卡明确区分） */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-line bg-warning-soft/55 px-4 py-3 shadow-card sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-line bg-warning-soft/65 px-4 py-3 shadow-card backdrop-blur-md sm:px-5">
             <div className="flex items-center gap-2 text-xs font-semibold text-warning sm:text-[13.5px]">
               <Wand2 aria-hidden="true" className="size-4 shrink-0" />
               <span>想快速对比不同起点的定制路线？一键模拟 3 题作答：</span>
@@ -756,8 +756,8 @@ export function LearningSetupWizard({
                 <article
                   key={question.id}
                   className={cn(
-                    "overflow-hidden rounded-2xl border bg-surface shadow-elevated transition-[border-color] duration-150",
-                    isAnswered ? "border-brand-line" : "border-line"
+                    "matu-glass-strong overflow-hidden rounded-2xl border shadow-elevated transition-[border-color] duration-150",
+                    isAnswered ? "border-brand-line" : "border-line/90"
                   )}
                 >
                   <div className={cn("h-1 w-full", style.barClass)} aria-hidden="true" />
@@ -873,7 +873,7 @@ export function LearningSetupWizard({
           </div>
 
           {/* 底部行动收口卡：补充目标 + 完成度进度 + 高亮诊断按钮 */}
-          <div className="rounded-2xl border border-brand-line/80 bg-gradient-to-r from-surface via-surface to-brand-soft/45 p-5 shadow-elevated sm:p-6">
+          <div className="rounded-2xl border border-brand-line/80 bg-gradient-to-r from-surface/88 via-surface/88 to-brand-soft/55 p-5 shadow-elevated backdrop-blur-md sm:p-6">
             <label htmlFor="learner-goal" className="block font-display text-sm font-bold text-ink">
               补充学习目标（选填）
             </label>
@@ -939,7 +939,7 @@ export function LearningSetupWizard({
       {/* STEP 3: 专属路线拓扑预览 */}
       {step === 3 && generatedRoadmap && (
         <section className="matu-enter space-y-5" aria-label="专属路线预览">
-          <div className="overflow-hidden rounded-2xl border border-brand-line bg-surface shadow-elevated">
+          <div className="matu-glass-strong overflow-hidden rounded-2xl border border-brand-line shadow-elevated">
             <div className="h-1.5 bg-gradient-to-r from-success via-brand to-teal" aria-hidden="true" />
 
             <div className="p-5 sm:p-6">

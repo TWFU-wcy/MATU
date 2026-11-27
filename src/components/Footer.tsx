@@ -9,7 +9,7 @@ const FOOTER_LINKS = [
 
 export function Footer() {
   return (
-    <footer className="border-t border-line">
+    <footer className="matu-glass-strong relative z-10 border-t border-line/90">
       <div className="mx-auto flex max-w-[96rem] flex-col justify-between gap-4 px-4 py-6 sm:px-6 lg:flex-row lg:items-center lg:px-10 xl:px-12">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Logo />

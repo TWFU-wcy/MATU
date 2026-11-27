@@ -15,7 +15,7 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn("rounded-card border border-dashed border-line-strong/50 bg-surface", className)}>
+    <div className={cn("matu-glass-strong rounded-card border border-dashed border-line-strong/50 shadow-card", className)}>
       <div className="border-b border-line px-5 py-3">
         <span className="font-mono text-[12px] uppercase tracking-[0.14em] text-ink-subtle">
           0 rows

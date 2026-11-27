@@ -260,13 +260,13 @@ export default function HomePage() {
       <section
         id="try-socratic"
         aria-labelledby="try-heading"
-        className="scroll-mt-nav border-b border-line bg-surface-muted/50"
+        className="scroll-mt-nav border-b border-line/80 bg-surface-muted/25"
       >
         <PageContainer width="wide" className="py-12 sm:py-16 lg:py-20">
           <Reveal>
             <div className="grid gap-4 lg:grid-cols-12 lg:items-end lg:gap-10">
               <div className="lg:col-span-7">
-                <span className="inline-flex items-center gap-1.5 rounded-pill border border-brand-line bg-brand-soft px-3 py-1 text-xs font-semibold text-brand-ink">
+                <span className="inline-flex items-center gap-1.5 rounded-pill border border-brand-line bg-brand-soft/90 px-3 py-1 text-xs font-semibold text-brand-ink backdrop-blur-sm">
                   <MessageCircleQuestion aria-hidden="true" className="size-3.5" />
                   码途最核心的差异化
                 </span>
@@ -289,7 +289,7 @@ export default function HomePage() {
                 {SOCRATIC_PILLARS.map(({ badge, title, description, icon: Icon, toneClass }) => (
                   <li
                     key={title}
-                    className="flex flex-1 items-center rounded-panel border border-line bg-surface p-5 shadow-card transition-[border-color,box-shadow] duration-150 hover:border-brand-line hover:shadow-elevated sm:p-6"
+                    className="matu-glass-strong flex flex-1 items-center rounded-panel border border-line/90 p-5 shadow-card transition-[border-color,box-shadow] duration-150 hover:border-brand-line hover:shadow-elevated sm:p-6"
                   >
                     <div className="flex items-start gap-4">
                       <span
@@ -317,7 +317,7 @@ export default function HomePage() {
             <Reveal delayMs={90} className="h-full">
               <div className="flex h-full flex-col gap-4">
                 <HeroInteractiveTrial className="flex-1" />
-                <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-panel border border-line bg-surface px-5 py-3.5 text-sm text-ink-muted shadow-card">
+                <div className="matu-glass-strong flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-panel border border-line/90 px-5 py-3.5 text-sm text-ink-muted shadow-card">
                   <span>想在自己的目标学科里体验完整多轮苏格拉底追问？</span>
                   <Link
                     href="/setup"
@@ -359,7 +359,7 @@ export default function HomePage() {
               <li key={title}>
                 <Reveal delayMs={index * 80}>
                   <div
-                    className={`group/card h-full rounded-panel border border-line border-t-[3px] bg-surface p-5 shadow-card transition-[box-shadow,transform] duration-200 hover:shadow-elevated motion-safe:hover:-translate-y-0.5 sm:p-6 ${accentClass.split(" ")[0]}`}
+                    className={`matu-glass-strong group/card h-full rounded-panel border border-line/90 border-t-[3px] p-5 shadow-card transition-[box-shadow,transform] duration-200 hover:shadow-elevated motion-safe:hover:-translate-y-0.5 sm:p-6 ${accentClass.split(" ")[0]}`}
                   >
                     <div className="flex items-center justify-between">
                       <span
@@ -381,7 +381,7 @@ export default function HomePage() {
             ))}
           </ol>
 
-          <div className="mt-8 rounded-panel border border-line bg-surface-muted/65 p-4 sm:p-5">
+          <div className="matu-glass-soft mt-8 rounded-panel border border-line/90 p-4 shadow-card sm:p-5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="mr-1 font-display text-xs font-bold text-ink">
                 14 大内置秒测领域（0 模型消耗）：
@@ -390,7 +390,7 @@ export default function HomePage() {
                 <Link
                   key={domain.id}
                   href="/setup"
-                  className="rounded-pill border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-muted shadow-xs transition-colors hover:border-brand hover:bg-brand-soft hover:text-brand-ink"
+                  className="rounded-pill border border-line bg-surface/90 px-3 py-1 text-xs font-medium text-ink-muted shadow-xs transition-colors hover:border-brand hover:bg-brand-soft hover:text-brand-ink"
                 >
                   {domain.title}
                 </Link>
@@ -415,7 +415,7 @@ export default function HomePage() {
             <Reveal delayMs={40}>
               <Link
                 href="/setup"
-                className="group flex h-full items-start gap-4 rounded-panel border border-brand-line bg-gradient-to-br from-brand-soft/65 via-surface to-surface px-5 py-5 shadow-elevated transition-[border-color,box-shadow,transform] duration-200 hover:border-brand hover:shadow-pop motion-safe:hover:-translate-y-0.5 sm:p-6"
+                className="group flex h-full items-start gap-4 rounded-panel border border-brand-line bg-gradient-to-br from-brand-soft/75 via-surface/85 to-surface/85 px-5 py-5 shadow-elevated backdrop-blur-md transition-[border-color,box-shadow,transform] duration-200 hover:border-brand hover:shadow-pop motion-safe:hover:-translate-y-0.5 sm:p-6"
               >
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-brand text-on-brand shadow-xs">
                   <Sparkles aria-hidden="true" className="size-5" />
@@ -437,7 +437,7 @@ export default function HomePage() {
             <Reveal delayMs={110}>
               <Link
                 href="/review"
-                className="group flex h-full items-start gap-4 rounded-panel border border-line bg-surface px-5 py-5 shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand-line hover:shadow-elevated motion-safe:hover:-translate-y-0.5 sm:p-6"
+                className="matu-glass-strong group flex h-full items-start gap-4 rounded-panel border border-line/90 px-5 py-5 shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand-line hover:shadow-elevated motion-safe:hover:-translate-y-0.5 sm:p-6"
               >
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-control border border-violet-line bg-violet-soft text-violet">
                   <RotateCcw aria-hidden="true" className="size-5" />

@@ -33,7 +33,7 @@ export function Navbar() {
   const dueCount = misconceptions.filter((m) => m.isDueToday).length;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-canvas/90 backdrop-blur-lg">
+    <header className="matu-glass-strong sticky top-0 z-40 border-b border-line/90">
       <div className="mx-auto flex h-[4.25rem] max-w-[96rem] items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6 lg:px-10 xl:px-12">
         <div className="flex min-w-0 items-center gap-5 lg:gap-8">
           <Logo className="shrink-0" />

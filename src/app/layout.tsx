@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { AmbientTechBackground } from "@/components/AmbientTechBackground";
 import { ThemeScript } from "@/components/ThemeScript";
 import { getPublicSqlCurriculum } from "@/lib/curriculum-server";
 import { MatuStateProvider } from "@/lib/state/hooks";
@@ -12,8 +13,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f6f2" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0d12" },
+    { media: "(prefers-color-scheme: light)", color: "#e9eef6" },
+    { media: "(prefers-color-scheme: dark)", color: "#080b12" },
   ],
 };
 
@@ -33,7 +34,8 @@ export default function RootLayout({
       <head>
         <ThemeScript />
       </head>
-      <body className="flex min-h-screen flex-col bg-canvas text-ink antialiased">
+      <body className="relative flex min-h-screen flex-col bg-canvas text-ink antialiased">
+        <AmbientTechBackground />
         <MatuStateProvider curriculum={curriculum}>
           <a
             href="#main"

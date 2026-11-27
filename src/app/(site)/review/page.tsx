@@ -196,7 +196,7 @@ export default function ReviewPage() {
               </ol>
             </div>
 
-            <div className="flex items-center justify-between gap-3 rounded-card border border-line bg-surface px-4 py-2.5 md:col-span-5 md:min-w-0">
+            <div className="matu-glass-strong flex items-center justify-between gap-3 rounded-card border border-line/90 px-4 py-2.5 shadow-card md:col-span-5 md:min-w-0">
               <span className="text-[12px] text-ink-muted">共享免费体验额度</span>
               {hasUserApiKey ? (
                 <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-success">
@@ -226,8 +226,8 @@ export default function ReviewPage() {
         open={byokOpen}
         onToggle={(event) => setByokOpen(event.currentTarget.open)}
         className={cn(
-          "matu-enter rounded-card border bg-surface px-4 py-2.5",
-          shouldHighlightByok ? "border-warning-line" : "border-line"
+          "matu-enter matu-glass-strong rounded-card border px-4 py-2.5 shadow-card",
+          shouldHighlightByok ? "border-warning-line" : "border-line/90"
         )}
       >
         <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-[12px] font-medium text-ink-muted [&::-webkit-details-marker]:hidden">

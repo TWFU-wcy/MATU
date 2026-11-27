@@ -6,8 +6,8 @@ type Padding = "none" | "sm" | "md" | "lg";
 type Radius = "card" | "panel";
 
 const SURFACE: Record<Surface, string> = {
-  surface: "border border-line bg-surface",
-  muted: "border border-line bg-surface-muted",
+  surface: "border border-line/90 matu-glass-strong shadow-card",
+  muted: "border border-line/85 matu-glass-soft",
   plain: "border border-line bg-transparent",
 };
 

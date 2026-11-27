@@ -5,7 +5,7 @@ export default function WorkbenchLayout({ children }: { children: React.ReactNod
   return (
     <>
       <Navbar />
-      <main id="main" className="flex-1">
+      <main id="main" className="relative z-10 flex-1">
         <PageTransition className="h-full">{children}</PageTransition>
       </main>
     </>

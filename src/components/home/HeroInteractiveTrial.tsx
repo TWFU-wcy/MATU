@@ -46,7 +46,7 @@ export function HeroInteractiveTrial({ className }: { className?: string }) {
     <section
       aria-labelledby="trial-heading"
       className={cn(
-        "flex min-w-0 flex-col overflow-hidden rounded-panel border border-brand-line/80 bg-surface shadow-elevated transition-shadow duration-200 hover:shadow-pop",
+        "matu-glass-strong flex min-w-0 flex-col overflow-hidden rounded-panel border border-brand-line/80 shadow-elevated transition-shadow duration-200 hover:shadow-pop",
         className
       )}
     >
