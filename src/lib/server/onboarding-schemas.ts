@@ -145,20 +145,26 @@ export function validateGeneratedQuiz(
     }
 
     const conceptTag = asNonEmptyString(q.conceptTag, 48) ?? checkType;
-    const sampleBeginnerAnswer =
+    const rawBeginnerAnswer =
       asNonEmptyString(q.sampleBeginnerAnswer, 300) ??
       "我还不太确定这里的具体原理，凭直觉选第一项，希望导师帮我拆解。";
-    const sampleProficientAnswer =
+    const rawProficientAnswer =
       asNonEmptyString(q.sampleProficientAnswer, 300) ?? rawOptions[0];
+
+    const shuffled = shuffleQuizOptions(
+      rawOptions,
+      rawBeginnerAnswer,
+      rawProficientAnswer
+    );
 
     questions.push({
       id,
       checkType: checkType as CheckType,
       prompt,
-      options: rawOptions,
+      options: shuffled.options,
       conceptTag,
-      sampleBeginnerAnswer,
-      sampleProficientAnswer,
+      sampleBeginnerAnswer: shuffled.sampleBeginnerAnswer,
+      sampleProficientAnswer: shuffled.sampleProficientAnswer,
     });
   }
 
@@ -172,6 +178,29 @@ export function validateGeneratedQuiz(
   const orderRank: Record<CheckType, number> = { concept: 0, boundary: 1, application: 2 };
   questions.sort((a, b) => orderRank[a.checkType] - orderRank[b.checkType]);
 
+  // Avoid all 3 questions landing on the exact same leading option letter (e.g. all "B")
+  const leadingLetters = questions.map((item) => extractLeadingOptionLetter(item.sampleProficientAnswer));
+  if (
+    leadingLetters[0] &&
+    leadingLetters.every((letter) => letter === leadingLetters[0])
+  ) {
+    const target = questions[1];
+    if (target && target.options.length >= 2) {
+      const rotated = rotateQuizOptions(
+        target.options,
+        target.sampleBeginnerAnswer,
+        target.sampleProficientAnswer,
+        1
+      );
+      questions[1] = {
+        ...target,
+        options: rotated.options,
+        sampleBeginnerAnswer: rotated.sampleBeginnerAnswer,
+        sampleProficientAnswer: rotated.sampleProficientAnswer,
+      };
+    }
+  }
+
   return {
     ok: true,
     value: {
@@ -182,6 +211,117 @@ export function validateGeneratedQuiz(
       questions,
     },
   };
+}
+
+const OPTION_LETTERS = ["A", "B", "C", "D", "E"] as const;
+const OPTION_PREFIX_RE = /^([A-E])(?:[.、):：]\s*|\s+)(.+)$/i;
+
+function extractLeadingOptionLetter(text: string): string | null {
+  const trimmed = text.trim();
+  const lead = trimmed.match(/^([A-E])(?:[.、):：\s]|$)/i);
+  if (lead?.[1]) return lead[1].toUpperCase();
+  const pick = trimmed.match(/(?:选|选择|选项|答案[是为]?)\s*([A-E])(?![a-zA-Z0-9_])/i);
+  return pick?.[1] ? pick[1].toUpperCase() : null;
+}
+
+function remapOptionLettersInText(text: string, letterMap: Map<string, string>): string {
+  if (letterMap.size === 0) return text;
+  let updated = text.replace(
+    /^(\s*)([A-E])(?=[.、):：\s]|$)/i,
+    (match, ws: string, letter: string) => {
+      const mapped = letterMap.get(letter.toUpperCase());
+      return mapped ? `${ws}${mapped}` : match;
+    }
+  );
+  updated = updated.replace(
+    /(选|选择|选项|答案[是为]?)(\s*)([A-E])(?![a-zA-Z0-9_])/gi,
+    (match, prefix: string, ws: string, letter: string) => {
+      const mapped = letterMap.get(letter.toUpperCase());
+      return mapped ? `${prefix}${ws}${mapped}` : match;
+    }
+  );
+  return updated;
+}
+
+function rebuildOptionsWithOrder(
+  rawOptions: string[],
+  order: number[],
+  sampleBeginnerAnswer: string,
+  sampleProficientAnswer: string
+): {
+  options: string[];
+  sampleBeginnerAnswer: string;
+  sampleProficientAnswer: string;
+} {
+  const parsed = rawOptions.map((opt, idx) => {
+    const match = opt.trim().match(OPTION_PREFIX_RE);
+    if (match?.[1] && match[2]) {
+      return {
+        hasPrefix: true,
+        oldLetter: match[1].toUpperCase(),
+        body: match[2].trim(),
+      };
+    }
+    return {
+      hasPrefix: false,
+      oldLetter: OPTION_LETTERS[idx] ?? String.fromCharCode(65 + idx),
+      body: opt.trim(),
+    };
+  });
+
+  const useLetterPrefix = parsed.some((item) => item.hasPrefix);
+  const letterMap = new Map<string, string>();
+  const options = order.map((oldIdx, newIdx) => {
+    const entry = parsed[oldIdx];
+    const newLetter = OPTION_LETTERS[newIdx] ?? String.fromCharCode(65 + newIdx);
+    letterMap.set(entry.oldLetter, newLetter);
+    return useLetterPrefix ? `${newLetter}. ${entry.body}` : entry.body;
+  });
+
+  return {
+    options,
+    sampleBeginnerAnswer: remapOptionLettersInText(sampleBeginnerAnswer, letterMap),
+    sampleProficientAnswer: remapOptionLettersInText(sampleProficientAnswer, letterMap),
+  };
+}
+
+export function shuffleQuizOptions(
+  rawOptions: string[],
+  sampleBeginnerAnswer: string,
+  sampleProficientAnswer: string,
+  rng: () => number = Math.random
+): {
+  options: string[];
+  sampleBeginnerAnswer: string;
+  sampleProficientAnswer: string;
+} {
+  if (rawOptions.length <= 1) {
+    return { options: [...rawOptions], sampleBeginnerAnswer, sampleProficientAnswer };
+  }
+  const order = rawOptions.map((_, idx) => idx);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return rebuildOptionsWithOrder(rawOptions, order, sampleBeginnerAnswer, sampleProficientAnswer);
+}
+
+function rotateQuizOptions(
+  rawOptions: string[],
+  sampleBeginnerAnswer: string,
+  sampleProficientAnswer: string,
+  shift: number
+): {
+  options: string[];
+  sampleBeginnerAnswer: string;
+  sampleProficientAnswer: string;
+} {
+  const n = rawOptions.length;
+  if (n <= 1) {
+    return { options: [...rawOptions], sampleBeginnerAnswer, sampleProficientAnswer };
+  }
+  const order = rawOptions.map((_, idx) => (idx + shift) % n);
+  return rebuildOptionsWithOrder(rawOptions, order, sampleBeginnerAnswer, sampleProficientAnswer);
 }
 
 /**
@@ -528,7 +668,15 @@ export function buildGenerateRoadmapPrompts(params: {
 }): { system: string; user: string } {
   const isPresetSql = params.domainId === "sql";
   const sqlHint = isPresetSql
-    ? "若当前领域为 SQL，请优先复用标准节点编码 SQL01~SQL06（依次为：SQL01 表、行与主键；SQL02 SELECT 与 WHERE；SQL03 NULL 与三值逻辑；SQL04 排序、去重与分页；SQL05 聚合与 GROUP BY / HAVING；SQL06 INNER JOIN 与 LEFT JOIN），确保前后置无环且题干贴合真实表结构。"
+    ? [
+        "若当前领域为 SQL，请优先复用标准节点编码 SQL01~SQL06（依次为：SQL01 表、行与主键；SQL02 SELECT 与 WHERE；SQL03 NULL 与三值逻辑；SQL04 排序、去重与分页；SQL05 聚合与 GROUP BY / HAVING；SQL06 INNER JOIN 与 LEFT JOIN），确保前后置无环且题干与 starterCode 严格只使用各节点预置内存表：",
+        "- SQL01: students(student_no, name, major, enroll_year)、club_members(student_id, member_name, department)",
+        "- SQL02: products(id, name, category, price, stock)、courses(id, dept, credits, is_open)、tickets(id, priority, status, assignee)",
+        "- SQL03: users(id, email)、employees(id, name, dept)、submissions(id, score, reviewer)、devices(id, owner, status)、orders(id, user_id 含 NULL, amount, status)",
+        "- SQL04: exam_scores(id, score)、scores(student_id, name, score)",
+        "- SQL05: students_bonus(id, class_name, bonus)、sales(id, region, amount, status)、reviews(id, product_id, rating)",
+        "- SQL06: users(id, name)、orders(id, user_id, amount, status)、students(id, name)、enrollments(student_id, course, term)、projects(id, title)、tasks(id, project_id, done)",
+      ].join("\n")
     : "节点 code 使用简洁统一的大写字母+两位数字（如 PY01~PY06、GO01~GO05、NET01~NET06）。";
 
   const system = [
@@ -540,7 +688,7 @@ export function buildGenerateRoadmapPrompts(params: {
     "1. nodes 数组长度必须在 5 到 6 之间，形成合法无环 DAG，至少 1 个起始节点 prerequisites 为 []。",
     "2. 若摸底作答显示学习者已扎实掌握最基础的概念/边界，可将最前置 1~2 个基础节点标 initialStatus: \"mastered\"，其余标 \"learning\" 或 \"locked\"；绝不能把全部节点都标 mastered。",
     "3. 每个节点包含 3~4 道苏格拉底引导题（至少覆盖 concept、boundary、application 各 1 道），每题 promptToStudent 精炼聚焦（40~140 中文字，带具体场景或小数据即可，切勿冗长）。",
-    "4. 每个节点提供一段精炼可练手的 starterCode（控制在 6~15 行以内，带 1~2 句简短中文注释与待补全/待验证核心片段）。",
+    "4. 每个节点提供一段精炼且不改任何内容即可直接运行的 starterCode（控制在 6~15 行以内，带 1~2 句简短中文注释；SQL 严禁引用该节点预置表以外的表名，JS/Python 严禁出现语法错误占位符）。",
     "5. 直接输出紧凑合法 JSON（不要输出多余空行、缩进空白或 Markdown 代码块），确保完整闭合。",
     "JSON 结构必须严格如下：",
     `{

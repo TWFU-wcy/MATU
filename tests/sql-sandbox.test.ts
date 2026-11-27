@@ -8,7 +8,10 @@ import {
   translateSqliteError,
 } from "../src/lib/sandbox/sql-runner.ts";
 import { getJudgeAnswerPreset } from "../src/lib/sandbox/judge-answer-presets.ts";
-import { SQL_SANDBOX_PRESETS } from "../src/lib/sql-sandbox-presets.ts";
+import {
+  resolveRunnableSqlStarter,
+  SQL_SANDBOX_PRESETS,
+} from "../src/lib/sql-sandbox-presets.ts";
 
 const wasmPath = path.resolve(process.cwd(), "public/sql-wasm.wasm");
 
@@ -58,7 +61,7 @@ describe("sql.js WASM offline asset & SQL01~SQL08 executable presets", () => {
   it("preserves explicit NULL vs empty string, LEFT JOIN NULL padding, and NOT IN NULL trap", async () => {
     const wasmBinary = fs.readFileSync(wasmPath);
 
-    // SQL03: NULL vs ''
+    // SQL03: NULL vs '' + orders table NOT IN NULL trap
     const nullRows = await runSqlInSandbox({
       setupSql: SQL_SANDBOX_PRESETS.SQL03.setupSql,
       userSql: "SELECT id, email FROM users ORDER BY id;",
@@ -67,6 +70,24 @@ describe("sql.js WASM offline asset & SQL01~SQL08 executable presets", () => {
     assert.equal(nullRows.ok, true);
     assert.equal(nullRows.rows[1][1], null);
     assert.equal(nullRows.rows[2][1], "");
+
+    const sql03OrdersNotIn = await runSqlInSandbox({
+      setupSql: SQL_SANDBOX_PRESETS.SQL03.setupSql,
+      userSql: "SELECT id, email FROM users WHERE id NOT IN (SELECT user_id FROM orders);",
+      wasmBinary,
+    });
+    assert.equal(sql03OrdersNotIn.ok, true);
+    assert.equal(sql03OrdersNotIn.rowCount, 0);
+
+    // Fallback guard when dynamic starter references non-existent table
+    assert.equal(
+      resolveRunnableSqlStarter("SELECT * FROM missing_tbl;", SQL_SANDBOX_PRESETS.SQL03),
+      SQL_SANDBOX_PRESETS.SQL03.starterSql
+    );
+    assert.equal(
+      resolveRunnableSqlStarter("SELECT id, user_id FROM orders;", SQL_SANDBOX_PRESETS.SQL03),
+      "SELECT id, user_id FROM orders;"
+    );
 
     // SQL05: GROUP BY / HAVING
     const groupRes = await runSqlInSandbox({

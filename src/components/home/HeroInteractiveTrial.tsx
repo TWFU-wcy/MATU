@@ -1,7 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, HelpCircle, MessageCircleQuestion, ShieldAlert, Sparkles } from "lucide-react";
+import { useRef, useState } from "react";
+import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  HelpCircle,
+  MessageCircleQuestion,
+  ShieldAlert,
+  Sparkles,
+} from "lucide-react";
+import { QuestionText } from "@/components/ui/QuestionText";
 import { cn } from "@/lib/utils";
 
 const OPTIONS = [
@@ -34,12 +43,25 @@ const OPTIONS = [
 export function HeroInteractiveTrial({ className }: { className?: string }) {
   const [selected, setSelected] = useState<(typeof OPTIONS)[number]["id"] | null>("matches");
   const [showFollowUp, setShowFollowUp] = useState(false);
+  const followUpRef = useRef<HTMLDivElement>(null);
 
   const active = OPTIONS.find(({ id }) => id === selected) ?? null;
 
   const handleSelect = (id: (typeof OPTIONS)[number]["id"]) => {
     setSelected(id);
     setShowFollowUp(false);
+  };
+
+  const handleToggleFollowUp = () => {
+    setShowFollowUp((prev) => {
+      const next = !prev;
+      if (next) {
+        window.requestAnimationFrame(() => {
+          followUpRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+      }
+      return next;
+    });
   };
 
   return (
@@ -131,26 +153,47 @@ export function HeroInteractiveTrial({ className }: { className?: string }) {
                 <p className="mt-1 text-sm leading-relaxed text-ink">{active.reply}</p>
               </div>
 
-              {!showFollowUp ? (
+              <div className="space-y-3">
                 <button
                   type="button"
-                  onClick={() => setShowFollowUp(true)}
-                  className="inline-flex items-center gap-1.5 rounded-control border border-brand-line bg-surface px-3 py-1.5 text-xs font-semibold text-brand-ink shadow-xs transition-colors hover:bg-brand hover:text-on-brand"
+                  aria-expanded={showFollowUp}
+                  onClick={handleToggleFollowUp}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-control border px-3 py-1.5 text-xs font-semibold shadow-xs transition-colors",
+                    showFollowUp
+                      ? "border-brand bg-brand text-on-brand hover:opacity-95"
+                      : "border-brand-line bg-surface text-brand-ink hover:bg-brand hover:text-on-brand"
+                  )}
                 >
-                  <HelpCircle aria-hidden="true" className="size-3.5" />
-                  {active.followUpLabel}
+                  <HelpCircle aria-hidden="true" className="size-3.5 shrink-0" />
+                  <span>{showFollowUp ? `收起：${active.followUpLabel}` : active.followUpLabel}</span>
+                  {showFollowUp ? (
+                    <ChevronUp aria-hidden="true" className="size-3.5 shrink-0" />
+                  ) : (
+                    <ChevronDown aria-hidden="true" className="size-3.5 shrink-0" />
+                  )}
                 </button>
-              ) : (
-                <div className="matu-enter space-y-2 rounded-control border border-line bg-surface p-3.5">
-                  <p className="text-xs font-semibold text-teal">进阶追问机制</p>
-                  <p className="text-xs leading-relaxed text-ink-muted sm:text-[13px]">
-                    {active.followUpReply}
-                  </p>
-                  <p className="border-t border-line pt-2 text-[11.5px] font-medium text-success">
-                    ✓ {active.takeaway}
-                  </p>
-                </div>
-              )}
+
+                {showFollowUp && (
+                  <div
+                    ref={followUpRef}
+                    className="matu-enter space-y-2.5 rounded-control border border-teal-line bg-surface p-4 shadow-card ring-1 ring-teal/15"
+                  >
+                    <p className="inline-flex items-center gap-1.5 text-xs font-bold text-teal">
+                      <Sparkles aria-hidden="true" className="size-3.5 shrink-0" />
+                      {active.id === "matches"
+                        ? "进阶追问 · Tier 2 边界脚手架"
+                        : "进阶机制 · 三维度独立过关标准"}
+                    </p>
+                    <div className="text-[13px] leading-relaxed text-ink sm:text-sm">
+                      <QuestionText text={active.followUpReply} />
+                    </div>
+                    <div className="border-t border-line pt-2 text-xs font-medium text-success">
+                      ✓ <QuestionText text={active.takeaway} />
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>

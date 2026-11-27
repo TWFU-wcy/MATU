@@ -1,0 +1,198 @@
+export interface ReviewSampleAnswerResult {
+  text: string;
+  isExactMatch: boolean;
+}
+
+/**
+ * 按盲区复查题干精确生成完整正确的示例回答；
+ * 仅在题干完全命中已知场景且覆盖全部条件时返回 isExactMatch = true，
+ * 避免对未知动态变式题硬塞漏条件的回答导致 AI 复查判 FAIL。
+ */
+export function buildReviewSampleAnswer(item: {
+  mistakeKey: string;
+  summary: string;
+  questionPrompt?: string;
+}): ReviewSampleAnswerResult {
+  const prompt = item.questionPrompt ?? "";
+  const isNullTopic = /null/i.test(item.mistakeKey) || /\bNULL\b/i.test(prompt);
+  const misconceptionFix = item.summary
+    ? `纠正历史误区（${item.summary}）：SQL 中 NULL 表示“未知值”，不是 0 也不是空字符串 ''；任何普通比较符（=、!=、<>）遇到 NULL 都会求值为 UNKNOWN，而 WHERE 只保留结果为 TRUE 的行。`
+    : "纠正历史误区：SQL 中 NULL 表示“未知值”，不是 0 也不是空字符串 ''；任何普通比较符遇到 NULL 都求值为 UNKNOWN，而 WHERE 只保留 TRUE 的行。";
+
+  // 1. email 带指定值过滤（如「email 不是 'a@x.com' 且 email 不为空」或「含空值」）— 必须优先于纯 email 非空/空值匹配，防止漏掉不等条件
+  if (/email/i.test(prompt)) {
+    const quotedVal = prompt.match(/['"]([^'"]+)['"]/)?.[1];
+    if (quotedVal && /不是|不等于|!=|<>|排除/i.test(prompt)) {
+      const wantsIncludeNull = /含空|包含\s*NULL|包括\s*NULL|含\s*NULL|或.*空/i.test(prompt);
+      if (wantsIncludeNull) {
+        return {
+          isExactMatch: true,
+          text: [
+            misconceptionFix,
+            `正确写法：SELECT id, email FROM users WHERE email <> '${quotedVal}' OR email IS NULL;`,
+            `要点说明：单独写 email <> '${quotedVal}' 时，NULL <> '${quotedVal}' 求值为 UNKNOWN 会漏掉空邮箱行；显式补上 OR email IS NULL 才能同时保留邮箱为 NULL 的用户。`,
+          ].join("\n"),
+        };
+      }
+      return {
+        isExactMatch: true,
+        text: [
+          misconceptionFix,
+          `正确写法：SELECT id, email FROM users WHERE email IS NOT NULL AND email <> '${quotedVal}';`,
+          `要点说明：必须同时满足两个条件——用 email IS NOT NULL 显式排除空值（不能写 email != NULL，因为其结果恒为 UNKNOWN），并用 email <> '${quotedVal}' 排除 '${quotedVal}'。`,
+        ].join("\n"),
+      };
+    }
+
+    if (/非空|不为空|!=\s*NULL|<>\s*NULL|IS NOT NULL/i.test(prompt)) {
+      return {
+        isExactMatch: true,
+        text: [
+          misconceptionFix,
+          "正确写法：SELECT id, email FROM users WHERE email IS NOT NULL;",
+          "验证结论：email != NULL 对所有行求值均为 UNKNOWN，WHERE 过滤后永远返回 0 行；使用 IS NOT NULL 才能准确筛出所有已填写邮箱的用户并排除 NULL 行。",
+        ].join("\n"),
+      };
+    }
+
+    if (/为空|没有填写|未填写|未知|email\s*=\s*NULL|IS NULL/i.test(prompt)) {
+      return {
+        isExactMatch: true,
+        text: [
+          misconceptionFix,
+          "正确写法：SELECT id FROM users WHERE email IS NULL;",
+          "验证结论：email = NULL 求值为 UNKNOWN 而非 TRUE，WHERE 只保留 TRUE 行因此返回 0 行；查询空值必须使用专用谓词 IS NULL。",
+        ].join("\n"),
+      };
+    }
+  }
+
+  // 2. 其他已知 SQL03 / NULL 场景
+  if (isNullTopic) {
+    if (/占比|比例|分子|分母|缺失.*订单|amount/i.test(prompt)) {
+      return {
+        isExactMatch: true,
+        text: [
+          misconceptionFix,
+          "聚合查询思路（分子 / 分母）：",
+          "1. 分母（总订单数）：用 COUNT(*) 统计全部订单行（含 amount 为 NULL 的行），不能用 COUNT(amount)。",
+          "2. 分子（金额缺失订单数）：用 SUM(CASE WHEN amount IS NULL THEN 1 ELSE 0 END) 或 COUNT(*) - COUNT(amount)（判空必须用 IS NULL）。",
+          "3. 完整写法：SELECT 1.0 * SUM(CASE WHEN amount IS NULL THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0) AS missing_ratio FROM orders;",
+        ].join("\n"),
+      };
+    }
+    if (/devices/i.test(prompt) && /status/i.test(prompt)) {
+      return {
+        isExactMatch: true,
+        text: [
+          misconceptionFix,
+          "正确写法：SELECT id FROM devices WHERE status <> 'online' OR status IS NULL;",
+          "逐行推导：id=1(offline) 保留；id=2(online) 排除；id=3(NULL) 由 IS NULL 命中保留；id=4(offline) 保留。最终返回 1、3、4。",
+        ].join("\n"),
+      };
+    }
+    if (/employees/i.test(prompt) && /dept/i.test(prompt) && /ENG/i.test(prompt)) {
+      return {
+        isExactMatch: true,
+        text: [
+          misconceptionFix,
+          "结论：王五不会出现在结果里（仅返回李四）。因为 NULL != 'ENG' 求值为 UNKNOWN，WHERE 仅保留 TRUE 行。",
+          "正确写法：若要包含未知部门员工，需显式写 SELECT name FROM employees WHERE dept != 'ENG' OR dept IS NULL;",
+        ].join("\n"),
+      };
+    }
+    if (/submissions/i.test(prompt) && /reviewer/i.test(prompt)) {
+      return {
+        isExactMatch: true,
+        text: [
+          misconceptionFix,
+          "返回 id: 1, 3, 4。第 2 行：score >= 80 为 UNKNOWN、reviewer IS NULL 为 FALSE，UNKNOWN OR FALSE = UNKNOWN 被排除；第 4 行：UNKNOWN OR TRUE = TRUE 被保留。",
+        ].join("\n"),
+      };
+    }
+    if (/NOT\s+IN/i.test(prompt) && /exemptions|orders/i.test(prompt)) {
+      const subTable = /exemptions/i.test(prompt) ? "exemptions" : "orders";
+      const subCol = /exemptions/i.test(prompt) ? "student_id" : "user_id";
+      const mainTable = /exemptions/i.test(prompt) ? "students" : "users";
+      return {
+        isExactMatch: true,
+        text: [
+          misconceptionFix,
+          `原因：当子查询结果包含 NULL 时，x NOT IN (a, NULL) 等价于 x != a AND x != NULL，后者为 UNKNOWN 导致整个条件永不为 TRUE，返回 0 行。`,
+          `正确写法：改用 NOT EXISTS（SELECT m.id FROM ${mainTable} m WHERE NOT EXISTS (SELECT 1 FROM ${subTable} s WHERE s.${subCol} = m.id);）或在子查询中显式加 WHERE ${subCol} IS NOT NULL。`,
+        ].join("\n"),
+      };
+    }
+  }
+
+  // 3. 其他 SQL 种子题库常见场景（SQL01 / SQL02 / SQL04 / SQL05 / SQL06 / SQL07）
+  if (/student_no/i.test(prompt) && /students/i.test(prompt)) {
+    return {
+      isExactMatch: true,
+      text: "选 student_no（学号）作主键。主键必须同时满足唯一性（不可重复）与非空性（NOT NULL）；name 可能重名，关系表是无序集合，行号会随增删和执行计划变动，不能作稳定标识。",
+    };
+  }
+  if (/enrollments/i.test(prompt) && /semester/i.test(prompt)) {
+    return {
+      isExactMatch: true,
+      text: "单靠 student_id 或 (student_id, course_id) 均不够（同一学生重修会在不同 semester 再选同一门课）。应使用复合主键 (student_id, course_id, semester)，或引入独立代理主键配合三列唯一约束。",
+    };
+  }
+  if (/courses/i.test(prompt) && /credits/i.test(prompt) && /is_open/i.test(prompt)) {
+    return {
+      isExactMatch: true,
+      text: "会把 MATH 课程查出来。因为 AND 优先级高于 OR，原句等价于 (dept = 'CS' AND credits >= 3) OR is_open = 1。正确写法必须加括号：SELECT id FROM courses WHERE dept = 'CS' AND (credits >= 3 OR is_open = 1);",
+    };
+  }
+  if (/tickets/i.test(prompt) && /assignee/i.test(prompt) && /priority/i.test(prompt)) {
+    return {
+      isExactMatch: true,
+      text: "SELECT id FROM tickets WHERE status = 'open' AND (assignee = 'alice' OR priority = 'high'); 必须给 OR 条件加括号以防止 status='closed' 的记录被查出，最终返回 id: 101, 104。",
+    };
+  }
+  if (/products/i.test(prompt) && /peripheral/i.test(prompt) && /stock/i.test(prompt)) {
+    return {
+      isExactMatch: true,
+      text: "SELECT name FROM products WHERE category = 'peripheral' AND stock > 0 AND price <= 200; 过滤掉缺货的无线鼠标与超预算的机械键盘，仅返回 'USB集线器'。",
+    };
+  }
+  if (/COUNT\(\*\)/i.test(prompt) && /COUNT\(bonus\)/i.test(prompt)) {
+    return {
+      isExactMatch: true,
+      text: "COUNT(*) 返回 4，COUNT(bonus) 返回 2。COUNT(*) 统计所有满足条件的行（包含 NULL），而 COUNT(列名) 自动忽略该列为 NULL 的行。",
+    };
+  }
+  if (/SUM\(amount\)/i.test(prompt) && /HAVING|GROUP BY/i.test(prompt) && /orders/i.test(prompt)) {
+    return {
+      isExactMatch: true,
+      text: "WHERE 在 GROUP BY 之前执行，不能包含聚合函数 SUM(amount)。行级过滤放 WHERE，聚合过滤移至 HAVING：SELECT user_id, SUM(amount) FROM orders WHERE amount > 100 GROUP BY user_id HAVING SUM(amount) > 500;",
+    };
+  }
+  if (/sales/i.test(prompt) && /region/i.test(prompt) && /East/i.test(prompt)) {
+    return {
+      isExactMatch: true,
+      text: "SELECT region, COUNT(*) AS cnt, SUM(amount) AS total FROM sales WHERE status = 'paid' GROUP BY region HAVING SUM(amount) >= 300; East 组 cnt=2、total=500 保留，West 组 total=100 被 HAVING 过滤，返回 ('East', 2, 500)。",
+    };
+  }
+  if (/reviews/i.test(prompt) && /rating/i.test(prompt) && /P1/i.test(prompt)) {
+    return {
+      isExactMatch: true,
+      text: "SELECT product_id, COUNT(rating) AS valid_cnt, AVG(rating) AS avg_rating FROM reviews GROUP BY product_id HAVING COUNT(rating) >= 2; P1 有 2 条有效评分 (5,3) 均值 4.0 保留，P2 仅 1 条有效评分被过滤，返回 ('P1', 2, 4.0)。",
+    };
+  }
+  if (/LEFT JOIN/i.test(prompt) && /Bob/i.test(prompt) && /paid/i.test(prompt)) {
+    return {
+      isExactMatch: true,
+      text: "Bob 不会出现。LEFT JOIN 补出 (Bob, NULL) 后，WHERE o.status = 'paid' 对 NULL 求值为 UNKNOWN 将其过滤，退化为 INNER JOIN。应把右表条件移入 ON：SELECT u.id, o.id FROM users u LEFT JOIN orders o ON u.id = o.user_id AND o.status = 'paid';",
+    };
+  }
+
+  return {
+    isExactMatch: false,
+    text: [
+      `1. 纠正此前误区：${item.summary}。`,
+      "2. 本题完整写法 / 核心条件：【请严格对照上方题干中的表名、字段与全部限定条件补全 SQL 或代码】",
+      "3. 边界验证：逐行核对空值（NULL）、不等条件或执行顺序是否全部覆盖。",
+    ].join("\n"),
+  };
+}

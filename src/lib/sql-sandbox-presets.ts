@@ -97,7 +97,8 @@ WHERE dept = 'CS' AND credits >= 3 OR is_open = 1;`,
   SQL03: {
     nodeCode: "SQL03",
     title: "NULL 与三值逻辑",
-    tableSummary: "users(id, email)、employees(id, name, dept)、submissions(id, score, reviewer)、devices(id, owner, status)",
+    tableSummary:
+      "users(id, email)、employees(id, name, dept)、submissions(id, score, reviewer)、devices(id, owner, status)、orders(id, user_id 含 NULL, amount, status)",
     setupSql: `
 CREATE TABLE users (
   id INTEGER PRIMARY KEY,
@@ -140,6 +141,18 @@ INSERT INTO devices VALUES
   (2, 'u2', 'online'),
   (3, 'u3', NULL),
   (4, NULL, 'offline');
+
+CREATE TABLE orders (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER,
+  amount INTEGER,
+  status TEXT
+);
+INSERT INTO orders VALUES
+  (101, 1, 120, 'paid'),
+  (102, 2, NULL, 'pending'),
+  (103, NULL, 80, 'cancelled'),
+  (104, 3, 200, 'paid');
 `,
     starterSql: `-- 试运行下面的错误写法，观察返回几行；再改成 IS NULL 对比结果！
 SELECT id, email
@@ -382,4 +395,57 @@ SELECT id, balance FROM accounts ORDER BY id;`,
 
 export function getSqlSandboxPreset(nodeCode: string): SqlSandboxPreset {
   return SQL_SANDBOX_PRESETS[nodeCode] ?? SQL_SANDBOX_PRESETS.SQL01;
+}
+
+/**
+ * 提取建表语句中定义的所有表名（小写集合），用于校验动态模板是否引用了不存在的表。
+ */
+export function extractSetupTableNames(setupSql: string): Set<string> {
+  const names = new Set<string>();
+  const re = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["`[]?([a-zA-Z_][a-zA-Z0-9_]*)["`\]]?/gi;
+  for (const match of setupSql.matchAll(re)) {
+    if (match[1]) names.add(match[1].toLowerCase());
+  }
+  return names;
+}
+
+/**
+ * 校验并解析 SQL 默认模板：
+ * 若动态生成的 starterSql 包含注释之外的可执行语句且所有 FROM/JOIN 引用的表均存在于当前节点 setupSql，则使用动态模板；
+ * 否则回退到已验证可直接运行的节点预设 starterSql，避免一运行即报 no such table。
+ */
+export function resolveRunnableSqlStarter(
+  dynamicStarter: string | undefined,
+  preset: SqlSandboxPreset
+): string {
+  const trimmed = dynamicStarter?.trim();
+  if (!trimmed) return preset.starterSql;
+
+  // 去掉单行与块注释后检查是否仍有可执行语句
+  const stripped = trimmed
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .replace(/--[^\r\n]*/g, " ")
+    .trim();
+  if (!stripped) return preset.starterSql;
+
+  const allowedTables = extractSetupTableNames(preset.setupSql);
+  // 收集动态模板中可能自建的 CTE / 临时表名，避免误判
+  const cteRe = /\b(?:WITH|,)\s+([a-zA-Z_][a-zA-Z0-9_]*)\s+AS\s*\(/gi;
+  for (const match of stripped.matchAll(cteRe)) {
+    if (match[1]) allowedTables.add(match[1].toLowerCase());
+  }
+  for (const name of extractSetupTableNames(stripped)) {
+    allowedTables.add(name);
+  }
+
+  const refRe = /\b(?:FROM|JOIN|UPDATE|INTO)\s+["`[]?([a-zA-Z_][a-zA-Z0-9_]*)["`\]]?/gi;
+  for (const match of stripped.matchAll(refRe)) {
+    const tbl = match[1]?.toLowerCase();
+    if (!tbl || tbl === "select" || tbl === "values") continue;
+    if (!allowedTables.has(tbl)) {
+      return preset.starterSql;
+    }
+  }
+
+  return trimmed;
 }

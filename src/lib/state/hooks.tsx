@@ -12,6 +12,20 @@ interface StoreContextValue {
   adapter: MatuClientAdapter;
 }
 
+const subscribeNoop = () => () => {};
+
+/**
+ * 在 SSR 及首帧水合前返回 false，客户端水合完成后返回 true。
+ * 用于避免从 sessionStorage 恢复的动态计数（如剩余体验轮次）在刷新瞬间先闪现默认值。
+ */
+export function useIsHydrated(): boolean {
+  return useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false
+  );
+}
+
 const StoreContext = createContext<StoreContextValue | null>(null);
 
 export function MatuStateProvider({

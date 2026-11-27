@@ -35,9 +35,14 @@ export function KnowledgeTreePane({
 
   return (
     <aside aria-label="课程导航和进度" className="slim-scroll matu-glass-strong overflow-hidden rounded-panel border border-line/90 lg:h-full lg:overflow-y-auto lg:rounded-none lg:border-0 lg:bg-transparent lg:backdrop-blur-none">
-      <Link href="/setup" prefetch={false} className="flex min-h-12 items-center gap-2 border-b border-line px-5 py-3 text-sm font-semibold text-ink transition-colors hover:text-brand-ink lg:min-h-14">
+      <Link
+        href="/setup"
+        prefetch={false}
+        title={trackTitle}
+        className="flex min-h-12 items-center gap-2 border-b border-line px-5 py-3 text-sm font-semibold text-ink transition-colors hover:text-brand-ink lg:min-h-14"
+      >
         <BookOpen aria-hidden="true" className="size-4 shrink-0 text-brand-ink" />
-        <span className="flex-1 truncate">{trackTitle}</span>
+        <span className="min-w-0 flex-1 line-clamp-2 break-words leading-snug">{trackTitle}</span>
         <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0 text-ink-muted" />
       </Link>
       <section className="border-b border-line px-5 py-4">
@@ -98,18 +103,21 @@ export function KnowledgeTreePane({
               <li key={node.code}>
                 <button
                   type="button"
+                  title={`${node.code} ${node.title}`}
                   aria-current={isCurrent ? "step" : undefined}
                   disabled={Boolean(activeRequest)}
                   onClick={() => handleSelect(node.code)}
                   className={cn(
-                    "flex min-h-10 w-full items-center gap-2.5 rounded-control px-3 py-2 text-left text-sm outline-offset-[-3px] transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60",
+                    "flex min-h-10 w-full items-start gap-2.5 rounded-control px-3 py-2 text-left text-sm outline-offset-[-3px] transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60",
                     isCurrent ? "bg-brand-soft font-semibold text-brand-ink" : "text-ink-muted hover:bg-surface-muted"
                   )}
                 >
-                  <span className="shrink-0 font-mono text-xs">{node.code}</span>
-                  <span className="flex-1">{node.title}</span>
+                  <span className="shrink-0 pt-0.5 font-mono text-xs">{node.code}</span>
+                  <span className="min-w-0 flex-1 line-clamp-2 break-words leading-snug">
+                    {node.title}
+                  </span>
                   {status !== "learning" && (
-                    <span className={cn("shrink-0 text-xs", status === "mastered" && "text-success")}>
+                    <span className={cn("shrink-0 pt-0.5 text-xs", status === "mastered" && "text-success")}>
                       {nodeStatus(status).short}
                     </span>
                   )}

@@ -2,15 +2,23 @@
 
 import Link from "next/link";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
-import { ArrowDown, ArrowUp, Eye, KeyRound, Loader2, Sparkles } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  CheckCircle2,
+  Eye,
+  KeyRound,
+  Loader2,
+  Trophy,
+} from "lucide-react";
 import type { SendCodeToTutorPayload } from "@/components/learn/CodeSandboxPanel";
 import { Alert } from "@/components/ui/Alert";
 import { buttonClass } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { QuestionText } from "@/components/ui/QuestionText";
 import { Tabs } from "@/components/ui/Tabs";
-import { getJudgeAnswerPreset } from "@/lib/sandbox/judge-answer-presets";
-import { useLearnState } from "@/lib/state/hooks";
+import { useIsHydrated, useLearnState } from "@/lib/state/hooks";
 import { MESSAGE_STATUS } from "@/lib/status-presentation";
 import type {
   CodeSandboxPayload,
@@ -43,6 +51,7 @@ export function SocraticChatPane({
   questionsByNode: Record<string, NodeQuestionPrompt[]>;
   wide?: boolean;
 }) {
+  const isHydrated = useIsHydrated();
   const {
     activeNodeCode,
     activeQuestionIndex,
@@ -62,6 +71,7 @@ export function SocraticChatPane({
     sendLearnMessage,
     cancelInFlightRequest,
     confirmViewTier3,
+    selectNode,
   } = useLearnState();
 
   const [input, setInput] = useState("");
@@ -81,16 +91,40 @@ export function SocraticChatPane({
   const node = nodes.find((item) => item.code === activeNodeCode);
   const questions = questionsByNode[activeNodeCode] ?? [];
   const currentQuestion = questions[activeQuestionIndex] ?? questions[0];
-  const needsIndependentCheck = nodeProgress[activeNodeCode]?.needsIndependentCheck;
+  const currentProgress = nodeProgress[activeNodeCode];
+  const needsIndependentCheck = currentProgress?.needsIndependentCheck;
+  const isNodeMastered = currentProgress?.status === "mastered";
+  const currentNodeIndex = nodes.findIndex((item) => item.code === activeNodeCode);
+  const nextNodeInOrder = currentNodeIndex >= 0 ? nodes[currentNodeIndex + 1] : undefined;
+  const isLastNode = currentNodeIndex >= 0 && currentNodeIndex === nodes.length - 1;
+  const nextUnlockedNode = nextNodeInOrder
+    ? (nodeProgress[nextNodeInOrder.code]?.status ?? "locked") !== "locked"
+      ? nextNodeInOrder
+      : nodes
+          .slice(currentNodeIndex + 1)
+          .find((item) => (nodeProgress[item.code]?.status ?? "locked") !== "locked")
+    : undefined;
+  const canGoNextNode = Boolean(isNodeMastered && nextUnlockedNode && !activeRequest);
+  const allNodesMastered =
+    nodes.length > 0 && nodes.every((item) => nodeProgress[item.code]?.status === "mastered");
   const remainingTurns = Math.max(0, guestMaxTurns - guestTurnsUsed);
   const canSend = !activeRequest && input.trim().length > 0;
 
-  const judgePreset = getJudgeAnswerPreset({
-    questionId: currentQuestion?.questionId,
-    checkType: currentQuestion?.checkType,
-    nodeTitle: node?.title,
-    questionPrompt: currentQuestion?.promptToStudent,
-  });
+  const thinkingPlaceholder = (() => {
+    if (isNodeMastered) {
+      return "本节已掌握，可点击上方「进入下一节」，或继续输入向导师追问…";
+    }
+    switch (currentQuestion?.checkType) {
+      case "concept":
+        return "先写下你的判断结论，并用 1~2 句话说明背后的核心原理或执行顺序…";
+      case "boundary":
+        return "先分析在空值、极值或边界输入下会发生什么，再说明如何规避这个坑…";
+      case "application":
+        return "写出针对本题场景的方案或语句，并说明关键条件如何满足约束（可在右侧代码台验证后发送）…";
+      default:
+        return "写下你的判断依据与边界分析，或在右侧代码台运行验证后发送给导师…";
+    }
+  })();
 
   const displayedError = localError
     ? localError
@@ -146,10 +180,10 @@ export function SocraticChatPane({
 
   useEffect(() => {
     const pane = readingPane.current;
-    if (pane && messages.length > 1 && isAtBottomRef.current) {
+    if (pane && (messages.length > 1 || isNodeMastered) && isAtBottomRef.current) {
       pane.scrollTo({ top: pane.scrollHeight, behavior: "smooth" });
     }
-  }, [messages]);
+  }, [messages, isNodeMastered]);
 
   useEffect(() => {
     const pane = readingPane.current;
@@ -198,19 +232,58 @@ export function SocraticChatPane({
           <span className="font-mono text-xs font-medium text-brand-ink">{activeNodeCode}</span>
           <h2 className="text-base font-semibold tracking-tight text-ink">{node?.title}</h2>
         </div>
-        <fieldset disabled={Boolean(activeRequest)} className="min-w-0 disabled:opacity-70">
-          <Tabs
-            label="题型"
-            size="sm"
-            value={String(activeQuestionIndex)}
-            onChange={(next) => setActiveQuestionIndex(Number(next))}
-            items={questions.map((question, index) => ({
-              value: String(index),
-              label: CHECK_LABELS[index] ?? CHECK_TYPE_LABEL[question.checkType] ?? question.checkType,
-              hint: question.questionId,
-            }))}
-          />
-        </fieldset>
+        <div className="flex flex-wrap items-center gap-2">
+          <fieldset disabled={Boolean(activeRequest)} className="min-w-0 disabled:opacity-70">
+            <Tabs
+              label="题型"
+              size="sm"
+              value={String(activeQuestionIndex)}
+              onChange={(next) => setActiveQuestionIndex(Number(next))}
+              items={questions.map((question, index) => ({
+                value: String(index),
+                label: CHECK_LABELS[index] ?? CHECK_TYPE_LABEL[question.checkType] ?? question.checkType,
+                hint: question.questionId,
+              }))}
+            />
+          </fieldset>
+          {isLastNode && isNodeMastered ? (
+            <Link
+              href="/setup"
+              prefetch={false}
+              className={buttonClass({
+                variant: "primary",
+                size: "sm",
+                className: "whitespace-nowrap",
+              })}
+            >
+              路线总览
+              <ArrowRight aria-hidden="true" className="size-3.5" />
+            </Link>
+          ) : (
+            <button
+              type="button"
+              disabled={!canGoNextNode}
+              title={
+                canGoNextNode && nextUnlockedNode
+                  ? `进入下一节：${nextUnlockedNode.code} ${nextUnlockedNode.title}`
+                  : isLastNode
+                    ? "当前为路线最后一节，掌握本节即完成整条路线"
+                    : "完成本节掌握（100/100）后解锁下一关"
+              }
+              onClick={() => {
+                if (nextUnlockedNode) selectNode(nextUnlockedNode.code);
+              }}
+              className={buttonClass({
+                variant: canGoNextNode ? "primary" : "secondary",
+                size: "sm",
+                className: "whitespace-nowrap",
+              })}
+            >
+              下一关
+              <ArrowRight aria-hidden="true" className="size-3.5" />
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="relative min-h-0 flex-1">
@@ -291,6 +364,85 @@ export function SocraticChatPane({
                 );
               })}
             </div>
+
+            {isNodeMastered && (
+              <section
+                role="status"
+                aria-label={isLastNode || allNodesMastered ? "路线完成提示" : "本节完成反馈"}
+                className="matu-enter mb-4 rounded-card border border-success-line bg-success-soft/75 p-4 sm:p-5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-success">
+                    {isLastNode || allNodesMastered ? (
+                      <Trophy aria-hidden="true" className="size-5 shrink-0" />
+                    ) : (
+                      <CheckCircle2 aria-hidden="true" className="size-5 shrink-0" />
+                    )}
+                    <h3 className="text-sm font-semibold sm:text-base">
+                      {isLastNode || allNodesMastered
+                        ? "恭喜完成整条学习路线！"
+                        : `恭喜掌握本节：${node?.code ?? activeNodeCode} ${node?.title ?? ""}`}
+                    </h3>
+                  </div>
+                  <span className="num rounded-pill border border-success-line bg-surface px-2.5 py-0.5 font-mono text-xs font-semibold text-success">
+                    100 / 100
+                  </span>
+                </div>
+
+                <div className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-ink sm:text-sm">
+                  {node?.coreObjectives && node.coreObjectives.length > 0 ? (
+                    <>
+                      <p className="font-medium text-ink">本节已掌握要点：</p>
+                      <ul className="list-disc space-y-1 pl-5 text-ink-muted">
+                        {node.coreObjectives.map((objective) => (
+                          <li key={objective}>{objective}</li>
+                        ))}
+                      </ul>
+                    </>
+                  ) : (
+                    <p className="text-ink-muted">
+                      你已独立通过本节的概念、边界与应用三维掌握验证。
+                    </p>
+                  )}
+                  <p className="pt-1 text-xs text-ink-subtle">
+                    本节已通关，导师不会继续自动追问；如有延伸问题，仍可在下方主动输入提问。
+                  </p>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                  {!isLastNode && nextUnlockedNode ? (
+                    <button
+                      type="button"
+                      disabled={Boolean(activeRequest)}
+                      onClick={() => selectNode(nextUnlockedNode.code)}
+                      className={buttonClass({ variant: "primary", size: "sm" })}
+                    >
+                      进入下一节：{nextUnlockedNode.code} {nextUnlockedNode.title}
+                      <ArrowRight aria-hidden="true" className="size-4" />
+                    </button>
+                  ) : (
+                    <>
+                      <Link
+                        href="/setup"
+                        prefetch={false}
+                        className={buttonClass({ variant: "primary", size: "sm" })}
+                      >
+                        回到路线总览
+                        <ArrowRight aria-hidden="true" className="size-4" />
+                      </Link>
+                      <Link
+                        href="/review"
+                        prefetch={false}
+                        className={buttonClass({ variant: "secondary", size: "sm" })}
+                      >
+                        去盲区复习
+                      </Link>
+                    </>
+                  )}
+                </div>
+              </section>
+            )}
+
             <div ref={bottomSentinel} className="h-px w-full" aria-hidden="true" />
           </div>
         </div>
@@ -344,40 +496,14 @@ export function SocraticChatPane({
             </Alert>
           )}
 
-          {/* 精简快捷示范胶囊 */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-subtle">
-                <Sparkles aria-hidden="true" className="size-3 text-brand-ink" />
-                快捷填入：
-              </span>
-              <button
-                type="button"
-                disabled={Boolean(activeRequest)}
-                title={judgePreset.misconceptionLabel}
-                onClick={() => {
-                  setInput(judgePreset.misconceptionAnswer);
-                  setAttachedCodeContext(undefined);
-                }}
-                className="rounded-pill border border-warning-line bg-warning-soft px-2.5 py-0.5 text-[11px] font-medium text-warning transition-opacity hover:opacity-85 disabled:opacity-50"
-              >
-                典型误区
-              </button>
-              <button
-                type="button"
-                disabled={Boolean(activeRequest)}
-                title={judgePreset.correctLabel}
-                onClick={() => {
-                  setInput(judgePreset.correctAnswer);
-                  setAttachedCodeContext(undefined);
-                }}
-                className="rounded-pill border border-success-line bg-success-soft px-2.5 py-0.5 text-[11px] font-medium text-success transition-opacity hover:opacity-85 disabled:opacity-50"
-              >
-                参考思路
-              </button>
-            </div>
+            <span className="text-[11px] text-ink-subtle">
+              请按题意写出自己的分析思路，导师会结合你的判断逐步追问引导
+            </span>
             <span className="num font-mono text-[11px] text-ink-subtle">
-              {hasUserApiKey ? "自备 Key" : `余 ${remainingTurns}/${guestMaxTurns} 轮`}
+              {isHydrated && hasUserApiKey
+                ? "自备 Key"
+                : `余 ${isHydrated ? remainingTurns : "—"}/${guestMaxTurns} 轮`}
             </span>
           </div>
 
@@ -399,7 +525,7 @@ export function SocraticChatPane({
                 void handleSend(event);
               }
             }}
-            placeholder="写下你的判断依据、边界分析，或直接点击上方示范胶囊 / 右侧代码台联动发送"
+            placeholder={thinkingPlaceholder}
             className="matu-autogrow block w-full resize-y rounded-control border border-line bg-canvas px-3.5 py-2 text-sm leading-relaxed text-ink placeholder:text-ink-subtle transition-colors duration-150 focus:border-brand focus:outline-none sm:text-base"
           />
 

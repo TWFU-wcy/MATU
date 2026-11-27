@@ -45,6 +45,7 @@ export interface DynamicNodeContext {
   promptToStudent: string;
   misconceptionKey?: string;
   misconceptionSummary?: string;
+  completesNodeOnPass?: boolean;
 }
 
 export interface CodeSandboxContext {
@@ -70,6 +71,7 @@ export interface ResolvedTeachingContext {
   expectedSqlOrOutput?: string;
   misconceptionCatalog: MisconceptionCatalogItem[];
   hintLadder: HintLadder;
+  completesNodeOnPass?: boolean;
 }
 
 export interface AssessmentValidationExpected {
@@ -163,6 +165,10 @@ function sanitizeShortText(value: string | undefined, maxLen: number): string {
  * - 若命中预置 SQL01~SQL08 节点，从服务端读取 sql-curriculum-seed.json 的参考要点、误区目录与提示阶梯（绝不下发前端）。
  * - 若为动态生成的通用领域节点或自定义复查，基于传入的节点标题、目标与题面构建受控上下文。
  */
+function normalizePromptForMatch(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
 export function resolveTeachingContext(params: {
   nodeCode: string;
   questionId: string;
@@ -176,7 +182,14 @@ export function resolveTeachingContext(params: {
   const seedNode = SQL_SEED_NODES.get(nodeCode);
   if (seedNode) {
     const seedQuestion = seedNode.questions.find((q) => q.question_id === questionId);
-    if (seedQuestion) {
+    const incomingPrompt = params.nodeContext?.promptToStudent?.trim();
+    const matchesSeedPrompt =
+      !incomingPrompt ||
+      (Boolean(seedQuestion) &&
+        normalizePromptForMatch(incomingPrompt) ===
+          normalizePromptForMatch(seedQuestion!.prompt_to_student));
+
+    if (seedQuestion && matchesSeedPrompt) {
       return {
         source: "sql_seed",
         mode,
@@ -193,33 +206,43 @@ export function resolveTeachingContext(params: {
         expectedSqlOrOutput: seedQuestion.expected_sql_or_output,
         misconceptionCatalog: seedNode.misconception_catalog.map((m) => ({ ...m })),
         hintLadder: { ...seedNode.hint_ladder },
+        completesNodeOnPass: Boolean(params.nodeContext?.completesNodeOnPass),
       };
     }
 
-    // Preset SQL node in review mode (or variant prompt) where questionId is review-specific
-    if (params.nodeContext?.promptToStudent?.trim()) {
+    // Dynamic SQL roadmap question reusing a seed node/question ID, or review-specific variant prompt:
+    // evaluate strictly against the exact prompt shown to the student rather than overwriting with seed text.
+    if (incomingPrompt) {
       const checkType =
-        params.nodeContext.checkType && VALID_CHECK_TYPES.has(params.nodeContext.checkType)
+        params.nodeContext?.checkType && VALID_CHECK_TYPES.has(params.nodeContext.checkType)
           ? params.nodeContext.checkType
-          : "boundary";
-      const extraPoints = params.nodeContext.misconceptionSummary
+          : (seedQuestion?.check_type as CheckType | undefined) ?? "boundary";
+      const extraPoints = params.nodeContext?.misconceptionSummary
         ? [`学生需明确纠正历史误区：${sanitizeShortText(params.nodeContext.misconceptionSummary, 240)}`]
         : [];
+      const dynamicObjectives = (params.nodeContext?.coreObjectives ?? [])
+        .map((item) => sanitizeShortText(item, 200))
+        .filter(Boolean)
+        .slice(0, 6);
       return {
         source: "sql_seed",
         mode,
-        domainTitle: seedData.track.title,
+        domainTitle: sanitizeShortText(params.nodeContext?.domainTitle || seedData.track.title, 80),
         nodeCode: seedNode.code,
-        nodeTitle: seedNode.title,
+        nodeTitle: sanitizeShortText(params.nodeContext?.nodeTitle || seedNode.title, 120),
         rubricVersion: seedNode.rubric_version,
-        coreObjectives: [...seedNode.core_objectives],
-        dialectNotes: seedNode.dialect_notes,
+        coreObjectives: dynamicObjectives.length > 0 ? dynamicObjectives : [...seedNode.core_objectives],
+        dialectNotes: sanitizeShortText(params.nodeContext?.dialectNotes || seedNode.dialect_notes, 300),
         questionId,
         checkType,
-        promptToStudent: sanitizeShortText(params.nodeContext.promptToStudent, 1600),
-        referenceKeyPoints: [...seedNode.core_objectives, ...extraPoints],
+        promptToStudent: sanitizeShortText(incomingPrompt, 1600),
+        referenceKeyPoints: [
+          ...(dynamicObjectives.length > 0 ? dynamicObjectives : seedNode.core_objectives),
+          ...extraPoints,
+        ],
         misconceptionCatalog: seedNode.misconception_catalog.map((m) => ({ ...m })),
         hintLadder: { ...seedNode.hint_ladder },
+        completesNodeOnPass: Boolean(params.nodeContext?.completesNodeOnPass),
       };
     }
   }
@@ -267,6 +290,7 @@ export function resolveTeachingContext(params: {
         : [`准确回答节点「${sanitizeShortText(ctx.nodeTitle, 80)}」的核心原理与边界条件`],
     misconceptionCatalog,
     hintLadder: { ...DEFAULT_DYNAMIC_HINT_LADDER },
+    completesNodeOnPass: Boolean(ctx.completesNodeOnPass),
   };
 }
 
@@ -475,6 +499,9 @@ export function buildTutorSystemPrompt(params: {
   if (tier3Confirmed) {
     actionRule =
       `用户已明确确认查看 Tier 3 核心解析：请基于引导方向（${tierGuide}）给出清晰、结构化的核心结论与关键步骤解释（控制在 320 中文字内），并温和提醒：查看核心解析后还需独立完成一道变式题才能点亮该节点掌握度。`;
+  } else if (verdict === "pass" && ctx.completesNodeOnPass) {
+    actionRule =
+      "本轮服务端已核准判定为 PASS，且学生已集齐本节全部三维掌握证据（100/100 掌握通关）：请简短祝贺并总结学生在本节掌握的核心要点，严禁再提出新的追问或新问题，提醒学生可直接点击「进入下一节」（除非学生主动继续提问）；严禁推翻通过结论。";
   } else if (verdict === "pass") {
     actionRule =
       "本轮服务端已核准判定为 PASS：简短具体地肯定学生答对的关键逻辑，可补充一句易错延伸提示，并自然引导进入下一个检查点；严禁推翻通过结论。";

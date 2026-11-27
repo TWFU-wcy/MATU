@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { getPublicSqlCurriculum } from "../src/lib/curriculum-server.ts";
+import { buildReviewSampleAnswer } from "../src/lib/review-sample-answers.ts";
 import { createMatuMockStore } from "../src/lib/state/matu-store.ts";
 
 interface SseEvent {
@@ -246,6 +247,107 @@ describe("submitReviewWithAI SSE branches", () => {
       const trial = trialBalance(store);
       assert.equal(trial.available, 15);
       assert.equal(trial.reserved, 0);
+    } finally {
+      restoreFetch(originalFetch);
+    }
+  });
+
+  it("assigns distinct review prompts when multiple misconceptions occur in one learn turn", async () => {
+    const originalFetch = globalThis.fetch;
+    try {
+      const store = createMatuMockStore(getPublicSqlCurriculum());
+      stubFetch([
+        {
+          event: "completed",
+          data: {
+            assessment: { result: "fail", rationale: "暴露两个不同误区" },
+            reply: "请再思考主键的唯一性与非空性。",
+            remainingGuestTurns: 14,
+            guestMaxTurns: 15,
+            misconceptions: [
+              { key: "pk_not_unique", summary: "误以为姓名可以作为主键" },
+              { key: "pk_nullable", summary: "忽略主键必须 NOT NULL" },
+            ],
+          },
+        },
+      ]);
+
+      const res = await store.adapter.learn.sendLearnMessage("用 name 当主键就行");
+      assert.equal(res.ok, true);
+
+      const list = store.getClientSnapshot().review.misconceptions;
+      assert.equal(list.length, 2);
+      assert.notEqual(
+        list[0].questionPrompt,
+        list[1].questionPrompt,
+        "different misconception cards should receive different review questions"
+      );
+    } finally {
+      restoreFetch(originalFetch);
+    }
+  });
+});
+
+describe("buildReviewSampleAnswer completeness", () => {
+  it("includes both IS NOT NULL and inequality condition for email != 'a@x.com' non-null prompts", () => {
+    const ans = buildReviewSampleAnswer({
+      mistakeKey: "null_equals_null",
+      summary: "曾漏掉 NULL 比较判断",
+      questionPrompt: "写出找出 email 不是 'a@x.com' 且 email 不为空的用户",
+    });
+    assert.equal(ans.isExactMatch, true);
+    assert.match(ans.text, /email\s+IS\s+NOT\s+NULL/i);
+    assert.match(ans.text, /email\s*<>\s*'a@x\.com'/i);
+  });
+
+  it("matches curated devices/status and returns scaffold for unknown dynamic prompts", () => {
+    const devAns = buildReviewSampleAnswer({
+      mistakeKey: "null_equals_null",
+      summary: "漏掉 status IS NULL",
+      questionPrompt: "表 devices(id, owner, status) 请写出查询状态不是 online（含 NULL）的 SQL",
+    });
+    assert.equal(devAns.isExactMatch, true);
+    assert.match(devAns.text, /status\s*<>\s*'online'\s+OR\s+status\s+IS\s+NULL/i);
+
+    const unknownAns = buildReviewSampleAnswer({
+      mistakeKey: "docker_layer_cache",
+      summary: "COPY 顺序导致缓存失效",
+      questionPrompt: "优化一段自定义 Dockerfile 构建层缓存顺序",
+    });
+    assert.equal(unknownAns.isExactMatch, false);
+  });
+
+  it("marks completesNodeOnPass and unlocks downstream node when reaching 100/100 mastery", async () => {
+    const curriculum = getPublicSqlCurriculum();
+    const store = createMatuMockStore(curriculum);
+    const originalFetch = globalThis.fetch;
+    const seenCompletesFlags: boolean[] = [];
+
+    globalThis.fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? "{}")) as {
+        nodeContext?: { completesNodeOnPass?: boolean };
+      };
+      seenCompletesFlags.push(Boolean(body.nodeContext?.completesNodeOnPass));
+      return sseResponse(passEvents(12));
+    }) as typeof fetch;
+
+    try {
+      // Pass concept (0), boundary (1), application (2) on SQL01
+      store.adapter.learn.setActiveQuestionIndex(0);
+      await store.adapter.learn.sendLearnMessage("NULL 是未知值，必须用 IS NULL");
+      store.adapter.learn.setActiveQuestionIndex(1);
+      await store.adapter.learn.sendLearnMessage("需要补 OR status IS NULL");
+      store.adapter.learn.setActiveQuestionIndex(2);
+      await store.adapter.learn.sendLearnMessage("WHERE email IS NOT NULL AND email <> 'a@x.com'");
+
+      assert.deepEqual(seenCompletesFlags, [false, false, true]);
+      const snap = store.getClientSnapshot();
+      assert.equal(snap.learn.nodeProgress.SQL01.masteryScore, 100);
+      assert.equal(snap.learn.nodeProgress.SQL01.status, "mastered");
+      assert.equal(snap.learn.nodeProgress.SQL02.status, "learning");
+      const selectRes = store.adapter.learn.selectNode("SQL02");
+      assert.equal(selectRes.ok, true);
+      assert.equal(store.getClientSnapshot().learn.activeNodeCode, "SQL02");
     } finally {
       restoreFetch(originalFetch);
     }

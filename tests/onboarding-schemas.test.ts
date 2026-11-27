@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  shuffleQuizOptions,
   validateAndNormalizeRoadmap,
   validateGeneratedQuiz,
 } from "../src/lib/server/onboarding-schemas.ts";
@@ -106,6 +107,74 @@ describe("validateGeneratedQuiz", () => {
     };
     assert.equal(validateGeneratedQuiz(missingBoundary).ok, false);
     assert.equal(validateGeneratedQuiz({ domainTitle: "Rust", questions: [] }).ok, false);
+  });
+
+  it("shuffles quiz options, re-labels A-D, remaps sample answer letters, and avoids all-same answer letters", () => {
+    const shuffled = shuffleQuizOptions(
+      ["A. 干扰项 1", "B. 正确答案", "C. 干扰项 2", "D. 干扰项 3"],
+      "选 A，不确定原理",
+      "B. 正确答案，因为符合底层机制",
+      () => 0 // deterministic shift
+    );
+    assert.equal(shuffled.options.length, 4);
+    assert.deepEqual(
+      shuffled.options.map((opt) => opt.slice(0, 2)),
+      ["A.", "B.", "C.", "D."]
+    );
+    const correctIdx = shuffled.options.findIndex((opt) => opt.includes("正确答案"));
+    assert.ok(correctIdx >= 0);
+    const expectedLetter = ["A", "B", "C", "D"][correctIdx];
+    assert.ok(
+      shuffled.sampleProficientAnswer.startsWith(`${expectedLetter}.`),
+      `expected proficient answer to start with ${expectedLetter}., got ${shuffled.sampleProficientAnswer}`
+    );
+
+    // Ensure 3 questions with all-B original answers never all end up on the same letter
+    const allSameInput = {
+      domainTitle: "Docker 实战",
+      domainSummary: "测试选项打乱",
+      sandboxMode: "ai-dry-run",
+      language: "dockerfile",
+      questions: [
+        {
+          id: "q1",
+          checkType: "concept",
+          prompt: "Q1",
+          options: ["A. 错1", "B. 对1", "C. 错2", "D. 错3"],
+          sampleBeginnerAnswer: "选 A",
+          sampleProficientAnswer: "B. 对1",
+        },
+        {
+          id: "q2",
+          checkType: "boundary",
+          prompt: "Q2",
+          options: ["A. 错1", "B. 对2", "C. 错2", "D. 错3"],
+          sampleBeginnerAnswer: "选 A",
+          sampleProficientAnswer: "B. 对2",
+        },
+        {
+          id: "q3",
+          checkType: "application",
+          prompt: "Q3",
+          options: ["A. 错1", "B. 对3", "C. 错2", "D. 错3"],
+          sampleBeginnerAnswer: "选 A",
+          sampleProficientAnswer: "B. 对3",
+        },
+      ],
+    };
+
+    for (let trial = 0; trial < 20; trial++) {
+      const res = validateGeneratedQuiz(allSameInput);
+      assert.equal(res.ok, true);
+      if (res.ok) {
+        const letters = res.value.questions.map((q) => q.sampleProficientAnswer.slice(0, 1));
+        assert.notEqual(
+          new Set(letters).size,
+          1,
+          `all 3 questions ended up on same letter: ${letters.join(",")}`
+        );
+      }
+    }
   });
 });
 

@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  buildTutorSystemPrompt,
   computeServerHintTier,
   resolveTeachingContext,
   runSocraticTurn,
@@ -148,6 +149,41 @@ describe("resolveTeachingContext (dual data source)", () => {
     assert.equal(ctx.source, "dynamic");
     assert.equal(ctx.rubricVersion, "dynamic-1");
     assert.equal(ctx.checkType, "boundary");
+  });
+
+  it("uses dynamic promptToStudent when AI-generated SQL roadmap reuses a seed questionId", () => {
+    const dynamicPrompt = "表 employees(id, dept) 中含 NULL，为什么 WHERE dept <> 'HR' 会漏掉 NULL？";
+    const ctx = resolveTeachingContext({
+      nodeCode: "SQL03",
+      questionId: "SQL03-concept-01",
+      nodeContext: {
+        nodeTitle: "NULL 与三值逻辑",
+        checkType: "concept",
+        promptToStudent: dynamicPrompt,
+        completesNodeOnPass: true,
+      },
+    });
+    assert.equal(ctx.promptToStudent, dynamicPrompt);
+    assert.equal(ctx.expectedSqlOrOutput, undefined);
+    assert.equal(ctx.completesNodeOnPass, true);
+
+    const tutorPrompt = buildTutorSystemPrompt({
+      ctx,
+      verifiedAssessment: {
+        schema_version: "1",
+        question_id: "SQL03-concept-01",
+        rubric_version: ctx.rubricVersion,
+        check_type: "concept",
+        result: "pass",
+        evidence_message_ids: ["msg-1"],
+        misconception_keys: [],
+        suggested_hint_tier: 0,
+        rationale: "准确说明三值逻辑。",
+      },
+      effectiveHintTier: 0,
+      tier3Confirmed: false,
+    });
+    assert.match(tutorPrompt, /严禁再提出新的追问/);
   });
 });
 

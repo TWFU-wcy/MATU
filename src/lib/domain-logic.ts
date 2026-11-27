@@ -263,6 +263,20 @@ export function applyLearnPass(
   };
 }
 
+export function willPassMasterNode(
+  nodes: PublicCourseNode[],
+  questionsByNode: Record<string, NodeQuestionPrompt[]>,
+  progressMap: Record<string, NodeProgressState>,
+  nodeCode: string,
+  qIdx: number
+): boolean {
+  const cur = progressMap[nodeCode];
+  if (!cur) return false;
+  if (cur.status === "mastered") return true;
+  const simulated = applyLearnPass(nodes, questionsByNode, progressMap, nodeCode, qIdx, 0);
+  return simulated.nextProgress[nodeCode]?.status === "mastered";
+}
+
 export function applyTier3Confirm(
   questionsByNode: Record<string, NodeQuestionPrompt[]>,
   progressMap: Record<string, NodeProgressState>,

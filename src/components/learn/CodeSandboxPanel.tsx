@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import CodeMirror, { type Extension } from "@uiw/react-codemirror";
+import CodeMirror, { EditorView, type Extension } from "@uiw/react-codemirror";
 import { cpp } from "@codemirror/lang-cpp";
 import { go } from "@codemirror/lang-go";
 import { java } from "@codemirror/lang-java";
@@ -34,7 +34,10 @@ import {
   runSqlInSandbox,
   type SqlExecutionResult,
 } from "@/lib/sandbox/sql-runner";
-import { getSqlSandboxPreset } from "@/lib/sql-sandbox-presets";
+import {
+  getSqlSandboxPreset,
+  resolveRunnableSqlStarter,
+} from "@/lib/sql-sandbox-presets";
 import { useLearnState } from "@/lib/state/hooks";
 import type { CodeSandboxPayload, SandboxMode } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -57,31 +60,25 @@ const SANDBOX_BADGE: Record<
 
 function getCodeMirrorExtensions(language: string, mode: SandboxMode): Extension[] {
   const lang = language.toLowerCase();
-  if (mode === "sql" || lang === "sql" || lang === "sqlite" || lang === "postgresql") {
-    return [sql()];
-  }
-  if (mode === "python" || lang === "python" || lang === "py") {
-    return [python()];
-  }
-  if (mode === "js" || lang === "javascript" || lang === "js") {
-    return [javascript()];
-  }
-  if (lang === "typescript" || lang === "ts" || lang === "tsx") {
-    return [javascript({ typescript: true, jsx: lang === "tsx" })];
-  }
-  if (lang === "go" || lang === "golang") {
-    return [go()];
-  }
-  if (lang === "java") {
-    return [java()];
-  }
-  if (lang === "cpp" || lang === "c++" || lang === "c") {
-    return [cpp()];
-  }
-  if (lang === "rust" || lang === "rs") {
-    return [rust()];
-  }
-  return [javascript()];
+  const langExt: Extension =
+    mode === "sql" || lang === "sql" || lang === "sqlite" || lang === "postgresql"
+      ? sql()
+      : mode === "python" || lang === "python" || lang === "py"
+        ? python()
+        : mode === "js" || lang === "javascript" || lang === "js"
+          ? javascript()
+          : lang === "typescript" || lang === "ts" || lang === "tsx"
+            ? javascript({ typescript: true, jsx: lang === "tsx" })
+            : lang === "go" || lang === "golang"
+              ? go()
+              : lang === "java"
+                ? java()
+                : lang === "cpp" || lang === "c++" || lang === "c"
+                  ? cpp()
+                  : lang === "rust" || lang === "rs"
+                    ? rust()
+                    : javascript();
+  return [EditorView.lineWrapping, langExt];
 }
 
 function getFallbackStarterCode(
@@ -123,6 +120,9 @@ export function CodeSandboxPanel({
 
   const initialTemplate = useMemo(() => {
     const dynamicStarter = starterCodeByNode[activeNodeCode]?.trim();
+    if (sandboxMode === "sql" && sqlPreset) {
+      return resolveRunnableSqlStarter(dynamicStarter, sqlPreset);
+    }
     if (dynamicStarter) return dynamicStarter;
     return getFallbackStarterCode(
       sandboxMode,
@@ -130,7 +130,7 @@ export function CodeSandboxPanel({
       activeNodeCode,
       currentNode?.title ?? activeNodeCode
     );
-  }, [activeNodeCode, currentNode?.title, sandboxLanguage, sandboxMode, starterCodeByNode]);
+  }, [activeNodeCode, currentNode?.title, sandboxLanguage, sandboxMode, sqlPreset, starterCodeByNode]);
 
   const [codeByNode, setCodeByNode] = useState<Record<string, string>>({});
   const [isDarkTheme, setIsDarkTheme] = useState(false);

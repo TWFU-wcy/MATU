@@ -79,6 +79,7 @@ function parseNodeContext(raw: unknown): DynamicNodeContext | undefined {
     misconceptionKey: typeof rec.misconceptionKey === "string" ? rec.misconceptionKey : undefined,
     misconceptionSummary:
       typeof rec.misconceptionSummary === "string" ? rec.misconceptionSummary : undefined,
+    completesNodeOnPass: Boolean(rec.completesNodeOnPass),
   };
 }
 

@@ -22,6 +22,7 @@ import { Textarea } from "@/components/ui/Field";
 import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
 import { QuestionText } from "@/components/ui/QuestionText";
 import type { ActiveReviewState } from "@/lib/state/client-adapter";
+import { buildReviewSampleAnswer } from "@/lib/review-sample-answers";
 import { IS_DEMO_MODE } from "@/lib/state/demo-config";
 import { useDemoControls, useLearnState, useReviewState } from "@/lib/state/hooks";
 import type { UserLlmProvider } from "@/lib/types";
@@ -33,91 +34,6 @@ const REVIEW_STAGES = [
   { days: 7, label: "7 天" },
   { days: 14, label: "14 天" },
 ];
-
-function buildSampleAnswer(item: {
-  mistakeKey: string;
-  summary: string;
-  questionPrompt?: string;
-}): { text: string; isExactMatch: boolean } {
-  const prompt = item.questionPrompt ?? "";
-  const isNullTopic = /null/i.test(item.mistakeKey) || /\bNULL\b/i.test(prompt);
-  const misconceptionFix = item.summary
-    ? `纠正历史误区（${item.summary}）：SQL 中 NULL 表示“未知值”，不是 0 也不是空字符串 ''，NULL = NULL 或任何普通比较符遇 NULL 都求值为 UNKNOWN（既非 TRUE 也非 FALSE），而 WHERE 只保留 TRUE 的行。`
-    : "纠正历史误区：SQL 中 NULL 表示“未知值”，不是 0 也不是空字符串 ''，NULL = NULL 及任何普通比较符遇 NULL 都求值为 UNKNOWN，而 WHERE 只保留 TRUE 的行。";
-
-  if (isNullTopic) {
-    if (/占比|比例|分子|分母|缺失.*订单|amount/i.test(prompt)) {
-      return {
-        isExactMatch: true,
-        text: [
-          misconceptionFix,
-          "聚合查询思路（分子 / 分母）：",
-          "1. 分母（总订单数）：用 COUNT(*) 统计所有订单行（包含 amount 为 NULL 的行），不能用 COUNT(amount)（因为 COUNT(列名) 会自动忽略 NULL）。",
-          "2. 分子（金额缺失的订单数）：用 SUM(CASE WHEN amount IS NULL THEN 1 ELSE 0 END) 或 COUNT(*) - COUNT(amount)（判断空值必须用 IS NULL，不能用 amount = NULL）。",
-          "3. 完整写法：SELECT 1.0 * SUM(CASE WHEN amount IS NULL THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0) AS missing_ratio FROM orders;（乘 1.0 避免整数除法截断为 0，NULLIF 防止空表除零）。",
-        ].join("\n"),
-      };
-    }
-    if (/email/i.test(prompt) && /非空|!=\s*NULL|IS NOT NULL/i.test(prompt)) {
-      return {
-        isExactMatch: true,
-        text: [
-          misconceptionFix,
-          "正确写法：SELECT id, email FROM users WHERE email IS NOT NULL;",
-          "验证结论：email != NULL 对所有行都求值为 UNKNOWN，WHERE 过滤后永远返回 0 行；使用 IS NOT NULL 才能准确筛出所有已填写邮箱的用户并排除 NULL 行。",
-        ].join("\n"),
-      };
-    }
-    if (/devices|status/i.test(prompt)) {
-      return {
-        isExactMatch: true,
-        text: [
-          misconceptionFix,
-          "正确写法：SELECT id FROM devices WHERE status <> 'online' OR status IS NULL;",
-          "逐行推导：id=1(offline) 保留；id=2(online) 排除；id=3(NULL) 由 IS NULL 命中保留；id=4(offline) 保留。最终返回 1、3、4。",
-        ].join("\n"),
-      };
-    }
-    if (/employees|dept/i.test(prompt)) {
-      return {
-        isExactMatch: true,
-        text: [
-          misconceptionFix,
-          "正确写法：若要包含未知部门的员工，必须显式写 WHERE dept != 'ENG' OR dept IS NULL;",
-          "逐行推导：张三('ENG') 为 FALSE 排除；李四('HR') 为 TRUE 保留；王五(NULL) 单独写 != 'ENG' 得 UNKNOWN 会被过滤，加上 OR dept IS NULL 后才会被保留。",
-        ].join("\n"),
-      };
-    }
-    if (/submissions|reviewer/i.test(prompt)) {
-      return {
-        isExactMatch: true,
-        text: [
-          misconceptionFix,
-          "逐行推导：返回 id: 1, 3, 4。第 2 行 score >= 80 为 UNKNOWN、reviewer IS NULL 为 FALSE，UNKNOWN OR FALSE = UNKNOWN 被排除；第 4 行 UNKNOWN OR TRUE = TRUE 被保留。",
-        ].join("\n"),
-      };
-    }
-    if (/email/i.test(prompt)) {
-      return {
-        isExactMatch: true,
-        text: [
-          misconceptionFix,
-          "正确写法：SELECT id FROM users WHERE email IS NULL;",
-          "验证思路：按三值逻辑（TRUE / FALSE / UNKNOWN）逐行判断条件，确认空值行必须用 IS NULL 显式命中。",
-        ].join("\n"),
-      };
-    }
-  }
-
-  return {
-    isExactMatch: false,
-    text: [
-      `1. 纠正此前误区：${item.summary}。`,
-      "2. 本题核心写法 / 关键条件：【请结合上方题干中的表名、字段与要求补充具体 SQL 或代码】",
-      "3. 边界验证：逐行核对空值（NULL）、临界值或过滤/聚合顺序是否满足题意。",
-    ].join("\n"),
-  };
-}
 
 function ReviewVerdictBadge({ review }: { review: ActiveReviewState }) {
   if (review.verdict === "pass") {
@@ -190,7 +106,7 @@ export default function ReviewPage() {
     summary: string;
     questionPrompt?: string;
   }) => {
-    setDraftAnswers((prev) => ({ ...prev, [item.id]: buildSampleAnswer(item).text }));
+    setDraftAnswers((prev) => ({ ...prev, [item.id]: buildReviewSampleAnswer(item).text }));
   };
 
   const handleSubmit = async (item: { id: string }) => {
@@ -503,7 +419,7 @@ export default function ReviewPage() {
                         >
                           <Lightbulb aria-hidden="true" className="h-3.5 w-3.5" />
                           <span>
-                            {buildSampleAnswer(item).isExactMatch ? "填入示例回答" : "填入作答框架"}
+                            {buildReviewSampleAnswer(item).isExactMatch ? "填入示例回答" : "填入作答框架"}
                           </span>
                         </button>
                         <button

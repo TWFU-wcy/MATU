@@ -59,7 +59,7 @@ if (status !== 0) {
 await rm(outDir, { recursive: true, force: true });
 await cp(buildDir, outDir, { recursive: true });
 
-const required = ["index.html", "setup.html", "learn.html", "review.html", "sql-wasm.wasm"];
+const required = ["index.html", "setup.html", "learn.html", "review.html", "404.html", "sql-wasm.wasm"];
 for (const file of required) {
   if (!(await exists(path.join(outDir, file)))) {
     console.error(`[build-sites] missing expected artifact: out/${file}`);

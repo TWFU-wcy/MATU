@@ -10,6 +10,7 @@ import {
   evaluateRedeemCode,
   findIndependentVariantIndex,
   GUEST_DEFAULT_TRIAL_TURNS,
+  willPassMasterNode,
 } from "../domain-logic.ts";
 import type {
   ChatMessageItem,
@@ -725,6 +726,13 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
             dialectNotes: targetNode.dialectNotes,
             checkType: targetQuestion.checkType,
             promptToStudent: targetQuestion.promptToStudent,
+            completesNodeOnPass: willPassMasterNode(
+              state.learn.nodes,
+              state.learn.questionsByNode,
+              state.learn.nodeProgress,
+              targetNodeCode,
+              targetQuestionIndex
+            ),
           },
           codeContext: options.codeContext,
           userApiKey: usingUserApiKey ? memoryUserApiKey : undefined,
@@ -910,11 +918,35 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
 
                     const variantIdx = findIndependentVariantIndex(questions, targetQuestionIndex);
                     const nextMiscList = [...prev.review.misconceptions];
+                    const usedPrompts = new Set(nextMiscList.map((m) => m.questionPrompt));
+                    const candidatePrompts: string[] = [];
+                    if (questions.length > 0) {
+                      for (let offset = 0; offset < questions.length; offset++) {
+                        const q = questions[(variantIdx + offset) % questions.length];
+                        if (q?.promptToStudent && !candidatePrompts.includes(q.promptToStudent)) {
+                          candidatePrompts.push(q.promptToStudent);
+                        }
+                      }
+                    }
+
+                    let assignedOffset = 0;
                     for (const item of misconceptions) {
                       const exists = nextMiscList.some(
                         (m) => m.nodeCode === targetNodeCode && m.mistakeKey === item.key
                       );
                       if (!exists) {
+                        const unusedPrompt = candidatePrompts.find((p) => !usedPrompts.has(p));
+                        const basePrompt =
+                          unusedPrompt ??
+                          candidatePrompts[assignedOffset % Math.max(1, candidatePrompts.length)] ??
+                          targetQuestion.promptToStudent;
+                        const assignedPrompt =
+                          unusedPrompt || !usedPrompts.has(basePrompt)
+                            ? basePrompt
+                            : `【针对误区「${item.summary}」的专项复查】${basePrompt}`;
+                        usedPrompts.add(assignedPrompt);
+                        assignedOffset += 1;
+
                         nextMiscList.unshift({
                           id: makeId("misc"),
                           nodeCode: targetNodeCode,
@@ -924,8 +956,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
                           reviewStage: 1,
                           nextReviewDate: "今日到期",
                           isDueToday: true,
-                          questionPrompt:
-                            questions[variantIdx]?.promptToStudent ?? targetQuestion.promptToStudent,
+                          questionPrompt: assignedPrompt,
                         });
                       }
                     }
