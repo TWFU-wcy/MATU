@@ -149,15 +149,34 @@ export async function POST(request: Request): Promise<Response> {
           { role: "user", content: prompts.user },
         ],
         temperature: 0.3,
-        maxTokens: 1200,
+        maxTokens: 2000,
         responseFormat: "json_object",
         override: userApiKey ? { userApiKey, userProvider } : undefined,
         signal: request.signal,
       });
 
-      const parsed = extractJsonFromText(completion.content);
+      let parsed: unknown;
+      try {
+        parsed = extractJsonFromText(completion.content);
+      } catch (parseErr) {
+        console.warn("[onboarding] generate_quiz JSON parse failed:", {
+          len: completion.content.length,
+          reason: parseErr instanceof Error ? parseErr.message : "parse_error",
+        });
+        limiter.release(reservation.lease);
+        return Response.json(
+          {
+            error: {
+              code: "INVALID_QUIZ_JSON",
+              message: "AI 生成的摸底题格式未完整闭合，请重试一次。",
+            },
+          },
+          { status: 502 }
+        );
+      }
       const validated = validateGeneratedQuiz(parsed, domainInput);
       if (!validated.ok) {
+        console.warn("[onboarding] generate_quiz schema rejected:", validated.reason);
         limiter.release(reservation.lease);
         return Response.json(
           {
@@ -265,13 +284,33 @@ export async function POST(request: Request): Promise<Response> {
         { role: "user", content: prompts.user },
       ],
       temperature: 0.25,
-      maxTokens: 3200,
+      maxTokens: 6500,
       responseFormat: "json_object",
       override: userApiKey ? { userApiKey, userProvider } : undefined,
       signal: request.signal,
     });
 
-    const parsed = extractJsonFromText(completion.content);
+    let parsed: unknown;
+    try {
+      parsed = extractJsonFromText(completion.content);
+    } catch (parseErr) {
+      console.warn("[onboarding] generate_roadmap JSON parse failed:", {
+        len: completion.content.length,
+        completionTokens: completion.usage.completionTokens,
+        reason: parseErr instanceof Error ? parseErr.message : "parse_error",
+      });
+      limiter.release(reservation.lease);
+      return Response.json(
+        {
+          error: {
+            code: "INVALID_ROADMAP_JSON",
+            message: "AI 生成的路线内容过长或未闭合，本次已释放额度，请点击重试。",
+          },
+        },
+        { status: 502 }
+      );
+    }
+
     const validated = validateAndNormalizeRoadmap(parsed, {
       domainTitle,
       sandboxMode,
@@ -279,6 +318,7 @@ export async function POST(request: Request): Promise<Response> {
     });
 
     if (!validated.ok) {
+      console.warn("[onboarding] generate_roadmap schema rejected:", validated.reason);
       limiter.release(reservation.lease);
       return Response.json(
         {

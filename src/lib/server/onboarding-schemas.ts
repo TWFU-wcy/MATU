@@ -539,8 +539,9 @@ export function buildGenerateRoadmapPrompts(params: {
     "核心约束：",
     "1. nodes 数组长度必须在 5 到 6 之间，形成合法无环 DAG，至少 1 个起始节点 prerequisites 为 []。",
     "2. 若摸底作答显示学习者已扎实掌握最基础的概念/边界，可将最前置 1~2 个基础节点标 initialStatus: \"mastered\"，其余标 \"learning\" 或 \"locked\"；绝不能把全部节点都标 mastered。",
-    "3. 每个节点必须包含 3~4 道苏格拉底引导题（至少覆盖 concept、boundary、application 各 1 道，建议附带第 2 道 application 变式题），题干要具体、带场景或小数据样例，不可空泛。",
-    "4. 每个节点必须提供一段可直接放进网页代码练手台运行的 starterCode（带简短中文注释与待练习任务）。",
+    "3. 每个节点包含 3~4 道苏格拉底引导题（至少覆盖 concept、boundary、application 各 1 道），每题 promptToStudent 精炼聚焦（40~140 中文字，带具体场景或小数据即可，切勿冗长）。",
+    "4. 每个节点提供一段精炼可练手的 starterCode（控制在 6~15 行以内，带 1~2 句简短中文注释与待补全/待验证核心片段）。",
+    "5. 直接输出紧凑合法 JSON（不要输出多余空行、缩进空白或 Markdown 代码块），确保完整闭合。",
     "JSON 结构必须严格如下：",
     `{
   "diagnosisSummary": "2~3句中文诊断总结，指出已掌握项、暴露误区及推荐起点原因",
