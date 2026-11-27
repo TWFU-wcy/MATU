@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import {
+  ArrowRight,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -10,38 +11,42 @@ import {
   ShieldAlert,
   Sparkles,
 } from "lucide-react";
+import { ButtonLink } from "@/components/ui/Button";
 import { QuestionText } from "@/components/ui/QuestionText";
 import { cn } from "@/lib/utils";
 
 const OPTIONS = [
   {
-    id: "matches",
-    label: "查出所有未填写邮箱的用户",
+    id: "degenerates",
+    label: "可以，用了 LEFT JOIN 就会保留没下单的用户",
     diagnosisTone: "warning" as const,
-    diagnosisLabel: "暴露盲区：将 NULL 当普通值做等号比较 → 触发 Tier 1 概念反问",
+    diagnosisLabel: "发现常见误区：忽略了 WHERE 对补空行的二次过滤",
     reply:
-      "先别急着改 SQL——假设某行用户的 email 是 NULL（代表“未知”）。在 SQL 里，两个“未知”用 = 比较能得出 TRUE 吗？想想 WHERE 只会放行哪一种逻辑结果。",
-    followUpLabel: "看看下一步追问（Tier 2 边界脚手架）",
+      "先别急着上线——`LEFT JOIN` 确实会为没下单的用户补出一行 `o.status = NULL` 的记录；但紧接着执行 `WHERE o.status = 'paid'` 时，这一行还能通过筛选吗？",
+    followUpTitle: "继续往下想一步",
+    followUpLabel: "看看导师怎么继续追问",
     followUpReply:
-      "如果 `email = NULL` 既不是 TRUE 也不是 FALSE，而是 UNKNOWN，那么整张表里每一行的 WHERE 条件都会变成 UNKNOWN。要专门判断“字段是否为空值”，SQL 提供了哪个专用谓词？",
-    takeaway: "由你自己推导出 `IS NULL` 后，系统才会点亮「边界验证」，并把 `NULL = NULL` 记入你的盲区复习队列。",
+      "在 SQL 执行顺序里，`ON` 发生在连接匹配阶段，而 `WHERE` 发生在连接之后。如果把条件留在 `WHERE`，被左连接保底留下的 `NULL` 行就会被直接筛掉——要想既保留未下单用户、又只统计已支付订单，这个条件应该放到哪个子句里？",
+    takeaway:
+      "当你自己推导出筛选条件该放的位置时，系统才会点亮这项能力，并把相关易错点收入复习队列。",
   },
   {
-    id: "empty",
-    label: "一条记录也查不到",
+    id: "filtered",
+    label: "不行，没下单的用户会被 WHERE 过滤掉",
     diagnosisTone: "brand" as const,
-    diagnosisLabel: "结论对了，但缺推理依据 → 触发深度边界追问（不凭蒙混过关）",
+    diagnosisLabel: "判断对了！但还需要说清原理才算过关",
     reply:
-      "结论很敏锐！但先别急着过关——为什么连那些 email 确实为空的行也被排除了？请试着用 SQL 的三值逻辑解释 `email = NULL` 的求值结果，再说说正确写法。",
-    followUpLabel: "看看独立过关标准（三维度证据）",
+      "抓得很准！不过先别急着过关——为什么 `LEFT JOIN` 没能保住那些没下单的用户？请试着说说连接后 `o.status` 的取值，以及条件该改写到哪里。",
+    followUpTitle: "工作台过关标准",
+    followUpLabel: "看看怎样才算真正过关",
     followUpReply:
-      "在码途工作台里，只猜对“0 行”不会立刻解锁下一关；当你亲口说出“= NULL 返回 UNKNOWN、WHERE 只保留 TRUE、需改用 IS NULL”并在代码台跑通验证，才算真正掌握。",
-    takeaway: "绝不因为一次蒙对就草率放行，确保你换一张表、换一个聚合函数照样不踩坑。",
+      "在码途工作台里，只选对结论还不会立刻解锁下一关；当你用自己的话讲清 `ON` 与 `WHERE` 的生效时机差异，并在内置数据库沙盒里亲手跑出包含零订单用户的正确结果，才算真正掌握。",
+    takeaway: "通过概念、边界与实操三项验证后，换到多表聚合场景也能稳定避坑。",
   },
 ] as const;
 
 export function HeroInteractiveTrial({ className }: { className?: string }) {
-  const [selected, setSelected] = useState<(typeof OPTIONS)[number]["id"] | null>("matches");
+  const [selected, setSelected] = useState<(typeof OPTIONS)[number]["id"] | null>(null);
   const [showFollowUp, setShowFollowUp] = useState(false);
   const followUpRef = useRef<HTMLDivElement>(null);
 
@@ -73,10 +78,10 @@ export function HeroInteractiveTrial({ className }: { className?: string }) {
       )}
     >
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line bg-surface-muted/55 px-5 py-4 sm:px-6">
-        <h2 id="trial-heading" className="inline-flex items-center gap-2 font-display text-[15px] font-bold text-ink">
+        <h3 id="trial-heading" className="inline-flex items-center gap-2 font-display text-[15px] font-bold text-ink">
           <MessageCircleQuestion aria-hidden="true" className="size-4 text-brand-ink" />
           苏格拉底追问 · 10 秒现场体验
-        </h2>
+        </h3>
         <span className="inline-flex items-center gap-1 rounded-pill border border-brand-line bg-brand-soft px-3 py-0.5 text-xs font-semibold text-brand-ink">
           <Sparkles aria-hidden="true" className="size-3.5" />
           绝不直接剧透答案
@@ -85,16 +90,18 @@ export function HeroInteractiveTrial({ className }: { className?: string }) {
 
       <div className="flex flex-1 flex-col justify-between space-y-4 px-5 py-5 sm:px-6 sm:py-6">
         <div>
-          <span className="text-[11px] font-semibold tracking-wider text-ink-subtle uppercase">
-            示例考点 · SQL NULL 与三值逻辑
+          <span className="text-xs font-semibold tracking-wide text-ink-subtle">
+            SQL 高频易错 · LEFT JOIN 与筛选时机
           </span>
           <p className="mt-1 text-base leading-relaxed font-semibold text-ink sm:text-lg">
-            执行下面这条查询，能找出没填邮箱的用户吗？
+            想统计所有用户的已支付订单数（含 0 单用户），这样写对吗？
           </p>
         </div>
 
         <pre className="rounded-control border border-code-line bg-code px-4 py-3 font-mono text-[13px] leading-relaxed break-words whitespace-pre-wrap text-code-ink sm:text-sm">
-          <code>{"SELECT id\nFROM users\nWHERE email = NULL;"}</code>
+          <code>
+            {"SELECT u.name, COUNT(o.id)\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id\nWHERE o.status = 'paid'\nGROUP BY u.id;"}
+          </code>
         </pre>
 
         <div role="group" aria-label="选择你的判断" className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
@@ -126,18 +133,19 @@ export function HeroInteractiveTrial({ className }: { className?: string }) {
           })}
         </div>
 
-        <div aria-live="polite">
-          {active && (
-            <div
-              key={active.id}
-              className="matu-enter space-y-3 rounded-card border border-brand-line/80 bg-brand-soft/45 p-4"
-            >
+        <div aria-live="polite" className="border-t border-line/85 pt-4">
+          {!active ? (
+            <p className="text-center text-[13px] leading-relaxed text-ink-muted">
+              点击上方任一判断，立即查看码途导师如何不剧透引导你定位问题。
+            </p>
+          ) : (
+            <div key={active.id} className="matu-enter space-y-3.5">
               <div
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-pill border px-2.5 py-1 text-[11.5px] font-semibold",
+                  "inline-flex max-w-full items-center gap-1.5 rounded-pill border px-2.5 py-1 text-xs font-semibold",
                   active.diagnosisTone === "warning"
                     ? "border-warning-line bg-warning-soft text-warning"
-                    : "border-brand-line bg-surface text-brand-ink"
+                    : "border-brand-line bg-brand-soft text-brand-ink"
                 )}
               >
                 {active.diagnosisTone === "warning" ? (
@@ -148,9 +156,11 @@ export function HeroInteractiveTrial({ className }: { className?: string }) {
                 <span>{active.diagnosisLabel}</span>
               </div>
 
-              <div className="border-l-[3px] border-brand pl-3.5">
+              <div className="rounded-control bg-brand-soft/45 px-4 py-3">
                 <p className="text-xs font-bold text-brand-ink">码途导师 · 苏格拉底反问</p>
-                <p className="mt-1 text-sm leading-relaxed text-ink">{active.reply}</p>
+                <div className="mt-1 text-sm leading-relaxed text-ink">
+                  <QuestionText text={active.reply} />
+                </div>
               </div>
 
               <div className="space-y-3">
@@ -159,14 +169,14 @@ export function HeroInteractiveTrial({ className }: { className?: string }) {
                   aria-expanded={showFollowUp}
                   onClick={handleToggleFollowUp}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-control border px-3 py-1.5 text-xs font-semibold shadow-xs transition-colors",
+                    "inline-flex min-h-10 items-center gap-1.5 rounded-control border px-3.5 py-1.5 text-xs font-semibold transition-colors",
                     showFollowUp
-                      ? "border-brand bg-brand text-on-brand hover:opacity-95"
-                      : "border-brand-line bg-surface text-brand-ink hover:bg-brand hover:text-on-brand"
+                      ? "border-brand bg-brand text-on-brand hover:bg-brand-strong"
+                      : "border-brand-line bg-surface text-brand-ink hover:bg-brand-soft"
                   )}
                 >
                   <HelpCircle aria-hidden="true" className="size-3.5 shrink-0" />
-                  <span>{showFollowUp ? `收起：${active.followUpLabel}` : active.followUpLabel}</span>
+                  <span>{showFollowUp ? "收起追问详情" : active.followUpLabel}</span>
                   {showFollowUp ? (
                     <ChevronUp aria-hidden="true" className="size-3.5 shrink-0" />
                   ) : (
@@ -177,22 +187,26 @@ export function HeroInteractiveTrial({ className }: { className?: string }) {
                 {showFollowUp && (
                   <div
                     ref={followUpRef}
-                    className="matu-enter space-y-2.5 rounded-control border border-teal-line bg-surface p-4 shadow-card ring-1 ring-teal/15"
+                    className="matu-enter space-y-2 border-t border-line/80 pt-3"
                   >
                     <p className="inline-flex items-center gap-1.5 text-xs font-bold text-teal">
                       <Sparkles aria-hidden="true" className="size-3.5 shrink-0" />
-                      {active.id === "matches"
-                        ? "进阶追问 · Tier 2 边界脚手架"
-                        : "进阶机制 · 三维度独立过关标准"}
+                      {active.followUpTitle}
                     </p>
                     <div className="text-[13px] leading-relaxed text-ink sm:text-sm">
                       <QuestionText text={active.followUpReply} />
                     </div>
-                    <div className="border-t border-line pt-2 text-xs font-medium text-success">
-                      ✓ <QuestionText text={active.takeaway} />
-                    </div>
+                    <p className="text-xs leading-relaxed text-ink-muted">{active.takeaway}</p>
                   </div>
                 )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/80 pt-3">
+                <span className="text-xs text-ink-muted">想亲手用完整知识树 + 沙盒验证一下？</span>
+                <ButtonLink href="/setup" variant="primary" size="sm">
+                  定制我的学习路线
+                  <ArrowRight aria-hidden="true" className="size-3.5" />
+                </ButtonLink>
               </div>
             </div>
           )}
