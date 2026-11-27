@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Compass,
@@ -29,12 +30,53 @@ export function Navbar() {
   const pathname = rawPathname.replace(/\.html$/i, "") || "/";
   const { guestMaxTurns, guestTurnsUsed, hasUserApiKey, hasCompletedOnboarding } = useLearnState();
   const { misconceptions } = useReviewState();
+  const [mobileHidden, setMobileHidden] = useState(false);
+  const lastScrollYRef = useRef(0);
+
+  // 移动端向下滚动自动收缩隐藏顶栏，向上滚动或回到顶部立即显现，节省手机端可视空间（桌面端 md+ 保持常驻吸顶）
+  useEffect(() => {
+    let rafId = 0;
+    lastScrollYRef.current = window.scrollY || 0;
+
+    const update = () => {
+      rafId = 0;
+      const currentY = Math.max(0, window.scrollY || 0);
+      const delta = currentY - lastScrollYRef.current;
+
+      if (currentY < 48) {
+        setMobileHidden(false);
+      } else if (delta > 8) {
+        setMobileHidden(true);
+      } else if (delta < -6) {
+        setMobileHidden(false);
+      }
+
+      lastScrollYRef.current = currentY;
+    };
+
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(update);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [pathname]);
 
   const remainingTurns = Math.max(0, guestMaxTurns - guestTurnsUsed);
   const dueCount = misconceptions.filter((m) => m.isDueToday).length;
 
   return (
-    <header className="matu-navbar-glass sticky top-0 z-50 border-b border-line/90">
+    <header
+      onFocus={() => setMobileHidden(false)}
+      className={cn(
+        "matu-navbar-glass sticky top-0 z-50 border-b border-line/90 transition-transform duration-200 ease-out will-change-transform motion-reduce:transition-none md:translate-y-0",
+        mobileHidden && "-translate-y-full"
+      )}
+    >
       <div className="mx-auto flex h-[4.25rem] max-w-[96rem] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-10 xl:px-12">
         <div className="flex min-w-0 items-center gap-3 lg:gap-5 xl:gap-8">
           <Logo className="shrink-0" />

@@ -1268,46 +1268,51 @@ export function LearningSetupWizard({
             </div>
           </div>
 
-          {/* 居中收窄悬浮操作岛（同心圆角几何：外框圆角 = 内按钮圆角 + 均匀内边距 p-1.5；桌面全胶囊 sm:rounded-full，窄屏 20px = 14px + 6px） */}
-          <div className="pointer-events-none sticky bottom-14 z-20 flex justify-center sm:bottom-5">
-            <div className="matu-navbar-glass pointer-events-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-1.5 rounded-[20px] border border-line-strong/40 p-1.5 shadow-[0_18px_40px_-14px_rgba(15,23,42,0.3)] ring-1 ring-white/30 sm:flex-nowrap sm:gap-2 sm:rounded-full sm:p-1.5 dark:ring-white/10">
+          {/* 居中收窄悬浮操作岛（移动端与桌面端均保持单行同心全胶囊，移动端紧凑图标+精简主文案避免换行且与右下角滚动按钮完全错开） */}
+          <div className="pointer-events-none sticky bottom-4 z-20 flex justify-center sm:bottom-5">
+            <div className="matu-navbar-glass pointer-events-auto flex w-fit max-w-[calc(100vw-2rem)] flex-nowrap items-center justify-center gap-1.5 rounded-full border border-line-strong/40 p-1.5 shadow-[0_18px_40px_-14px_rgba(15,23,42,0.3)] ring-1 ring-white/30 sm:gap-2 dark:ring-white/10">
               <button
                 type="button"
                 onClick={handleEnterWorkbench}
                 className={buttonClass({
                   size: "md",
                   className:
-                    "h-10 rounded-[14px] px-5 font-display text-[14px] font-semibold shadow-brand sm:rounded-full",
+                    "h-9 whitespace-nowrap rounded-full px-4 font-display text-[13px] font-semibold shadow-brand sm:h-10 sm:px-5 sm:text-[14px]",
                 })}
               >
-                进入苏格拉底学习工作台
-                <ArrowRight aria-hidden="true" className="size-4" />
+                <span className="sm:hidden">进入工作台</span>
+                <span className="hidden sm:inline">进入苏格拉底学习工作台</span>
+                <ArrowRight aria-hidden="true" className="size-3.5 sm:size-4" />
               </button>
-              <span aria-hidden="true" className="hidden h-5 w-px bg-line sm:inline-block" />
-              <div className="flex items-center gap-1">
+              <span aria-hidden="true" className="h-5 w-px shrink-0 bg-line" />
+              <div className="flex shrink-0 items-center gap-1">
                 <button
                   type="button"
                   onClick={() => setStep(2)}
+                  aria-label="修改摸底作答"
+                  title="修改摸底作答"
                   className={buttonClass({
                     variant: "ghost",
                     size: "md",
-                    className: "h-10 rounded-[14px] px-3.5 text-[13.5px] sm:rounded-full",
+                    className: "h-9 w-9 rounded-full p-0 sm:h-10 sm:w-auto sm:px-3.5 sm:text-[13.5px]",
                   })}
                 >
-                  <ArrowLeft aria-hidden="true" className="size-3.5" />
-                  修改作答
+                  <ArrowLeft aria-hidden="true" className="size-4 sm:size-3.5" />
+                  <span className="hidden sm:inline">修改作答</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setStep(1)}
+                  aria-label="更换学习领域"
+                  title="更换学习领域"
                   className={buttonClass({
                     variant: "ghost",
                     size: "md",
-                    className: "h-10 rounded-[14px] px-3.5 text-[13.5px] sm:rounded-full",
+                    className: "h-9 w-9 rounded-full p-0 sm:h-10 sm:w-auto sm:px-3.5 sm:text-[13.5px]",
                   })}
                 >
-                  <ArrowLeftRight aria-hidden="true" className="size-3.5" />
-                  更换领域
+                  <ArrowLeftRight aria-hidden="true" className="size-4 sm:size-3.5" />
+                  <span className="hidden sm:inline">更换领域</span>
                 </button>
               </div>
             </div>

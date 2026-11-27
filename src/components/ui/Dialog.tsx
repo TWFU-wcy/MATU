@@ -162,7 +162,7 @@ export function Dialog({
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       className={cn(
-        "matu-dialog w-full max-w-lg rounded-panel border border-line bg-surface shadow-modal outline-none",
+        "matu-dialog w-[calc(100vw-2.5rem)] max-w-[26rem] rounded-panel border border-line bg-surface shadow-modal outline-none sm:max-w-lg",
         className
       )}
     >

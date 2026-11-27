@@ -87,7 +87,7 @@ export function ScrollEdgeButtons() {
     <div
       role="group"
       aria-label="页面快速滚动"
-      className="fixed right-3 bottom-16 z-30 flex flex-col gap-1.5 sm:right-5 sm:bottom-20"
+      className="fixed right-3 bottom-20 z-30 flex flex-col gap-1.5 sm:right-5 sm:bottom-20"
     >
       <button
         ref={topBtnRef}
@@ -98,7 +98,7 @@ export function ScrollEdgeButtons() {
         tabIndex={canScrollUp ? 0 : -1}
         aria-hidden={!canScrollUp}
         className={cn(
-          "matu-glass-strong inline-flex h-10 w-10 items-center justify-center rounded-full border border-line/90 text-ink-muted shadow-elevated transition-[opacity,transform,border-color,color,background-color] duration-200 hover:border-brand hover:bg-brand-soft hover:text-brand-ink",
+          "matu-glass-strong inline-flex h-9 w-9 items-center justify-center rounded-full border border-line/90 text-ink-muted shadow-elevated transition-[opacity,transform,border-color,color,background-color] duration-200 hover:border-brand hover:bg-brand-soft hover:text-brand-ink sm:h-10 sm:w-10",
           canScrollUp
             ? "pointer-events-auto translate-y-0 opacity-100"
             : "pointer-events-none translate-y-2 opacity-0"
@@ -116,7 +116,7 @@ export function ScrollEdgeButtons() {
         tabIndex={canScrollDown ? 0 : -1}
         aria-hidden={!canScrollDown}
         className={cn(
-          "matu-glass-strong inline-flex h-10 w-10 items-center justify-center rounded-full border border-line/90 text-ink-muted shadow-elevated transition-[opacity,transform,border-color,color,background-color] duration-200 hover:border-brand hover:bg-brand-soft hover:text-brand-ink",
+          "matu-glass-strong inline-flex h-9 w-9 items-center justify-center rounded-full border border-line/90 text-ink-muted shadow-elevated transition-[opacity,transform,border-color,color,background-color] duration-200 hover:border-brand hover:bg-brand-soft hover:text-brand-ink sm:h-10 sm:w-10",
           canScrollDown
             ? "pointer-events-auto translate-y-0 opacity-100"
             : "pointer-events-none -translate-y-2 opacity-0"
