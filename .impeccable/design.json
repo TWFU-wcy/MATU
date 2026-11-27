@@ -1,0 +1,338 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T04:55:00+08:00",
+  "title": "Design System: 码途 MATU",
+  "extensions": {
+    "colorMeta": {
+      "paper-canvas": {
+        "role": "neutral",
+        "displayName": "Mist Paper Canvas",
+        "canonical": "#e9eef6",
+        "tonalRamp": ["#15191f", "#262f3d", "#464f5e", "#6f7d94", "#9aa8be", "#c2cde0", "#e1e7f2", "#e9eef6"]
+      },
+      "surface-white": {
+        "role": "neutral",
+        "displayName": "Pure Surface",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#15191f", "#2b3342", "#464f5e", "#6b7689", "#9aa3b2", "#cbd3e2", "#f2f5fb", "#ffffff"]
+      },
+      "surface-mist": {
+        "role": "neutral",
+        "displayName": "Surface Mist",
+        "canonical": "#f2f5fb",
+        "tonalRamp": ["#15191f", "#2b3342", "#464f5e", "#6e7b91", "#9eabbf", "#d1daea", "#e9eef6", "#f2f5fb"]
+      },
+      "surface-sunken": {
+        "role": "neutral",
+        "displayName": "Surface Sunken",
+        "canonical": "#e1e7f2",
+        "tonalRamp": ["#15191f", "#283244", "#464f5e", "#68768f", "#95a3ba", "#c2cde0", "#dae1ee", "#e1e7f2"]
+      },
+      "ink-primary": {
+        "role": "neutral",
+        "displayName": "Deep Ink",
+        "canonical": "#15191f",
+        "tonalRamp": ["#080b12", "#15191f", "#272e3a", "#464f5e", "#6b7689", "#9aa3b2", "#c9d1df", "#e8ebf2"]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Slate Ink",
+        "canonical": "#464f5e",
+        "tonalRamp": ["#15191f", "#2b3342", "#464f5e", "#5f697a", "#7f8a9c", "#a6b0c0", "#d1d7e2", "#eef1f6"]
+      },
+      "ink-subtle": {
+        "role": "neutral",
+        "displayName": "Subtle Caption Ink",
+        "canonical": "#5f697a",
+        "tonalRamp": ["#15191f", "#2d3544", "#464f5e", "#5f697a", "#7d8899", "#a3adbd", "#cfd6e3", "#edf1f7"]
+      },
+      "line-hairline": {
+        "role": "neutral",
+        "displayName": "Hairline Border",
+        "canonical": "#c2cde0",
+        "tonalRamp": ["#1d2533", "#32405a", "#4c5c7a", "#6e7f9e", "#94a4bf", "#c2cde0", "#dde4f0", "#f0f4fa"]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Strong Border",
+        "canonical": "#7d8ba3",
+        "tonalRamp": ["#1a2230", "#32405a", "#4d5c78", "#65748f", "#7d8ba3", "#a2aec2", "#cdd5e3", "#ebeef5"]
+      },
+      "cobalt-brand": {
+        "role": "primary",
+        "displayName": "Cobalt Brand",
+        "canonical": "#1e4be0",
+        "tonalRamp": ["#0b1b59", "#1533ab", "#1e4be0", "#3b65e8", "#6589f2", "#97b2f8", "#c8d3f4", "#eef1fb"]
+      },
+      "cobalt-strong": {
+        "role": "primary",
+        "displayName": "Cobalt Strong",
+        "canonical": "#1533ab",
+        "tonalRamp": ["#081445", "#0f2580", "#1533ab", "#264bc4", "#4d71dc", "#849ff0", "#becbf7", "#ebeffd"]
+      },
+      "cobalt-soft": {
+        "role": "primary",
+        "displayName": "Cobalt Wash",
+        "canonical": "#eef1fb",
+        "tonalRamp": ["#111c42", "#1e3273", "#324ea3", "#5471c4", "#839bdb", "#b5c5ec", "#dce4f7", "#eef1fb"]
+      },
+      "cobalt-line": {
+        "role": "primary",
+        "displayName": "Cobalt Border",
+        "canonical": "#c8d3f4",
+        "tonalRamp": ["#13204a", "#243a7d", "#3c58ad", "#5f7bd1", "#8ba2e3", "#c8d3f4", "#e1e7f9", "#f2f5fc"]
+      },
+      "cobalt-ink": {
+        "role": "primary",
+        "displayName": "Cobalt Text",
+        "canonical": "#1a3fc4",
+        "tonalRamp": ["#0a184f", "#132e94", "#1a3fc4", "#375cd9", "#6081ea", "#94acf6", "#c6d3fa", "#edf1fd"]
+      },
+      "hero-abyss": {
+        "role": "neutral",
+        "displayName": "Hero Abyss Slate",
+        "canonical": "#101a2c",
+        "tonalRamp": ["#080d17", "#101a2c", "#192640", "#293b5e", "#415577", "#697fa3", "#a2b4d1", "#dce5f5"]
+      },
+      "hero-abyss-end": {
+        "role": "neutral",
+        "displayName": "Hero Abyss Gradient End",
+        "canonical": "#182749",
+        "tonalRamp": ["#0a1122", "#121d38", "#182749", "#283c6b", "#41588d", "#6c82b5", "#a3b5db", "#dee6f7"]
+      },
+      "hero-panel": {
+        "role": "neutral",
+        "displayName": "Hero Panel Slate",
+        "canonical": "#192640",
+        "tonalRamp": ["#0b121f", "#141f36", "#192640", "#293c5e", "#435980", "#6c82a8", "#a4b6d4", "#dfe7f5"]
+      },
+      "emerald-success": {
+        "role": "tertiary",
+        "displayName": "Emerald Verified",
+        "canonical": "#0d6f50",
+        "tonalRamp": ["#052e21", "#094d37", "#0d6f50", "#1e8f6b", "#44b38f", "#7cd1b4", "#b7e0ce", "#e8f4ef"]
+      },
+      "emerald-soft": {
+        "role": "tertiary",
+        "displayName": "Emerald Wash",
+        "canonical": "#e8f4ef",
+        "tonalRamp": ["#0a291f", "#144a38", "#226e55", "#3c9477", "#67b89d", "#9dd4c1", "#cbe8dd", "#e8f4ef"]
+      },
+      "amber-warning": {
+        "role": "tertiary",
+        "displayName": "Amber Caution",
+        "canonical": "#85500a",
+        "tonalRamp": ["#382103", "#5e3806", "#85500a", "#a86c1b", "#cc8f39", "#e2b064", "#efd4a3", "#faf2e1"]
+      },
+      "amber-soft": {
+        "role": "tertiary",
+        "displayName": "Amber Wash",
+        "canonical": "#faf2e1",
+        "tonalRamp": ["#3b2708", "#614210", "#8a601b", "#b38437", "#d1a962", "#e7cb97", "#f3e2c2", "#faf2e1"]
+      },
+      "crimson-danger": {
+        "role": "tertiary",
+        "displayName": "Crimson Alert",
+        "canonical": "#b02a21",
+        "tonalRamp": ["#4a100c", "#7d1c16", "#b02a21", "#cf483e", "#e37269", "#f09d97", "#efc4bf", "#faebe9"]
+      },
+      "crimson-soft": {
+        "role": "tertiary",
+        "displayName": "Crimson Wash",
+        "canonical": "#faebe9",
+        "tonalRamp": ["#451510", "#73251d", "#9e382e", "#c25a50", "#db847b", "#eab3ad", "#f4d4d0", "#faebe9"]
+      },
+      "azure-info": {
+        "role": "tertiary",
+        "displayName": "Azure Info",
+        "canonical": "#14509e",
+        "tonalRamp": ["#082142", "#0e3870", "#14509e", "#2b6dc2", "#518ed9", "#84b4eb", "#c2d5f1", "#e9f0fb"]
+      },
+      "azure-soft": {
+        "role": "tertiary",
+        "displayName": "Azure Wash",
+        "canonical": "#e9f0fb",
+        "tonalRamp": ["#0d2240", "#193b6b", "#2a5794", "#4677b8", "#719cd4", "#a3c0e8", "#cdddf5", "#e9f0fb"]
+      },
+      "indigo-violet": {
+        "role": "secondary",
+        "displayName": "Indigo Violet",
+        "canonical": "#6d3fd6",
+        "tonalRamp": ["#2c175c", "#4b2999", "#6d3fd6", "#855ce3", "#a282ed", "#c2adf5", "#d7c7fc", "#f3eeff"]
+      },
+      "teal-accent": {
+        "role": "secondary",
+        "displayName": "Engineering Teal",
+        "canonical": "#0b7285",
+        "tonalRamp": ["#042f38", "#07505e", "#0b7285", "#1c92a6", "#42b4c7", "#79d1df", "#b0e0e8", "#e6f6f8"]
+      },
+      "rose-accent": {
+        "role": "secondary",
+        "displayName": "Spoiler Rose",
+        "canonical": "#c2335e",
+        "tonalRamp": ["#4f1225", "#872140", "#c2335e", "#db537c", "#eb7d9e", "#f5acc2", "#f4c3d3", "#fdeef3"]
+      },
+      "ide-code-bg": {
+        "role": "neutral",
+        "displayName": "IDE Code Surface",
+        "canonical": "#14181f",
+        "tonalRamp": ["#090b0f", "#14181f", "#1f2530", "#2b3240", "#455066", "#6d7a94", "#a4b0c7", "#d8e2f1"]
+      },
+      "ide-code-ink": {
+        "role": "neutral",
+        "displayName": "IDE Code Text",
+        "canonical": "#d8e2f1",
+        "tonalRamp": ["#14181f", "#2b3240", "#465166", "#66748f", "#8a98b3", "#b0bdd4", "#c8d4e8", "#d8e2f1"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Landing hero headline only." },
+      "headline": { "displayName": "Headline", "purpose": "Page titles and major landing section headings." },
+      "title": { "displayName": "Title", "purpose": "Card headings, dialogs, and step titles." },
+      "body": { "displayName": "Body", "purpose": "Conversational tutor copy, stems, and explanatory prose." },
+      "label": { "displayName": "Label / Mono", "purpose": "Technical eyebrows, step counters, tabular quotas, and code badges." }
+    },
+    "shadows": [
+      {
+        "name": "shadow-card",
+        "value": "0 0 0 1px rgba(30, 64, 155, 0.08), 0 2px 6px -2px rgba(21, 25, 31, 0.06)",
+        "purpose": "Resting hairline definition for cards, tabs, and primary buttons."
+      },
+      {
+        "name": "shadow-elevated",
+        "value": "0 0 0 1px rgba(30, 64, 155, 0.12), 0 10px 26px -14px rgba(16, 26, 44, 0.18), 0 2px 6px -2px rgba(16, 26, 44, 0.06)",
+        "purpose": "Hovered feature cards and prompt panels."
+      },
+      {
+        "name": "shadow-brand",
+        "value": "0 12px 28px -10px rgba(30, 75, 224, 0.42)",
+        "purpose": "High-emphasis CTA shadow on landing conversion buttons."
+      },
+      {
+        "name": "shadow-pop",
+        "value": "0 14px 32px -14px rgba(21, 25, 31, 0.24)",
+        "purpose": "Quota popover and interactive card hover lift."
+      },
+      {
+        "name": "shadow-modal",
+        "value": "0 32px 72px -24px rgba(10, 16, 32, 0.48)",
+        "purpose": "Top-layer modal dialogs."
+      }
+    ],
+    "motion": [
+      { "name": "ease-standard", "value": "cubic-bezier(0.2, 0.8, 0.2, 1)", "purpose": "Dialog and details transitions." },
+      { "name": "ease-enter", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Card reveal, sliding tabs indicator, and panel entry." },
+      { "name": "button-press", "value": "150ms", "purpose": "Color, border, and 0.98 scale tactile button feedback." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" },
+      { "name": "2xl", "value": "1536px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary cobalt CTA with hairline shadow and subtle active scale.",
+      "html": "<button class=\"ds-btn-primary\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M5 12h14m-6-6 6 6-6 6\"/></svg>定制学习路线</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 0; border-radius: var(--radius-control, 8px); background: var(--matu-brand, #1e4be0); color: var(--matu-on-brand, #ffffff); font-size: 14px; font-weight: 500; box-shadow: var(--matu-shadow-card); cursor: pointer; transition: background-color 150ms, transform 150ms; } .ds-btn-primary:hover { background: var(--matu-brand-strong, #1533ab); } .ds-btn-primary:active { transform: scale(0.98); } .ds-btn-primary:focus-visible { outline: 2px solid var(--matu-focus, #1e4be0); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Crisp bordered surface button for secondary actions.",
+      "html": "<button class=\"ds-btn-secondary\">重置模板</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid var(--matu-line, #c2cde0); border-radius: var(--radius-control, 8px); background: var(--matu-surface, #ffffff); color: var(--matu-ink, #15191f); font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 150ms, border-color 150ms, transform 150ms; } .ds-btn-secondary:hover { background: var(--matu-surface-muted, #f2f5fb); border-color: var(--matu-line-strong, #7d8ba3); } .ds-btn-secondary:active { transform: scale(0.98); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--matu-focus, #1e4be0); outline-offset: 2px; }"
+    },
+    {
+      "name": "Brand & Status Badge",
+      "kind": "chip",
+      "refersTo": "badge-brand",
+      "description": "Pill-shaped status indicator pairing icon shape with semantic soft fill.",
+      "html": "<span class=\"ds-badge-brand\"><svg viewBox=\"0 0 24 24\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m9 12 2 2 4-4\"/></svg>已掌握 · 100</span>",
+      "css": ".ds-badge-brand { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--radius-pill, 999px); border: 1px solid var(--matu-brand-line, #c8d3f4); background: var(--matu-brand-soft, #eef1fb); color: var(--matu-brand-ink, #1a3fc4); font-size: 12px; font-weight: 500; line-height: 20px; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Frosted Glass Card",
+      "kind": "card",
+      "refersTo": "card-glass",
+      "description": "Translucent surface card with 1px hairline border and subtle elevation on hover.",
+      "html": "<div class=\"ds-card-glass\"><div class=\"ds-card-eyebrow\">STEP 01</div><div class=\"ds-card-title\">SQL 与关系数据库</div><p class=\"ds-card-desc\">表结构、主键、NULL 三值逻辑、JOIN 与分组聚合。</p></div>",
+      "css": ".ds-card-glass { border-radius: var(--radius-card, 12px); border: 1px solid color-mix(in srgb, var(--matu-line, #c2cde0) 90%, transparent); background: color-mix(in srgb, var(--matu-surface, #ffffff) 82%, transparent); backdrop-filter: blur(18px) saturate(160%); padding: 20px; color: var(--matu-ink, #15191f); box-shadow: var(--matu-shadow-card); transition: border-color 200ms, box-shadow 200ms, transform 200ms; } .ds-card-glass:hover { border-color: var(--matu-brand-line, #c8d3f4); box-shadow: var(--matu-shadow-elevated); transform: translateY(-2px); } .ds-card-eyebrow { font-family: monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--matu-ink-subtle, #5f697a); } .ds-card-title { margin-top: 6px; font-size: 16px; font-weight: 600; } .ds-card-desc { margin: 6px 0 0; font-size: 13px; line-height: 1.6; color: var(--matu-ink-muted, #464f5e); }"
+    },
+    {
+      "name": "Text Input Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Solid form control with crisp 1px strong-line border and cobalt focus ring.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"输入你的理解或 SQL 思路…\" />",
+      "css": ".ds-input { width: 100%; box-sizing: border-box; border-radius: var(--radius-control, 8px); border: 1px solid color-mix(in srgb, var(--matu-line-strong, #7d8ba3) 70%, transparent); background: var(--matu-surface, #ffffff); padding: 10px 14px; font-size: 14px; color: var(--matu-ink, #15191f); transition: border-color 150ms; } .ds-input::placeholder { color: var(--matu-ink-subtle, #5f697a); } .ds-input:hover { border-color: var(--matu-line-strong, #7d8ba3); } .ds-input:focus { outline: 2px solid var(--matu-brand, #1e4be0); outline-offset: 1px; border-color: var(--matu-brand, #1e4be0); }"
+    },
+    {
+      "name": "Navbar Pill Switcher",
+      "kind": "nav",
+      "description": "Pill-grouped top navigation item with active cobalt highlight and due count pill.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-nav-active\" href=\"#\">学习工作台</a><a class=\"ds-nav-item\" href=\"#\">盲区复习 <span class=\"ds-nav-dot\">2</span></a></nav>",
+      "css": ".ds-nav { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: var(--radius-pill, 999px); border: 1px solid var(--matu-line, #c2cde0); background: var(--matu-surface, #ffffff); } .ds-nav-item { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: var(--radius-pill, 999px); font-size: 14px; font-weight: 600; color: var(--matu-ink-muted, #464f5e); text-decoration: none; transition: background-color 150ms, color 150ms; } .ds-nav-item:hover { background: var(--matu-surface-muted, #f2f5fb); color: var(--matu-ink, #15191f); } .ds-nav-active, .ds-nav-active:hover { background: var(--matu-brand, #1e4be0); color: var(--matu-on-brand, #ffffff); } .ds-nav-dot { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-pill, 999px); background: var(--matu-danger, #b02a21); color: #ffffff; font-family: monospace; font-size: 11px; font-weight: 700; }"
+    },
+    {
+      "name": "Evidence Triad Bar",
+      "kind": "custom",
+      "description": "Signature 30 / 30 / 40 verification breakdown tracking Concept, Boundary, and Application mastery.",
+      "html": "<div class=\"ds-triad\"><div class=\"ds-triad-row\"><span class=\"ds-triad-label\">概念</span><span class=\"ds-triad-track\"><span class=\"ds-triad-fill\" style=\"width:100%\"></span></span><span class=\"ds-triad-val ds-triad-ok\">30</span></div><div class=\"ds-triad-row\"><span class=\"ds-triad-label\">边界</span><span class=\"ds-triad-track\"><span class=\"ds-triad-fill\" style=\"width:0%\"></span></span><span class=\"ds-triad-val\">—</span></div></div>",
+      "css": ".ds-triad { display: flex; flex-direction: column; gap: 6px; width: 220px; } .ds-triad-row { display: flex; align-items: center; gap: 8px; } .ds-triad-label { width: 28px; font-size: 12px; color: var(--matu-ink-subtle, #5f697a); } .ds-triad-track { position: relative; flex: 1; height: 6px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--matu-line-strong, #7d8ba3) 40%, transparent); overflow: hidden; } .ds-triad-fill { display: block; height: 100%; border-radius: 999px; background: var(--matu-success, #0d6f50); } .ds-triad-val { width: 24px; text-align: right; font-family: monospace; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--matu-ink-subtle, #5f697a); } .ds-triad-ok { font-weight: 600; color: var(--matu-success, #0d6f50); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Engineering Fieldbook",
+    "overview": "码途 (MATU) blends the clarity of a printed engineering fieldbook with the precision of an IDE workbench. The default light theme (纸感墨蓝) sits on a cool mist-blue paper canvas (#e9eef6) rather than sterile pure white, letting translucent frosted-glass cards (matu-glass / matu-glass-strong) separate structural content from subtle ambient radial glows and hairline dot-grids without heavy drop shadows.\n\nWhen learners enter active coding or toggle dark mode (IDE 墨蓝), the interface shifts cleanly into deep ink-slate surfaces (#080b12 / #141a28 / #14181f) with crisp tabular numerals (.num), monospace technical indices, and restrained cobalt-blue (#1e4be0 / #7c9cff) focal accents so code, Socratic questions, and verification evidence remain effortless to scan.",
+    "keyCharacteristics": [
+      "Cool paper-blue light default (#e9eef6) paired with deep IDE-slate dark mode (#080b12).",
+      "Translucent glass layering (backdrop-filter: blur(12px–20px)) anchored by 1px crisp borders instead of heavy shadows.",
+      "Cobalt blue as the single primary action voice, supported by semantic verification colors and three subtle discipline accents (violet, teal, rose).",
+      "Monospace technical markers (JetBrains Mono) and tabular-nums alignment for step indices, turn quotas, and mastery scores (30 / 30 / 40)."
+    ],
+    "rules": [
+      {
+        "name": "The Single-Source Token Rule",
+        "body": "All color values live exclusively in :root / [data-theme=\"dark\"] inside src/app/globals.css and are mapped through @theme inline; feature components consume semantic classes (bg-surface, text-ink-muted, border-brand-line), never raw hex values.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Metric Rule",
+        "body": "Every quota counter, score, timer, or step number applies .num (font-variant-numeric: tabular-nums) in monospace so live updates never jitter surrounding layout.",
+        "section": "colors"
+      },
+      {
+        "name": "The Quiet Monospace Rule",
+        "body": "Reserve font-mono with wide tracking (0.14em) strictly for short metadata (STEP 01, 0 rows, 30 / 30 / 40, 15/15), code spans, and numerical counters—never for long Chinese paragraphs.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline-First Rule",
+        "body": "Depth comes primarily from 1px borders (border-line/90) and translucent backdrop blur; keep shadows tight and reserve large diffuse shadows strictly for popovers, modals, and primary CTAs.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep every color, radius, and easing curve bound to semantic tokens in src/app/globals.css (bg-surface, text-ink, rounded-card, --ease-enter).",
+      "Do preserve -webkit-backdrop-filter before backdrop-filter on all glass surface rules so Tailwind v4 / LightningCSS retains blur in production builds.",
+      "Do meet WCAG 2.2 AA (>= 4.5:1 text contrast, deepening --matu-ink-subtle from #5f697a in Stage 1) and enforce >= 40-44px interactive touch targets (min-h-10 / min-h-11) on mobile (390x844).",
+      "Do unify the light-mode landing Hero onto the 纸感墨蓝 palette while preserving the deep slate IDE Hero exclusively for [data-theme=\"dark\"] (Stage 1-2).",
+      "Do retain frosted glass layering on /learn while disabling mouse-repelling particle animation in the active workbench, keeping only a subtle static backdrop texture (Stage 1 / Stage 4).",
+      "Do protect learner-written inputs (rationales in /setup, code drafts in /learn, review drafts in /review) against silent overwrite from simulation/demo buttons and provide undo or confirmation guards."
+    ],
+    "donts": [
+      "Don't stack bordered cards inside bordered cards (nested-cards) or use thick colored left borders (border-l-4, side-tab) for callout emphasis; use hairline dividers or soft tonal washes instead.",
+      "Don't stack square icon tiles above headings (icon-tile-stack) in empty states or narrow columns; keep icons inline with titles when space is constrained.",
+      "Don't expose internal diagnostic jargon (Tier 1/2, raw mistake_key slugs, raw 403 mastered codes) directly in student-facing copy; translate into clear, encouraging Chinese guidance.",
+      "Don't show unrequested commercial-scope UI (login gates, subscriptions, multi-tenant branding) or hardcode secrets in client-bundled files.",
+      "Don't allow floating scroll buttons or corner badges to cover mobile footer links, primary action buttons, or card copy (pb-14 / pr-32 safe clearances)."
+    ]
+  }
+}
