@@ -10,6 +10,7 @@ out/
 build/
 dist/
 functions/
+*.qoder.site
 *.tsbuildinfo
 next-env.d.ts
 
