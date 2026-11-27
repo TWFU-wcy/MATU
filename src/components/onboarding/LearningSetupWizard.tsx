@@ -1287,7 +1287,7 @@ export function LearningSetupWizard({
           </div>
 
           {/* 吸底操作栏：浏览路线任意位置均可一键进入工作台，主按钮置左避开右下角悬浮角标 */}
-          <div className="matu-glass-strong sticky bottom-14 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-line/85 px-4 py-3 shadow-elevated sm:bottom-4 sm:px-5 sm:pr-16">
+          <div className="matu-navbar-glass sticky bottom-14 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-line/85 px-4 py-3 shadow-elevated sm:bottom-4 sm:px-5 sm:pr-16">
             <button
               type="button"
               onClick={handleEnterWorkbench}
