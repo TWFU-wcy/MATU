@@ -274,15 +274,15 @@ export function CodeSandboxPanel({
     <section
       aria-label="实时代码练手台"
       className={cn(
-        "flex h-full min-h-0 flex-col overflow-hidden rounded-panel border border-line bg-surface shadow-card",
+        "matu-glass-strong flex h-full min-h-0 flex-col overflow-hidden rounded-panel border border-line/90 shadow-card",
         className
       )}
     >
       {/* 顶部模式徽标与运行控制栏 */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <Code2 aria-hidden="true" className="size-4 text-brand-ink" />
-          <h2 className="text-sm font-semibold text-ink">实时代码台</h2>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <Code2 aria-hidden="true" className="size-4 shrink-0 text-brand-ink" />
+          <h2 className="whitespace-nowrap text-sm font-semibold text-ink">实时代码台</h2>
           <Badge tone={badge.tone}>{badge.label}</Badge>
           <span className="font-mono text-[11px] uppercase text-ink-subtle">{sandboxLanguage}</span>
         </div>
@@ -291,7 +291,7 @@ export function CodeSandboxPanel({
             type="button"
             onClick={handleReset}
             disabled={isRunning}
-            className={buttonClass({ variant: "ghost", size: "sm" })}
+            className={buttonClass({ variant: "ghost", size: "sm", className: "whitespace-nowrap" })}
           >
             <RotateCcw aria-hidden="true" className="size-3.5" />
             重置模板
@@ -300,7 +300,7 @@ export function CodeSandboxPanel({
             type="button"
             onClick={() => void handleRun()}
             disabled={isRunning || !code.trim() || (sandboxMode === "ai-dry-run" && Boolean(activeRequest))}
-            className={buttonClass({ size: "sm" })}
+            className={buttonClass({ size: "sm", className: "whitespace-nowrap" })}
           >
             {isRunning ? (
               <>
@@ -326,14 +326,14 @@ export function CodeSandboxPanel({
 
       {/* SQL 预设表结构提示条 */}
       {sqlPreset && (
-        <div className="shrink-0 border-b border-line bg-surface-muted/60 px-4 py-2 text-xs text-ink-muted">
+        <div className="shrink-0 border-b border-line bg-surface-muted/60 px-4 py-2 text-xs break-words text-ink-muted">
           <span className="font-semibold text-ink">当前内存表：</span>
           <span className="font-mono text-[11px]">{sqlPreset.tableSummary}</span>
         </div>
       )}
 
       {/* CodeMirror 6 编辑器 */}
-      <div className="min-h-[11rem] flex-1 overflow-auto border-b border-line bg-canvas text-[13px]">
+      <div className="min-h-[10rem] flex-1 overflow-auto border-b border-line bg-canvas text-[13px]">
         <CodeMirror
           value={code}
           height="100%"
@@ -499,12 +499,12 @@ export function CodeSandboxPanel({
       </div>
 
       {/* 底部苏格拉底联动栏 */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line bg-surface px-4 py-2.5">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line bg-surface/90 px-4 py-2.5">
         <button
           type="button"
           disabled={!code.trim()}
           onClick={() => handleDispatchToTutor(false)}
-          className={buttonClass({ variant: "secondary", size: "sm" })}
+          className={buttonClass({ variant: "secondary", size: "sm", className: "whitespace-nowrap" })}
         >
           填入对话输入框
         </button>
@@ -512,7 +512,7 @@ export function CodeSandboxPanel({
           type="button"
           disabled={!code.trim() || Boolean(activeRequest)}
           onClick={() => handleDispatchToTutor(true)}
-          className={buttonClass({ size: "sm" })}
+          className={buttonClass({ size: "sm", className: "whitespace-nowrap" })}
         >
           <Send aria-hidden="true" className="size-3.5" />
           {sandboxMode === "ai-dry-run" ? "请导师推演并追问" : "把代码和运行结果发给导师"}

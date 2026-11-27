@@ -527,7 +527,7 @@ export function LearningSetupWizard({
                   value={byokInput}
                   onChange={(e) => setByokInput(e.target.value)}
                   placeholder="sk-..."
-                  className="h-9 min-w-[14rem] flex-1 rounded-control border border-line bg-canvas px-3 font-mono text-xs text-ink"
+                  className="h-9 w-full min-w-0 rounded-control border border-line bg-canvas px-3 font-mono text-xs text-ink sm:w-auto sm:min-w-[14rem] sm:flex-1"
                 />
                 <button
                   type="button"
@@ -588,8 +588,8 @@ export function LearningSetupWizard({
             </div>
           </div>
 
-          {/* 14 大领域分色卡片网格（宽屏 4 列排布，充分利用屏幕空间） */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {/* 14 大领域分色卡片网格（桌面 3 列、超宽 2xl 4 列，避免 1280px 挤压换行） */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {filteredDomains.map((domain) => {
               const theme = GROUP_THEME[domain.group];
               const isRealSandbox = domain.sandboxMode !== "ai-dry-run";
@@ -663,7 +663,7 @@ export function LearningSetupWizard({
                 value={customDomainInput}
                 onChange={(e) => setCustomDomainInput(e.target.value)}
                 placeholder="输入你想学习的技术领域，例如：Redis 缓存与高可用"
-                className="min-h-11 min-w-[16rem] flex-1 rounded-control border border-brand-line/80 bg-surface px-4 text-sm text-ink shadow-xs placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none"
+                className="min-h-11 w-full min-w-0 rounded-control border border-brand-line/80 bg-surface px-4 text-sm text-ink shadow-xs placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none sm:w-auto sm:min-w-[16rem] sm:flex-1"
               />
               <button
                 type="submit"
@@ -691,12 +691,12 @@ export function LearningSetupWizard({
       {step === 2 && (
         <form onSubmit={handleGenerateRoadmap} className="matu-enter space-y-5">
           {/* 当前已选领域主信息栏 + 高辨识度「更换学习领域」按钮 */}
-          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-brand-line bg-gradient-to-r from-brand-soft/85 via-surface/88 to-surface/88 p-4 shadow-elevated backdrop-blur-md sm:flex-row sm:items-center sm:px-6 sm:py-5">
-            <div className="flex items-start gap-3.5">
+          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-brand-line bg-gradient-to-r from-brand-soft/85 via-surface/88 to-surface/88 p-4 shadow-elevated backdrop-blur-md md:flex-row md:items-center md:px-6 md:py-5">
+            <div className="flex min-w-0 items-start gap-3.5">
               <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand shadow-xs">
                 <Compass aria-hidden="true" className="size-5" />
               </span>
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="font-display text-lg font-bold text-ink">{selectedDomainTitle}</h2>
                   <Badge tone={isPresetDomain ? "success" : "brand"}>
@@ -716,7 +716,7 @@ export function LearningSetupWizard({
                 setErrorInfo(null);
                 setStep(1);
               }}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-control border-2 border-brand/45 bg-surface px-4 font-display text-sm font-semibold text-brand-ink shadow-card transition-[background-color,border-color,color,box-shadow,transform] duration-150 hover:border-brand hover:bg-brand hover:text-on-brand hover:shadow-elevated motion-safe:active:scale-[0.98]"
+              className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-control border-2 border-brand/45 bg-surface px-4 font-display text-sm font-semibold text-brand-ink shadow-card transition-[background-color,border-color,color,box-shadow,transform] duration-150 hover:border-brand hover:bg-brand hover:text-on-brand hover:shadow-elevated motion-safe:active:scale-[0.98] md:w-auto"
             >
               <ArrowLeftRight aria-hidden="true" className="size-4" />
               更换学习领域

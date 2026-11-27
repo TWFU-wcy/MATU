@@ -77,7 +77,7 @@ export function HeroInteractiveTrial({ className }: { className?: string }) {
           <code>{"SELECT id\nFROM users\nWHERE email = NULL;"}</code>
         </pre>
 
-        <div role="group" aria-label="选择你的判断" className="grid gap-2 sm:grid-cols-2">
+        <div role="group" aria-label="选择你的判断" className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           {OPTIONS.map(({ id, label }) => {
             const isSelected = selected === id;
             return (

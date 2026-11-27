@@ -91,17 +91,17 @@ export default function HomePage() {
 
         <PageContainer
           width="wide"
-          className="grid items-center gap-10 py-12 sm:gap-14 sm:py-16 lg:grid-cols-[0.9fr_minmax(0,1.1fr)] lg:gap-14 lg:py-20 xl:gap-18"
+          className="grid items-center gap-8 py-10 sm:gap-12 sm:py-14 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)] lg:gap-10 lg:py-18 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] xl:gap-16 xl:py-20"
         >
           <div className="matu-hero-stagger min-w-0">
-            <div className="mb-5 inline-flex items-center gap-2 rounded-pill border border-hero-line/80 bg-hero-panel/85 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-hero-ink-accent shadow-xs sm:text-[13px]">
-              <span className="size-2 rounded-full bg-hero-dot-2" aria-hidden="true" />
-              <span>苏格拉底式 AI 编程导师 · 不直接给答案，用追问逼出真理解</span>
+            <div className="mb-5 inline-flex max-w-full items-center gap-2 rounded-pill border border-hero-line/80 bg-hero-panel/85 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-hero-ink-accent shadow-xs sm:text-[13px]">
+              <span className="size-2 shrink-0 rounded-full bg-hero-dot-2" aria-hidden="true" />
+              <span className="leading-snug">苏格拉底式 AI 编程导师 · 不直接给答案，用追问逼出真理解</span>
             </div>
 
             <h1
               id="home-heading"
-              className="font-display text-[clamp(2.35rem,4.6vw,4.25rem)] leading-[1.15] font-bold tracking-[-0.04em]"
+              className="font-display text-[clamp(2rem,6vw,2.75rem)] leading-[1.16] font-bold tracking-[-0.035em] lg:text-[clamp(2.25rem,3.1vw,3.85rem)]"
             >
               <span className="block">不直接贴答案，</span>
               <span className="mt-1.5 block text-hero-ink-accent">
@@ -154,24 +154,24 @@ export default function HomePage() {
 
           {/* 右侧：放宽且呼吸感充足的「苏格拉底追问实景」演示卡片 */}
           <figure className="matu-enter min-w-0 overflow-hidden rounded-2xl border border-hero-line bg-hero-panel/95 shadow-[0_28px_68px_-22px_#060c1a] transition-[border-color] duration-300 hover:border-hero-ink-accent/60">
-            <figcaption className="flex flex-wrap items-center justify-between gap-2.5 border-b border-hero-line-soft bg-hero-bg/60 px-6 py-4 sm:px-7">
-              <span className="inline-flex items-center gap-2.5 font-display text-[15px] font-bold text-hero-ink sm:text-base">
-                <MessageCircleQuestion aria-hidden="true" className="size-5 text-hero-dot-1" />
+            <figcaption className="flex flex-wrap items-center justify-between gap-2.5 border-b border-hero-line-soft bg-hero-bg/60 px-4 py-3.5 sm:px-6 sm:py-4 xl:px-7">
+              <span className="inline-flex items-center gap-2 font-display text-sm font-bold text-hero-ink sm:text-[15px] xl:text-base">
+                <MessageCircleQuestion aria-hidden="true" className="size-4.5 shrink-0 text-hero-dot-1 sm:size-5" />
                 为什么码途不一样？苏格拉底追问实景
               </span>
-              <span className="rounded-pill border border-hero-line bg-hero-quote px-3 py-1 font-mono text-xs font-semibold text-hero-ink-accent">
+              <span className="shrink-0 rounded-pill border border-hero-line bg-hero-quote px-2.5 py-0.5 font-mono text-[11px] font-semibold text-hero-ink-accent sm:px-3 sm:py-1 sm:text-xs">
                 NO SPOILER MODE
               </span>
             </figcaption>
 
-            <div className="space-y-4 p-6 sm:p-7">
+            <div className="space-y-3.5 p-4 sm:space-y-4 sm:p-6 xl:p-7">
               {/* 普通 AI 痛点对比条 */}
-              <div className="flex items-start gap-3 rounded-xl border border-white/12 bg-white/[0.04] px-4 py-3.5 text-sm leading-relaxed text-hero-ink-detail">
+              <div className="flex items-start gap-2.5 rounded-xl border border-white/12 bg-white/[0.04] px-3.5 py-3 text-[13px] leading-relaxed text-hero-ink-detail sm:gap-3 sm:px-4 sm:py-3.5 sm:text-sm">
                 <Ban aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-rose" />
-                <div>
+                <div className="min-w-0 break-words">
                   <span className="font-semibold text-hero-ink">普通 AI 问答：</span>
                   直接丢给你{" "}
-                  <code className="rounded bg-black/35 px-1.5 py-0.5 font-mono text-xs text-hero-ink-accent">
+                  <code className="rounded bg-black/35 px-1.5 py-0.5 font-mono text-xs break-all text-hero-ink-accent sm:break-normal">
                     WHERE email IS NULL
                   </code>{" "}
                   —— 看起来秒懂，下次换个 JOIN 条件照样踩坑。
@@ -179,62 +179,62 @@ export default function HomePage() {
               </div>
 
               {/* 码途苏格拉底 3 步实景对话 */}
-              <div className="space-y-3.5">
-                <div className="rounded-xl border border-hero-line-soft bg-hero-bg/65 px-5 py-4">
-                  <div className="flex items-center justify-between text-xs font-semibold text-hero-ink-muted">
+              <div className="space-y-3 sm:space-y-3.5">
+                <div className="rounded-xl border border-hero-line-soft bg-hero-bg/65 px-4 py-3.5 sm:px-5 sm:py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-xs font-semibold text-hero-ink-muted">
                     <span>① 你的直觉回答</span>
                     <span className="text-hero-dot-3">暴露边界盲区</span>
                   </div>
-                  <p className="mt-2 text-[15px] leading-relaxed text-hero-ink sm:text-base">
+                  <p className="mt-2 text-sm leading-relaxed break-words text-hero-ink sm:text-[15px] xl:text-base">
                     “写{" "}
-                    <code className="rounded bg-hero-quote px-1.5 py-0.5 font-mono text-[13px] text-hero-ink-accent">
+                    <code className="rounded bg-hero-quote px-1.5 py-0.5 font-mono text-[12.5px] break-all text-hero-ink-accent sm:text-[13px] sm:break-normal">
                       WHERE email = NULL
                     </code>{" "}
                     就能把没填邮箱的人查出来吧？”
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-hero-ink-accent/55 bg-hero-quote px-5 py-4 shadow-xs">
+                <div className="rounded-xl border border-hero-ink-accent/55 bg-hero-quote px-4 py-3.5 shadow-xs sm:px-5 sm:py-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
                     <span className="inline-flex items-center gap-1.5 text-hero-ink-accent">
-                      <Sparkles aria-hidden="true" className="size-4" />
+                      <Sparkles aria-hidden="true" className="size-4 shrink-0" />
                       ② 码途导师 · Tier 1 苏格拉底反问
                     </span>
                     <span className="rounded-pill bg-hero-bg/65 px-2.5 py-0.5 font-mono text-[11px] text-hero-dot-2">
                       不直接给代码
                     </span>
                   </div>
-                  <p className="mt-2 text-[15px] leading-[1.75] text-hero-ink sm:text-base">
+                  <p className="mt-2 text-sm leading-[1.75] break-words text-hero-ink sm:text-[15px] xl:text-base">
                     “先别急着改——当{" "}
-                    <code className="rounded bg-hero-bg/50 px-1.5 py-0.5 font-mono text-[13px] text-hero-ink-accent">
+                    <code className="rounded bg-hero-bg/50 px-1.5 py-0.5 font-mono text-[12.5px] text-hero-ink-accent sm:text-[13px]">
                       email
                     </code>{" "}
                     代表‘未知’的 NULL 时，两个未知用{" "}
-                    <code className="rounded bg-hero-bg/50 px-1.5 py-0.5 font-mono text-[13px]">=</code>{" "}
+                    <code className="rounded bg-hero-bg/50 px-1.5 py-0.5 font-mono text-[12.5px] sm:text-[13px]">=</code>{" "}
                     比较会得到 TRUE，还是第三种状态？”
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-hero-dot-2/40 bg-hero-bg/70 px-5 py-4">
-                  <div className="flex items-center justify-between text-xs font-semibold text-hero-dot-2">
+                <div className="rounded-xl border border-hero-dot-2/40 bg-hero-bg/70 px-4 py-3.5 sm:px-5 sm:py-4">
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold text-hero-dot-2">
                     <span>③ 自己推导顿悟 · 独立验证通过</span>
-                    <CheckCircle2 aria-hidden="true" className="size-4" />
+                    <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
                   </div>
-                  <p className="mt-2 text-sm leading-relaxed text-hero-ink-soft sm:text-[15px]">
+                  <p className="mt-2 text-sm leading-relaxed break-words text-hero-ink-soft sm:text-[15px]">
                     “原来得到 UNKNOWN，WHERE 会把它过滤掉，必须用{" "}
-                    <code className="rounded bg-hero-quote px-1.5 py-0.5 font-mono text-[13px] text-hero-ink">
+                    <code className="rounded bg-hero-quote px-1.5 py-0.5 font-mono text-[12.5px] text-hero-ink sm:text-[13px]">
                       IS NULL
                     </code>
                     ！”
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                    <span className="rounded-pill border border-hero-dot-2/45 bg-hero-dot-2/12 px-3 py-1 font-medium text-hero-dot-2">
+                    <span className="rounded-pill border border-hero-dot-2/45 bg-hero-dot-2/12 px-2.5 py-1 font-medium text-hero-dot-2 sm:px-3">
                       ✓ 概念通过
                     </span>
-                    <span className="rounded-pill border border-hero-dot-1/45 bg-hero-dot-1/12 px-3 py-1 font-medium text-hero-dot-1">
+                    <span className="rounded-pill border border-hero-dot-1/45 bg-hero-dot-1/12 px-2.5 py-1 font-medium text-hero-dot-1 sm:px-3">
                       ✓ 边界验证
                     </span>
-                    <span className="rounded-pill border border-hero-dot-3/45 bg-hero-dot-3/12 px-3 py-1 font-medium text-hero-dot-3">
+                    <span className="rounded-pill border border-hero-dot-3/45 bg-hero-dot-3/12 px-2.5 py-1 font-medium text-hero-dot-3 sm:px-3">
                       ↺ 误区自动入复习库
                     </span>
                   </div>
@@ -243,7 +243,7 @@ export default function HomePage() {
 
               <Link
                 href="/setup"
-                className="group/link flex items-center justify-between border-t border-hero-line-soft pt-4 text-[15px] font-semibold text-hero-ink-link hover:underline"
+                className="group/link flex items-center justify-between gap-2 border-t border-hero-line-soft pt-4 text-sm font-semibold text-hero-ink-link hover:underline sm:text-[15px]"
               >
                 <span>选一个领域，开启你的第一场苏格拉底对话</span>
                 <ArrowUpRight

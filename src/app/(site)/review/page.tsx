@@ -255,7 +255,7 @@ export default function ReviewPage() {
             value={byokInput}
             onChange={(e) => setByokInput(e.target.value)}
             placeholder="sk-...（仅存内存，不落盘）"
-            className="h-8 min-w-[11rem] flex-1 rounded-control border border-line bg-surface px-2.5 font-mono text-xs text-ink"
+            className="h-8 w-full min-w-0 rounded-control border border-line bg-surface px-2.5 font-mono text-xs text-ink sm:w-auto sm:min-w-[12rem] sm:flex-1"
           />
           <button
             type="button"

@@ -190,9 +190,9 @@ export function SocraticChatPane({
   };
 
   return (
-    <section aria-label="习题与对话" className="flex h-full min-h-0 flex-col overflow-hidden rounded-panel border border-line bg-surface shadow-card">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-b border-line px-4 py-3 sm:px-6">
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+    <section aria-label="习题与对话" className="matu-glass-strong flex h-full min-h-0 flex-col overflow-hidden rounded-panel border border-line/90 shadow-card">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-4 py-3 sm:px-5">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className="font-mono text-xs font-medium text-brand-ink">{activeNodeCode}</span>
           <h2 className="text-base font-semibold tracking-tight text-ink">{node?.title}</h2>
         </div>
@@ -440,7 +440,7 @@ export function SocraticChatPane({
                     value={byokInput}
                     onChange={(e) => setByokInput(e.target.value)}
                     placeholder="sk-...（仅存内存，不落盘）"
-                    className="h-8 min-w-[11rem] flex-1 rounded-control border border-line bg-surface px-2.5 font-mono text-xs text-ink"
+                    className="h-8 w-full min-w-0 rounded-control border border-line bg-surface px-2.5 font-mono text-xs text-ink sm:w-auto sm:min-w-[11rem] sm:flex-1"
                   />
                   <button
                     type="button"

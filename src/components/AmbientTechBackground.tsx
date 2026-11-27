@@ -291,11 +291,11 @@ function createIcons(width: number, height: number): FloatingIcon[] {
   const rand = seededRandom(20261127);
   const items: FloatingIcon[] = [];
 
-  // 根据视口宽度动态计算数量：左右边距重点分布，中心稀疏低干扰
+  // 根据视口宽度动态计算数量：左右边距重点分布，小屏与中心稀疏低干扰
   const isWide = width >= 1280;
   const isMedium = width >= 768;
-  const sideCountEach = isWide ? 16 : isMedium ? 10 : 6;
-  const centerCount = isWide ? 10 : isMedium ? 8 : 5;
+  const sideCountEach = isWide ? 16 : isMedium ? 9 : 4;
+  const centerCount = isWide ? 10 : isMedium ? 6 : 3;
 
   // 计算左右边距区域比例（1536px 主内容区外侧及微重叠边缘）
   const contentWidth = Math.min(width * 0.84, 1520);
@@ -417,7 +417,13 @@ export function AmbientTechBackground() {
       attributeFilter: ["data-theme"],
     });
 
-    window.addEventListener("resize", resize, { passive: true });
+    let resizeTimer = 0;
+    const handleResize = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(resize, 120);
+    };
+
+    window.addEventListener("resize", handleResize, { passive: true });
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
     window.addEventListener("pointerleave", handlePointerLeave, { passive: true });
     window.addEventListener("blur", handlePointerLeave, { passive: true });
@@ -538,8 +544,9 @@ export function AmbientTechBackground() {
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      window.clearTimeout(resizeTimer);
       themeObserver.disconnect();
-      window.removeEventListener("resize", resize);
+      window.removeEventListener("resize", handleResize);
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerleave", handlePointerLeave);
       window.removeEventListener("blur", handlePointerLeave);
