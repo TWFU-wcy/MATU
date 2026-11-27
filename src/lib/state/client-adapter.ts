@@ -87,7 +87,6 @@ export interface ActiveReviewState {
 
 export interface ReviewSlice {
   misconceptions: MisconceptionItem[];
-  checkedInToday: boolean;
   activeReview: ActiveReviewState | null;
 }
 
@@ -153,7 +152,6 @@ export interface SubmitReviewResult {
 }
 
 export interface ReviewActions {
-  performDailyCheckin: () => { ok: boolean; message: string };
   seedSampleMisconception: () => { ok: boolean; message: string };
   submitReviewWithAI: (
     misconceptionId: string,

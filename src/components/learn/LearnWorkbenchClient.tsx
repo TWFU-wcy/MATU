@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Code2, Columns2, PanelBottom, RotateCcw } from "lucide-react";
+import { Code2, Columns2, PanelBottom, RotateCcw, X } from "lucide-react";
 import {
   CodeSandboxPanel,
   type SendCodeToTutorPayload,
@@ -43,6 +43,7 @@ export function LearnWorkbenchClient({
   const [mobilePane, setMobilePane] = useState<"chat" | "code" | "tree">("chat");
   const [showSandboxDesktop, setShowSandboxDesktop] = useState(true);
   const [desktopSplit, setDesktopSplit] = useState<"side" | "stack">("side");
+  const [showGuide, setShowGuide] = useState(true);
   const chatPaneRef = useRef<SocraticChatPaneHandle>(null);
 
   // 参赛版无跳过捷径：首次进入 /learn 先完成领域选择 + 3 题摸底 + 路线生成闭环
@@ -138,6 +139,30 @@ export function LearnWorkbenchClient({
             ]}
           />
         </div>
+
+        {showGuide && (
+          <div className="matu-enter flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-control border border-line bg-surface-muted/60 px-3 py-1.5 text-[12px] leading-relaxed text-ink-muted">
+            <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <li>① 左侧切换节点</li>
+              <li aria-hidden="true" className="text-ink-subtle">
+                →
+              </li>
+              <li>② 在代码台实操或点预设示范回答</li>
+              <li aria-hidden="true" className="text-ink-subtle">
+                →
+              </li>
+              <li>③ 观察 AI 逐层追问与 3 维度证据点亮</li>
+            </ol>
+            <button
+              type="button"
+              onClick={() => setShowGuide(false)}
+              aria-label="关闭体验提示"
+              className="-mr-1 rounded p-1 text-ink-subtle transition-colors duration-150 hover:bg-surface hover:text-ink"
+            >
+              <X aria-hidden="true" className="size-3.5" />
+            </button>
+          </div>
+        )}
       </header>
 
       <div

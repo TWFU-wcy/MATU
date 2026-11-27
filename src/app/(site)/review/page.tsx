@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 import {
   ArrowRight,
-  CalendarCheck2,
   CheckCircle2,
   Inbox,
+  KeyRound,
   Lightbulb,
   Loader2,
   RotateCcw,
@@ -23,7 +23,8 @@ import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
 import { QuestionText } from "@/components/ui/QuestionText";
 import type { ActiveReviewState } from "@/lib/state/client-adapter";
 import { IS_DEMO_MODE } from "@/lib/state/demo-config";
-import { useDemoControls, useReviewState, useWalletState } from "@/lib/state/hooks";
+import { useDemoControls, useLearnState, useReviewState } from "@/lib/state/hooks";
+import type { UserLlmProvider } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const REVIEW_STAGES = [
@@ -70,31 +71,43 @@ function ReviewVerdictBadge({ review }: { review: ActiveReviewState }) {
 }
 
 export default function ReviewPage() {
-  const { balances } = useWalletState();
   const {
-    misconceptions,
-    checkedInToday,
-    activeReview,
-    performDailyCheckin,
-    seedSampleMisconception,
-    submitReviewWithAI,
-  } = useReviewState();
+    guestMaxTurns,
+    guestTurnsUsed,
+    hasUserApiKey,
+    userProvider,
+    setUserApiKey,
+    clearUserApiKey,
+  } = useLearnState();
+  const { misconceptions, activeReview, seedSampleMisconception, submitReviewWithAI } =
+    useReviewState();
   const { toggleSampleDueMisconception } = useDemoControls();
 
   const [draftAnswers, setDraftAnswers] = useState<Record<string, string>>({});
-  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
-  const reviewBal = balances.find((b) => b.kind === "review")?.available ?? 0;
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string; code?: number } | null>(
+    null
+  );
+  const [byokOpen, setByokOpen] = useState(false);
+  const [byokInput, setByokInput] = useState("");
+  const [byokProvider, setByokProvider] = useState<UserLlmProvider>(userProvider);
+
+  const remainingTurns = Math.max(0, guestMaxTurns - guestTurnsUsed);
   const dueList = misconceptions.filter((m) => m.isDueToday);
   const isReviewing = activeReview?.status === "running";
-
-  const handleCheckin = () => {
-    const res = performDailyCheckin();
-    setFeedback({ ok: res.ok, text: res.message });
-  };
+  const shouldHighlightByok =
+    feedback?.ok === false &&
+    (feedback.code === 402 || feedback.code === 429 || feedback.code === 503);
 
   const handleSeedSample = () => {
     const res = seedSampleMisconception();
     setFeedback({ ok: res.ok, text: res.message });
+  };
+
+  const handleSaveByok = () => {
+    if (!byokInput.trim()) return;
+    setUserApiKey(byokInput.trim(), byokProvider);
+    setByokInput("");
+    setFeedback({ ok: true, text: "已启用自备 API Key（仅存当前内存，刷新页面即失效）。" });
   };
 
   const handleFillSample = (item: { id: string; mistakeKey: string; summary: string }) => {
@@ -106,9 +119,17 @@ export default function ReviewPage() {
     const res = await submitReviewWithAI(item.id, draftAnswers[item.id] ?? "");
     if (!res.ok) {
       const isPreflight =
-        res.code === 402 || res.code === 409 || res.code === 422 || res.code === 404;
+        res.code === 402 ||
+        res.code === 409 ||
+        res.code === 422 ||
+        res.code === 429 ||
+        res.code === 503 ||
+        res.code === 404;
       if (isPreflight) {
-        setFeedback({ ok: false, text: res.message ?? "提交失败，请稍后重试。" });
+        setFeedback({ ok: false, code: res.code, text: res.message ?? "提交失败，请稍后重试。" });
+        if (res.code === 402 || res.code === 429 || res.code === 503) {
+          setByokOpen(true);
+        }
       }
       return;
     }
@@ -132,36 +153,20 @@ export default function ReviewPage() {
         title="盲区复习中心"
         description="在到期旧盲区卡片中写下修正后的判断，服务端会真实调用苏格拉底引擎复查是否真正消除误区，并由判定结果自动推进 1 → 3 → 7 → 14 天复习节奏。"
         actions={
-          <>
-            {IS_DEMO_MODE && (
-              <button
-                type="button"
-                onClick={toggleSampleDueMisconception}
-                className={buttonClass({ variant: "ghost", size: "md" })}
-                title="演示用：切换到期盲区样本"
-              >
-                <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
-                <span>{misconceptions.length > 0 ? "清空盲区（测空态）" : "注入 1 条到期盲区"}</span>
-                <span className="rounded-chip border border-line px-1 font-mono text-[12px] text-ink-subtle">
-                  DEMO
-                </span>
-              </button>
-            )}
-
+          IS_DEMO_MODE && (
             <button
               type="button"
-              onClick={handleCheckin}
-              disabled={checkedInToday}
-              aria-disabled={checkedInToday}
-              className={buttonClass({
-                variant: checkedInToday ? "secondary" : "primary",
-                size: "md",
-              })}
+              onClick={toggleSampleDueMisconception}
+              className={buttonClass({ variant: "ghost", size: "md" })}
+              title="演示用：切换到期盲区样本"
             >
-              <CalendarCheck2 aria-hidden="true" className="h-4 w-4" />
-              <span>{checkedInToday ? "今日已签到" : "每日签到领 3 轮"}</span>
+              <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
+              <span>{misconceptions.length > 0 ? "清空盲区（测空态）" : "注入 1 条到期盲区"}</span>
+              <span className="rounded-chip border border-line px-1 font-mono text-[12px] text-ink-subtle">
+                DEMO
+              </span>
             </button>
-          </>
+          )
         }
         meta={
           <div className="grid gap-4 md:grid-cols-12 md:items-center">
@@ -192,11 +197,20 @@ export default function ReviewPage() {
             </div>
 
             <div className="flex items-center justify-between gap-3 rounded-card border border-line bg-surface px-4 py-2.5 md:col-span-5 md:min-w-0">
-              <span className="text-[12px] text-ink-muted">今日可用 review 额度</span>
-              <span className="num font-mono text-xl font-semibold text-brand-ink">
-                {reviewBal}
-                <span className="ml-0.5 text-[12px] font-normal text-ink-subtle">轮</span>
-              </span>
+              <span className="text-[12px] text-ink-muted">共享免费体验额度</span>
+              {hasUserApiKey ? (
+                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-success">
+                  <KeyRound aria-hidden="true" className="h-3.5 w-3.5" />
+                  自备 Key 模式
+                </span>
+              ) : (
+                <span className="num font-mono text-xl font-semibold text-brand-ink">
+                  {remainingTurns}
+                  <span className="ml-1 text-[12px] font-normal text-ink-subtle">
+                    / {guestMaxTurns} 轮
+                  </span>
+                </span>
+              )}
             </div>
           </div>
         }
@@ -207,6 +221,61 @@ export default function ReviewPage() {
           {feedback.text}
         </Alert>
       )}
+
+      <details
+        open={byokOpen}
+        onToggle={(event) => setByokOpen(event.currentTarget.open)}
+        className={cn(
+          "matu-enter rounded-card border bg-surface px-4 py-2.5",
+          shouldHighlightByok ? "border-warning-line" : "border-line"
+        )}
+      >
+        <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-[12px] font-medium text-ink-muted [&::-webkit-details-marker]:hidden">
+          <span className="inline-flex items-center gap-1.5">
+            <KeyRound aria-hidden="true" className="h-3.5 w-3.5 text-brand-ink" />
+            自备 API Key（仅存当前内存，不落盘）
+          </span>
+          <span className="text-ink-subtle">
+            {hasUserApiKey ? "已启用 · 不消耗共享额度" : "15 轮用尽后可在此兜底"}
+          </span>
+        </summary>
+        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <select
+            aria-label="模型服务商"
+            value={byokProvider}
+            onChange={(e) => setByokProvider(e.target.value as UserLlmProvider)}
+            className="h-8 rounded-control border border-line bg-surface px-2 text-xs text-ink"
+          >
+            <option value="dashscope">阿里云百炼</option>
+            <option value="deepseek">DeepSeek</option>
+          </select>
+          <input
+            type="password"
+            aria-label="自备 API Key"
+            value={byokInput}
+            onChange={(e) => setByokInput(e.target.value)}
+            placeholder="sk-...（仅存内存，不落盘）"
+            className="h-8 min-w-[11rem] flex-1 rounded-control border border-line bg-surface px-2.5 font-mono text-xs text-ink"
+          />
+          <button
+            type="button"
+            onClick={handleSaveByok}
+            disabled={!byokInput.trim()}
+            className={buttonClass({ size: "sm" })}
+          >
+            启用
+          </button>
+          {hasUserApiKey && (
+            <button
+              type="button"
+              onClick={clearUserApiKey}
+              className={buttonClass({ variant: "ghost", size: "sm" })}
+            >
+              清除
+            </button>
+          )}
+        </div>
+      </details>
 
       {activeReview?.status === "completed" && (
         <Card padding="none" className="matu-enter overflow-hidden border-brand-line">
@@ -251,7 +320,7 @@ export default function ReviewPage() {
           icon={<Inbox aria-hidden="true" className="h-6 w-6" />}
           description={
             <>
-              无到期盲区时不发放 3 轮 review 额度，也不会消耗今日签到资格。你可以前往工作台学习触发误区，
+              今日无到期盲区时不会消耗共享体验额度。你可以前往工作台学习触发误区，
               {IS_DEMO_MODE
                 ? "或用下方按钮注入一条样本，直接体验真实 AI 复查。"
                 : "或先用「NULL = NULL」典型样本体验一次真 AI 复查。"}
@@ -357,7 +426,9 @@ export default function ReviewPage() {
 
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
                       <span className="text-[12px] text-ink-subtle">
-                        消耗顺序：review → trial → pack（无 review 时使用通用额度）
+                        {hasUserApiKey
+                          ? "自备 Key 模式：本次复查不消耗共享体验额度"
+                          : `本次复查消耗 1 轮共享体验额度（剩余 ${remainingTurns} / ${guestMaxTurns}）`}
                       </span>
                       <div className="flex flex-wrap gap-2">
                         <button

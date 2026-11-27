@@ -137,7 +137,6 @@ function createInitialSnapshot(curriculum: PublicSqlCurriculum): MatuStoreSnapsh
     },
     review: {
       misconceptions: [],
-      checkedInToday: false,
       activeReview: null,
     },
     demo: {
@@ -1261,38 +1260,6 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
     },
 
     review: {
-      performDailyCheckin: () => {
-        ensureLoaded();
-        if (state.review.checkedInToday) {
-          return { ok: false, message: "今日已领取过 3 轮复习额度，上海时间每日仅发一次且不累计。" };
-        }
-        const dueCount = state.review.misconceptions.filter((m) => m.isDueToday).length;
-        if (dueCount === 0) {
-          return {
-            ok: false,
-            message: "当前无到期旧盲区：不发放 3 轮 review 额度，也不消耗你今日的签到资格。",
-          };
-        }
-        commit((prev) => ({
-          ...prev,
-          review: { ...prev.review, checkedInToday: true },
-          wallet: {
-            ...prev.wallet,
-            balances: prev.wallet.balances.map((b) =>
-              b.kind === "review" ? { ...b, available: b.available + 3 } : b
-            ),
-            ledger: prependLedger(prev.wallet.ledger, {
-              grantKind: "review",
-              event: "grant",
-              deltaAvailable: 3,
-              deltaReserved: 0,
-              summary: "每日签到成功（存在到期盲区），发放 3 轮当日有效 review 额度",
-            }),
-          },
-        }));
-        return { ok: true, message: "签到成功！已发放今日 3 轮旧盲区复习额度（24:00 失效）。" };
-      },
-
       seedSampleMisconception: () => {
         ensureLoaded();
         const already = state.review.misconceptions.some(
@@ -1363,7 +1330,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
             ok: false,
             code: 402,
             errorCode: "NO_QUOTA",
-            message: "可用额度不足：请先签到领取复习额度，或填入自备 API Key 继续体验。",
+            message: "共享免费体验额度已用完，请展开「自备 API Key」继续复查（仅存内存，不落盘）。",
           };
         }
 
@@ -1520,7 +1487,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
             const errMsg =
               errBody?.error?.message ??
               (response.status === 402
-                ? "可用额度不足，请签到领取复习额度或填入自备 API Key。"
+                ? "共享免费体验额度已用完，可展开「自备 API Key」继续复查。"
                 : response.status === 429
                   ? "请求过于频繁或达到今日网络上限，请稍后再试。"
                   : "复查服务暂时不可用，本次额度已释放，请重试。");

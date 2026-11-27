@@ -39,3 +39,6 @@ Thumbs.db
 !.vscode/extensions.json
 !.vscode/settings.json
 .idea/
+
+# Competition submission screenshots (local evidence only)
+qoder创造力大赛截图/
