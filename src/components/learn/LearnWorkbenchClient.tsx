@@ -257,8 +257,8 @@ export function LearnWorkbenchClient({
           lgDrawerOpen
             ? "fixed top-[var(--nav-h)] bottom-0 left-0 z-50 block w-72 border-r border-line bg-surface shadow-modal lg:block xl:static xl:z-auto xl:w-auto xl:bg-transparent xl:shadow-none"
             : mobilePane === "tree"
-              ? "flex-1 overflow-y-auto lg:hidden xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:block xl:overflow-visible xl:border-r xl:border-line xl:bg-surface/85 xl:backdrop-blur-md"
-              : "hidden xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:block xl:border-r xl:border-line xl:bg-surface/85 xl:backdrop-blur-md"
+              ? "flex-1 overflow-y-auto lg:hidden xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:block xl:overflow-visible xl:border-r xl:border-line xl:bg-surface/85 xl:backdrop-blur-md dark:xl:bg-surface-sunken/90"
+              : "hidden xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:block xl:border-r xl:border-line xl:bg-surface/85 xl:backdrop-blur-md dark:xl:bg-surface-sunken/90"
         )}
       >
         <KnowledgeTreePane

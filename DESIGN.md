@@ -117,10 +117,10 @@ components:
 
 码途 (MATU) blends the clarity of a printed engineering fieldbook with the precision of an IDE workbench. The default light theme (`纸感墨蓝`) sits on a cool mist-blue paper canvas (`#e9eef6`) rather than sterile pure white, letting translucent frosted-glass cards (`matu-glass` / `matu-glass-strong`) separate structural content from subtle ambient radial glows and hairline dot-grids without heavy drop shadows.
 
-When learners enter active coding or toggle dark mode (`IDE 墨蓝`), the interface shifts cleanly into deep ink-slate surfaces (`#080b12` / `#141a28` / `#14181f`) with crisp tabular numerals (`.num`), monospace technical indices, and restrained cobalt-blue (`#1e4be0` / `#7c9cff`) focal accents so code, Socratic questions, and verification evidence remain effortless to scan.
+When learners enter active coding or toggle dark mode (`IDE 墨蓝`), the interface shifts cleanly into layered cool slate surfaces (`#111827` / `#1e293b` / `#0c121e`) with crisp tabular numerals (`.num`), monospace technical indices, and restrained cobalt-blue (`#1e4be0` / `#7c9cff`) focal accents so code, Socratic questions, and verification evidence remain effortless to scan.
 
 **Key Characteristics:**
-- Cool paper-blue light default (`#e9eef6`) paired with deep IDE-slate dark mode (`#080b12`).
+- Cool paper-blue light default (`#e9eef6`) paired with layered cool-slate dark mode (`#111827` canvas / `#1e293b` cards).
 - Translucent glass layering (`backdrop-filter: blur(12px–20px)`) anchored by `1px` crisp borders instead of heavy shadows.
 - Cobalt blue as the single primary action voice, supported by semantic verification colors and three subtle discipline accents (violet, teal, rose).
 - Monospace technical markers (`JetBrains Mono`) and `tabular-nums` alignment for step indices, turn quotas, and mastery scores (`30 / 30 / 40`).
@@ -146,13 +146,13 @@ A disciplined cobalt-on-mist-paper palette in light mode that inverts to luminou
 - **Azure Info** (`#14509e` / `#e9f0fb` light; `#8fb4f0` / `#141f33` dark): Informational banners and non-blocking workspace hints.
 
 ### Neutral
-- **Mist Paper Canvas** (`#e9eef6` light / `#080b12` dark): Root page canvas (`--matu-canvas`) beneath glass surfaces and ambient glows.
-- **Pure / Frosted Surface** (`#ffffff` light / `#141a28` dark): Base surface color mixed at `76%–82%` opacity for `.matu-glass` and `.matu-glass-strong` cards, solid for inputs and dialogs.
-- **Muted & Sunken Surfaces** (`#f2f5fb` / `#e1e7f2` light; `#192133` / `#0d121d` dark): Tab tracks, subtle chip fills, disabled inputs, and progress bar tracks.
-- **Ink Scale** (`#15191f` primary, `#3c4452` muted, `#4e5869` subtle in light; `#e8ebf2`, `#b6bdcb`, `#9aa3b2` in dark): Primary headings/body, secondary descriptions, and technical eyebrows/captions (achieving `≥ 5.6:1` WCAG AA contrast even over tinted glass).
-- **Hairline & Strong Lines** (`#c2cde0` / `#7d8ba3` light; `#32405a` / `#62728f` dark): `1px` structural dividers, card borders, and form input strokes.
-- **IDE Code Surface** (`#14181f` bg / `#d8e2f1` ink / `#2b3240` line in light; `#0e1219` bg in dark): Always-dark fenced code blocks (`SqlCodeBlock`) and full-height CodeMirror dark canvas.
-- **Dual-Mode Hero Surfaces** (`#142244` → `#1d3263` bg / `#1b2d59` panel / `#f5f8ff` ink in light; `#111d38` → `#192a52` bg / `#182647` panel / `#f7f9ff` ink in dark): Deep slate-cobalt Hero & top header band creates clear architectural separation from the light paper canvas (`#e9eef6`) and dark obsidian canvas (`#080b12`).
+- **Mist Paper Canvas** (`#e9eef6` light / `#111827` dark): Root page canvas (`--matu-canvas`) beneath glass surfaces and ambient glows.
+- **Pure / Frosted Surface** (`#ffffff` light / `#1e293b` dark): Base surface color mixed at `78%–88%` opacity for `.matu-glass` and `.matu-glass-strong` cards, elevated above `#111827` dark canvas.
+- **Muted & Sunken Surfaces** (`#f2f5fb` / `#e1e7f2` light; `#26344b` / `#151e2e` dark): Tab tracks, subtle chip fills, recessed dark inputs, and progress bar tracks.
+- **Ink Scale** (`#15191f` primary, `#3c4452` muted, `#4e5869` subtle in light; `#eef2fa`, `#c2cbe0`, `#9ba7bf` in dark): Primary headings/body, secondary descriptions, and technical eyebrows/captions (achieving `≥ 5.6:1` WCAG AA contrast even over tinted glass).
+- **Hairline & Strong Lines** (`#c2cde0` / `#7d8ba3` light; `#394b6b` / `#6f84ad` dark): `1px` structural dividers, card borders, and form input strokes.
+- **IDE Code Surface** (`#14181f` bg / `#d8e2f1` ink / `#2b3240` line in light; `#0c121e` bg in dark): Always-dark fenced code blocks (`SqlCodeBlock`) and full-height CodeMirror dark canvas.
+- **Dual-Mode Hero Surfaces** (`#142244` → `#1d3263` bg / `#1b2d59` panel / `#f5f8ff` ink in light; `#17274d` → `#21376b` bg / `#1f325e` panel / `#f7f9ff` ink in dark): Deep slate-cobalt Hero & top header band creates clear architectural separation from the light paper canvas (`#e9eef6`) and dark cool-slate canvas (`#111827`).
 
 ### Named Rules
 **The Single-Source Token Rule.** All color values live exclusively in `:root` / `[data-theme="dark"]` inside `src/app/globals.css` and are mapped through `@theme inline`; feature components consume semantic classes (`bg-surface`, `text-ink-muted`, `border-brand-line`), never raw hex values.

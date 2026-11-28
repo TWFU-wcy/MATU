@@ -104,88 +104,89 @@
 [data-theme="dark"] {
   color-scheme: dark only;
 
-  --matu-canvas: #080b12;
-  --matu-surface: #141a28;
-  --matu-surface-muted: #192133;
-  --matu-surface-sunken: #0d121d;
+  /* 5 阶深色石板明度体系：#111827 画布 < #151e2e 导航/凹槽 < #1e293b 卡片 < #26344b 嵌套带，彻底避免黑成一坨 */
+  --matu-canvas: #111827;
+  --matu-surface: #1e293b;
+  --matu-surface-muted: #26344b;
+  --matu-surface-sunken: #151e2e;
 
-  --matu-ink: #e8ebf2;
-  --matu-ink-muted: #b6bdcb;
-  --matu-ink-subtle: #9aa3b2;
+  --matu-ink: #eef2fa;
+  --matu-ink-muted: #c2cbe0;
+  --matu-ink-subtle: #9ba7bf;
 
-  --matu-line: #32405a;
-  --matu-line-strong: #62728f;
+  --matu-line: #394b6b;
+  --matu-line-strong: #6f84ad;
 
   --matu-brand: #7c9cff;
   --matu-brand-strong: #a2b9ff;
-  --matu-brand-soft: #17203a;
-  --matu-brand-line: #2b3c66;
-  --matu-brand-ink: #a9beff;
+  --matu-brand-soft: #1d2b4d;
+  --matu-brand-line: #3b538c;
+  --matu-brand-ink: #b2c5ff;
   --matu-on-brand: #0a1020;
 
   --matu-success: #5fc79c;
-  --matu-success-soft: #10261e;
-  --matu-success-line: #1e4a3a;
+  --matu-success-soft: #133128;
+  --matu-success-line: #275e4c;
 
-  --matu-warning: #e2b064;
-  --matu-warning-soft: #2a2114;
-  --matu-warning-line: #4a3a20;
+  --matu-warning: #e8b86d;
+  --matu-warning-soft: #312618;
+  --matu-warning-line: #5e4828;
 
-  --matu-danger: #f09189;
-  --matu-danger-soft: #2a1614;
-  --matu-danger-line: #4d2622;
+  --matu-danger: #f2968e;
+  --matu-danger-soft: #331b1a;
+  --matu-danger-line: #61302d;
 
   --matu-info: #8fb4f0;
-  --matu-info-soft: #141f33;
-  --matu-info-line: #24354f;
+  --matu-info-soft: #1a2842;
+  --matu-info-line: #314870;
 
-  --matu-code-bg: #0e1219;
-  --matu-code-ink: #cfdaec;
-  --matu-code-line: #232a36;
+  --matu-code-bg: #0c121e;
+  --matu-code-ink: #d6e1f3;
+  --matu-code-line: #29364f;
 
   --matu-on-success: #06170f;
   --matu-on-danger: #1c0907;
 
   --matu-accent-violet: #b698ff;
-  --matu-accent-violet-soft: #221938;
-  --matu-accent-violet-line: #43316d;
+  --matu-accent-violet-soft: #271e42;
+  --matu-accent-violet-line: #4d3980;
 
   --matu-accent-teal: #57c7d8;
-  --matu-accent-teal-soft: #0f272e;
-  --matu-accent-teal-line: #1f4d59;
+  --matu-accent-teal-soft: #133039;
+  --matu-accent-teal-line: #275b69;
 
   --matu-accent-rose: #f38aa9;
-  --matu-accent-rose-soft: #311520;
-  --matu-accent-rose-line: #5b263b;
+  --matu-accent-rose-soft: #381927;
+  --matu-accent-rose-line: #6b2d47;
 
   --matu-focus: #7c9cff;
-  --matu-scrim: 3 5 9;
+  --matu-scrim: 7 11 20;
 
-  /* 深色模式顶部舞台 / 页头：柔光深靛夜蓝（与 #080b12 主画布保持明度与色相区隔） */
-  --matu-hero-bg: #111d38;
-  --matu-hero-bg-end: #192a52;
-  --matu-hero-glow: rgba(102, 144, 255, 0.24);
-  --matu-hero-panel: #182647;
-  --matu-hero-quote: #213460;
-  --matu-hero-line: rgba(138, 168, 240, 0.34);
-  --matu-hero-line-soft: rgba(138, 168, 240, 0.2);
-  --matu-hero-quote-line: rgba(124, 162, 248, 0.38);
+  /* 深色模式顶部舞台 / 页头：柔光靛蓝（与 #111827 画布及 #1e293b 卡片清晰区分） */
+  --matu-hero-bg: #17274d;
+  --matu-hero-bg-end: #21376b;
+  --matu-hero-glow: rgba(110, 152, 255, 0.28);
+  --matu-hero-panel: #1f325e;
+  --matu-hero-quote: #294178;
+  --matu-hero-line: rgba(164, 192, 255, 0.36);
+  --matu-hero-line-soft: rgba(164, 192, 255, 0.22);
+  --matu-hero-quote-line: rgba(140, 174, 252, 0.42);
   --matu-hero-ink: #f7f9ff;
-  --matu-hero-ink-soft: #d0dbf5;
-  --matu-hero-ink-muted: #b9c8ec;
-  --matu-hero-ink-accent: #a8beff;
-  --matu-hero-ink-caption: #cbd7f6;
-  --matu-hero-ink-detail: #cad6f2;
-  --matu-hero-ink-link: #dce5ff;
-  --matu-hero-btn-bg: #e6edff;
+  --matu-hero-ink-soft: #d5e0f8;
+  --matu-hero-ink-muted: #bfcef0;
+  --matu-hero-ink-accent: #aec3ff;
+  --matu-hero-ink-caption: #cfdcf7;
+  --matu-hero-ink-detail: #d0dbf5;
+  --matu-hero-ink-link: #e0e8ff;
+  --matu-hero-btn-bg: #eef3ff;
   --matu-hero-btn-hover: #ffffff;
-  --matu-hero-btn-ink: #111d38;
+  --matu-hero-btn-ink: #132245;
   --matu-hero-dot-1: #a5b8ff;
   --matu-hero-dot-2: #6ce0ae;
   --matu-hero-dot-3: #edc888;
 
-  --matu-shadow-card: 0 0 0 1px rgba(148, 179, 255, 0.12), 0 2px 8px -2px rgba(2, 6, 18, 0.45);
-  --matu-shadow-elevated: 0 0 0 1px rgba(148, 179, 255, 0.18), 0 12px 28px -14px rgba(2, 6, 18, 0.65);
+  --matu-shadow-card: 0 0 0 1px rgba(165, 194, 255, 0.14), inset 0 1px 0 0 rgba(255, 255, 255, 0.05), 0 4px 14px -4px rgba(3, 7, 18, 0.45);
+  --matu-shadow-elevated: 0 0 0 1px rgba(165, 194, 255, 0.2), inset 0 1px 0 0 rgba(255, 255, 255, 0.07), 0 14px 32px -14px rgba(3, 7, 18, 0.62);
 }
 
 @theme inline {
@@ -422,25 +423,36 @@
     box-shadow: 0 4px 20px -12px rgba(15, 23, 42, 0.18);
   }
 
+  [data-theme="dark"] .matu-ambient-backdrop {
+    background-color: var(--matu-canvas);
+    background-image:
+      radial-gradient(ellipse 48% 40% at 8% 18%, color-mix(in oklab, var(--matu-brand) 18%, transparent) 0%, transparent 72%),
+      radial-gradient(ellipse 46% 38% at 92% 24%, color-mix(in oklab, var(--matu-accent-teal) 16%, transparent) 0%, transparent 72%),
+      radial-gradient(ellipse 44% 38% at 14% 84%, color-mix(in oklab, var(--matu-accent-violet) 14%, transparent) 0%, transparent 72%),
+      radial-gradient(ellipse 44% 38% at 86% 82%, color-mix(in oklab, var(--matu-brand) 14%, transparent) 0%, transparent 72%),
+      radial-gradient(color-mix(in oklab, var(--matu-line-strong) 34%, transparent) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 28px 28px;
+  }
+
   [data-theme="dark"] .matu-glass {
-    background-color: rgba(20, 26, 40, 0.76);
-    background-color: color-mix(in srgb, var(--matu-surface) 76%, transparent);
+    background-color: rgba(30, 41, 59, 0.82);
+    background-color: color-mix(in srgb, var(--matu-surface) 82%, transparent);
   }
 
   [data-theme="dark"] .matu-glass-strong {
-    background-color: rgba(16, 22, 34, 0.78);
-    background-color: color-mix(in srgb, var(--matu-surface) 78%, transparent);
+    background-color: rgba(30, 41, 59, 0.88);
+    background-color: color-mix(in srgb, var(--matu-surface) 88%, transparent);
   }
 
   [data-theme="dark"] .matu-glass-soft {
-    background-color: rgba(25, 33, 51, 0.72);
-    background-color: color-mix(in srgb, var(--matu-surface-muted) 72%, transparent);
+    background-color: rgba(38, 52, 75, 0.76);
+    background-color: color-mix(in srgb, var(--matu-surface-muted) 76%, transparent);
   }
 
   [data-theme="dark"] .matu-navbar-glass {
-    background-color: rgba(8, 11, 18, 0.78);
-    background-color: color-mix(in srgb, var(--matu-canvas) 78%, transparent);
-    box-shadow: 0 6px 24px -12px rgba(2, 6, 18, 0.6);
+    background-color: rgba(21, 30, 46, 0.86);
+    background-color: color-mix(in srgb, var(--matu-surface-sunken) 86%, transparent);
+    box-shadow: 0 6px 24px -12px rgba(3, 7, 18, 0.55);
   }
 
   /* 数字统一等宽对齐，避免余额/分数跳动 */
