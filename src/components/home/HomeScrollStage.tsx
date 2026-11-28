@@ -192,13 +192,19 @@ export function HomeScrollOrchestrator({
 
     // 防止全局 CSS `scroll-behavior: smooth` 在高帧率滚轮事件中介入引发瞬时抖动
     const prevInlineScrollBehavior = docEl.style.scrollBehavior;
+    let appliedScrollBehavior: string | null = null;
     const syncScrollBehavior = () => {
-      docEl.style.scrollBehavior =
+      const next =
         desktopQuery.matches && tallEnoughQuery.matches && !reduceQuery.matches
           ? "auto"
           : prevInlineScrollBehavior;
+      if (next === appliedScrollBehavior) return;
+      appliedScrollBehavior = next;
+      docEl.style.scrollBehavior = next;
     };
     syncScrollBehavior();
+
+    const stagePWritten = new WeakMap<HTMLElement, string>();
 
     const updateStages = () => {
       rafId = 0;
@@ -218,7 +224,9 @@ export function HomeScrollOrchestrator({
 
       let bestIdx = 0;
       let bestAbs = Number.POSITIVE_INFINITY;
+      const pendingPWrites: Array<[HTMLElement, string]> = [];
 
+      // 先读完全部几何再统一写样式，避免读写交替触发强制样式重算；值未变化时跳过写入
       stageEls.forEach((el, idx) => {
         const rect = el.getBoundingClientRect();
         const stageCenter = rect.top + rect.height / 2;
@@ -229,13 +237,16 @@ export function HomeScrollOrchestrator({
           bestIdx = idx;
         }
 
-        if (enableParallax) {
-          const rawP = Math.max(-1, Math.min(1, centerDiff / viewH));
-          el.style.setProperty("--stage-p", rawP.toFixed(3));
-        } else {
-          el.style.setProperty("--stage-p", "0");
-        }
+        const nextP = enableParallax
+          ? Math.max(-1, Math.min(1, centerDiff / viewH)).toFixed(3)
+          : "0";
+        if (stagePWritten.get(el) !== nextP) pendingPWrites.push([el, nextP]);
       });
+
+      for (const [el, value] of pendingPWrites) {
+        el.style.setProperty("--stage-p", value);
+        stagePWritten.set(el, value);
+      }
 
       if (glideRafRef.current) return;
 

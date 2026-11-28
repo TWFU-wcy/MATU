@@ -46,6 +46,10 @@ interface FloatingIcon {
   alpha: number;
   colorIndex: number;
   glow: number;
+  /** 预渲染贴图（基础态 / 发光态），每帧仅 drawImage，避免软件 raster 下重复路径描边 */
+  spriteBase: HTMLCanvasElement | null;
+  spriteGlow: HTMLCanvasElement | null;
+  spriteCssSize: number;
 }
 
 const ICON_KINDS: readonly IconKind[] = [
@@ -141,22 +145,23 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
+function effectiveIconAlpha(alpha: number, glow: number, highContrastSurface: boolean): number {
+  // 深色画布与首页深靛 Hero 上略提高可见度与悬停发光，浅色画布维持轻盈通透
+  return highContrastSurface
+    ? Math.min(0.72, alpha * 1.12 + glow * 0.22)
+    : Math.min(0.46, Math.max(0.24, alpha * 0.85 + glow * 0.14));
+}
+
 function drawComputerIcon(
   ctx: CanvasRenderingContext2D,
   item: FloatingIcon,
-  palette: ThemePalette,
-  highContrastSurface: boolean
+  palette: ThemePalette
 ) {
   const rgb = palette.colors[item.colorIndex % palette.colors.length];
   const s = item.size;
   const half = s / 2;
-  // 深色画布与首页深靛 Hero 上略提高可见度与悬停发光，浅色画布维持轻盈通透
-  const effectiveAlpha = highContrastSurface
-    ? Math.min(0.72, item.alpha * 1.12 + item.glow * 0.22)
-    : Math.min(0.46, Math.max(0.24, item.alpha * 0.85 + item.glow * 0.14));
 
   ctx.save();
-  ctx.globalAlpha = effectiveAlpha;
 
   // 外层微芯片胶囊框（提升与卡片毛玻璃重叠时的清晰层次）
   const boxSize = s * 1.48;
@@ -308,6 +313,35 @@ function drawComputerIcon(
   ctx.restore();
 }
 
+const SPRITE_PAD = 4;
+
+function buildIconSprites(
+  icons: FloatingIcon[],
+  palette: ThemePalette,
+  dpr: number
+) {
+  for (const item of icons) {
+    const cssSize = item.size * 1.48 + SPRITE_PAD * 2;
+    const px = Math.max(2, Math.ceil(cssSize * dpr));
+    item.spriteCssSize = cssSize;
+    item.spriteBase = null;
+    item.spriteGlow = null;
+    for (const glowLevel of [0, 1] as const) {
+      const sprite = document.createElement("canvas");
+      sprite.width = px;
+      sprite.height = px;
+      const sctx = sprite.getContext("2d");
+      if (!sctx) continue;
+      sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      sctx.translate(cssSize / 2, cssSize / 2);
+      sctx.globalAlpha = 1;
+      drawComputerIcon(sctx, { ...item, glow: glowLevel }, palette);
+      if (glowLevel === 0) item.spriteBase = sprite;
+      else item.spriteGlow = sprite;
+    }
+  }
+}
+
 function createIcons(width: number, height: number, variant: BackdropVariant): FloatingIcon[] {
   const rand = seededRandom(variant === "hero" ? 20261128 : 20261127);
   const items: FloatingIcon[] = [];
@@ -407,6 +441,9 @@ function createIcons(width: number, height: number, variant: BackdropVariant): F
             : 0.13 + rand() * 0.09,
       colorIndex: Math.floor(rand() * 5),
       glow: 0,
+      spriteBase: null,
+      spriteGlow: null,
+      spriteCssSize: 0,
     });
   };
 
@@ -433,13 +470,20 @@ function useFloatingTechCanvas(
     if (!ctx) return;
 
     const reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const coarsePointerQuery = window.matchMedia("(pointer: coarse)");
     let reduceMotion = reduceMotionQuery.matches;
 
     let width = variant === "hero" ? canvas.parentElement?.clientWidth || window.innerWidth : window.innerWidth;
     let height = variant === "hero" ? canvas.parentElement?.clientHeight || window.innerHeight : window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // 触屏设备像素比上限降到 1.5：图标是小描边元素，清晰度损失不可感知，填充成本约降 44%
+    let dpr = Math.min(window.devicePixelRatio || 1, coarsePointerQuery.matches ? 1.5 : 2);
     let icons = createIcons(width, height, variant);
     let isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    let disposed = false;
+
+    const currentPalette = () =>
+      variant === "hero" ? HERO_PALETTE : isDark ? DARK_PALETTE : LIGHT_PALETTE;
+    const rebuildSprites = () => buildIconSprites(icons, currentPalette(), dpr);
 
     const pointer = {
       clientX: -9999,
@@ -450,16 +494,16 @@ function useFloatingTechCanvas(
     const resize = () => {
       width = variant === "hero" ? canvas.parentElement?.clientWidth || window.innerWidth : window.innerWidth;
       height = variant === "hero" ? canvas.parentElement?.clientHeight || window.innerHeight : window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, coarsePointerQuery.matches ? 1.5 : 2);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       icons = createIcons(width, height, variant);
+      rebuildSprites();
+      if (reduceMotion) startLoop();
     };
-
-    resize();
 
     const handlePointerMove = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
@@ -474,13 +518,13 @@ function useFloatingTechCanvas(
 
     const handleThemeMutation = () => {
       isDark = document.documentElement.getAttribute("data-theme") === "dark";
-      if (reduceMotion) {
-        rafId = window.requestAnimationFrame(renderFrame);
-      }
+      rebuildSprites();
+      if (reduceMotion) startLoop();
     };
 
     const handleMotionChange = (event: MediaQueryListEvent) => {
       reduceMotion = event.matches;
+      startLoop();
     };
 
     const themeObserver = new MutationObserver(handleThemeMutation);
@@ -495,16 +539,30 @@ function useFloatingTechCanvas(
       resizeTimer = window.setTimeout(resize, 120);
     };
 
-    window.addEventListener("resize", handleResize, { passive: true });
-    window.addEventListener("pointermove", handlePointerMove, { passive: true });
-    window.addEventListener("pointerleave", handlePointerLeave, { passive: true });
-    window.addEventListener("blur", handlePointerLeave, { passive: true });
-    reduceMotionQuery.addEventListener("change", handleMotionChange);
-
     let rafId = 0;
+    let lastDrawTime = 0;
+    let scrollPauseUntil = 0;
+    let inView = true;
+
+    // 滚动进行中暂停漂移重绘：背景静止，毛玻璃导航与页面合成不必每帧追逐变化的 backdrop
+    const handleScroll = () => {
+      scrollPauseUntil = performance.now() + 150;
+    };
 
     const renderFrame = (now: number) => {
-      const palette = variant === "hero" ? HERO_PALETTE : isDark ? DARK_PALETTE : LIGHT_PALETTE;
+      rafId = 0;
+      if (disposed || !inView || document.visibilityState !== "visible") return;
+      if (!reduceMotion) {
+        rafId = window.requestAnimationFrame(renderFrame);
+        // 30fps 足够：漂移周期约 25 秒，帧率减半肉眼不可感知
+        if (now - lastDrawTime < 32) return;
+        if (now < scrollPauseUntil) return;
+      }
+      const frameDelta = lastDrawTime ? Math.min(50, now - lastDrawTime) : 16.7;
+      lastDrawTime = now;
+      const easeScale = Math.min(2.5, frameDelta / 16.667);
+
+      const palette = currentPalette();
       const highContrastSurface = variant === "hero" || isDark;
       ctx.clearRect(0, 0, width, height);
 
@@ -588,12 +646,12 @@ function useFloatingTechCanvas(
         }
 
         if (!reduceMotion) {
-          const posEase = isPushing ? 0.075 : 0.032;
-          const rotEase = isPushing ? 0.065 : 0.03;
+          const posEase = Math.min(0.5, (isPushing ? 0.075 : 0.032) * easeScale);
+          const rotEase = Math.min(0.5, (isPushing ? 0.065 : 0.03) * easeScale);
           item.ox += (targetOx - item.ox) * posEase;
           item.oy += (targetOy - item.oy) * posEase;
           item.rotOffset += (targetRot - item.rotOffset) * rotEase;
-          item.glow += (targetGlow - item.glow) * 0.08;
+          item.glow += (targetGlow - item.glow) * Math.min(0.5, 0.08 * easeScale);
         }
 
         const drawX = anchorCurX + item.ox;
@@ -602,12 +660,20 @@ function useFloatingTechCanvas(
         ctx.save();
         ctx.translate(drawX, drawY);
         ctx.rotate(item.baseAngle + item.rotOffset);
-        drawComputerIcon(ctx, item, palette, highContrastSurface);
+        const iconAlpha = effectiveIconAlpha(item.alpha, item.glow, highContrastSurface);
+        if (item.spriteBase) {
+          const spriteHalf = item.spriteCssSize / 2;
+          ctx.globalAlpha = iconAlpha;
+          ctx.drawImage(item.spriteBase, -spriteHalf, -spriteHalf, item.spriteCssSize, item.spriteCssSize);
+          if (item.glow > 0.02 && item.spriteGlow) {
+            ctx.globalAlpha = iconAlpha * item.glow;
+            ctx.drawImage(item.spriteGlow, -spriteHalf, -spriteHalf, item.spriteCssSize, item.spriteCssSize);
+          }
+        } else {
+          ctx.globalAlpha = iconAlpha;
+          drawComputerIcon(ctx, item, palette);
+        }
         ctx.restore();
-      }
-
-      if (!reduceMotion && document.visibilityState === "visible") {
-        rafId = window.requestAnimationFrame(renderFrame);
       }
     };
 
@@ -616,22 +682,58 @@ function useFloatingTechCanvas(
       rafId = window.requestAnimationFrame(renderFrame);
     };
 
+    const stopLoop = () => {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    };
+
+    // 首屏 Canvas 滚出视口即暂停，避免浏览后续屏幕时它仍在后台持续重绘
+    const visibilityObserver = new IntersectionObserver(
+      (entries) => {
+        const nextInView = entries[0]?.isIntersecting ?? true;
+        if (nextInView === inView) return;
+        inView = nextInView;
+        if (inView) startLoop();
+        else stopLoop();
+      },
+      { threshold: 0 }
+    );
+    visibilityObserver.observe(canvas);
+
     const handleVisibility = () => {
-      if (document.visibilityState === "visible" && !reduceMotion) {
+      if (document.visibilityState === "visible" && inView && !reduceMotion) {
         startLoop();
       } else {
-        window.cancelAnimationFrame(rafId);
+        stopLoop();
       }
     };
 
+    window.addEventListener("resize", handleResize, { passive: true });
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("pointerleave", handlePointerLeave, { passive: true });
+    window.addEventListener("blur", handlePointerLeave, { passive: true });
+    reduceMotionQuery.addEventListener("change", handleMotionChange);
     document.addEventListener("visibilitychange", handleVisibility);
+
+    // 等宽字体加载完成后重建贴图，避免 SQL / λ 等文字图标被烘焙成回退字体
+    void document.fonts?.ready.then(() => {
+      if (disposed) return;
+      rebuildSprites();
+      if (reduceMotion) startLoop();
+    });
+
+    resize();
     startLoop();
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      disposed = true;
+      stopLoop();
       window.clearTimeout(resizeTimer);
       themeObserver.disconnect();
+      visibilityObserver.disconnect();
       window.removeEventListener("resize", handleResize);
+      window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerleave", handlePointerLeave);
       window.removeEventListener("blur", handlePointerLeave);
