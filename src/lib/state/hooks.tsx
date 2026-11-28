@@ -67,7 +67,7 @@ export function useWalletState() {
     () => store.getClientSnapshot().wallet,
     () => store.getServerSnapshot().wallet
   );
-  return { ...wallet, ...store.adapter.wallet };
+  return wallet;
 }
 
 export function useLearnState() {

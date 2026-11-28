@@ -90,8 +90,8 @@ const LEARNING_STEPS = [
 
 const SANDBOX_RUNTIMES = [
   { name: "SQLite WASM", tag: "真建表", note: "本地建表与 NULL 边界真跑" },
-  { name: "Pyodide Python", tag: "真解释器", note: "浏览器端直跑原生解释器" },
-  { name: "JS 隔离沙盒", tag: "全学科", note: "前端/系统/网络实时推演验证" },
+  { name: "Pyodide Python", tag: "真解释器", note: "浏览器端直跑（运行时需联网加载）" },
+  { name: "JS 隔离沙盒", tag: "前端/算法", note: "系统/网络等学科走 AI 推演验证" },
 ] as const;
 
 const DISCIPLINE_TAGS = [

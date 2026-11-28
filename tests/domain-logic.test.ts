@@ -8,7 +8,6 @@ import {
   computeMasteryScore,
   createInitialBalances,
   createInitialNodeProgress,
-  evaluateRedeemCode,
   parseQuestionSegments,
 } from "../src/lib/domain-logic.ts";
 import { getPublicSqlCurriculum } from "../src/lib/curriculum-server.ts";
@@ -168,60 +167,12 @@ describe("demo mode safety default", () => {
   });
 });
 
-describe("advanceReviewSchedule & evaluateRedeemCode", () => {
+describe("advanceReviewSchedule", () => {
   it("advances 1 -> 3 -> 7 -> 14 on pass and resets to 1 on fail", () => {
     assert.deepEqual(advanceReviewSchedule(1, true), { nextStage: 3, nextDateLabel: "3 天后" });
     assert.deepEqual(advanceReviewSchedule(3, true), { nextStage: 7, nextDateLabel: "7 天后" });
     assert.deepEqual(advanceReviewSchedule(7, true), { nextStage: 14, nextDateLabel: "14 天后" });
     assert.deepEqual(advanceReviewSchedule(14, true), { nextStage: 14, nextDateLabel: "14 天后" });
     assert.deepEqual(advanceReviewSchedule(7, false), { nextStage: 1, nextDateLabel: "次日" });
-  });
-
-  it("enforces auth, idempotency, MVP v0.1 Pro block, and used-code conflict", () => {
-    assert.equal(
-      evaluateRedeemCode({
-        isLoggedIn: false,
-        rawCode: "MATU-PACK-300A",
-        clientRequestId: "req-1",
-        redeemedCodeKeys: {},
-      }).status,
-      401
-    );
-
-    assert.equal(
-      evaluateRedeemCode({
-        isLoggedIn: true,
-        rawCode: "MATU-PRO-BLOCKED",
-        clientRequestId: "req-2",
-        redeemedCodeKeys: {},
-      }).status,
-      403
-    );
-
-    const first = evaluateRedeemCode({
-      isLoggedIn: true,
-      rawCode: "matu-pack-300a",
-      clientRequestId: "req-3",
-      redeemedCodeKeys: {},
-    });
-    assert.equal(first.ok, true);
-    assert.equal(first.redeemedCode, "MATU-PACK-300A");
-
-    const replay = evaluateRedeemCode({
-      isLoggedIn: true,
-      rawCode: "MATU-PACK-300A",
-      clientRequestId: "req-3",
-      redeemedCodeKeys: { "req-3": "MATU-PACK-300A" },
-    });
-    assert.equal(replay.ok, true);
-    assert.equal(replay.redeemedCode, undefined);
-
-    const conflict = evaluateRedeemCode({
-      isLoggedIn: true,
-      rawCode: "MATU-PACK-300A",
-      clientRequestId: "req-4",
-      redeemedCodeKeys: { "req-3": "MATU-PACK-300A" },
-    });
-    assert.equal(conflict.status, 409);
   });
 });

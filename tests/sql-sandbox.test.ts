@@ -144,6 +144,22 @@ describe("sql.js WASM offline asset & SQL01~SQL08 executable presets", () => {
     assert.match(translateSqliteError("misuse of aggregate: SUM()"), /聚合函数使用位置错误/);
   });
 
+  it("does not block blocked-keywords appearing inside string literals or quoted identifiers", async () => {
+    const literal = await runSqlInSandbox({
+      setupSql: "",
+      userSql: "SELECT 'VACUUM' AS label, 'ATTACH DATABASE x' AS note;",
+    });
+    assert.equal(literal.ok, true);
+    assert.equal(literal.rows[0]?.[0], "VACUUM");
+
+    const ident = await runSqlInSandbox({
+      setupSql: "CREATE TABLE t(\"vacuum\" TEXT); INSERT INTO t VALUES ('x');",
+      userSql: "SELECT \"vacuum\" FROM t;",
+    });
+    assert.equal(ident.ok, true);
+    assert.equal(ident.rows[0]?.[0], "x");
+  });
+
   it("provides judge answer presets for SQL questions and dynamic domain fallbacks", () => {
     const sqlPreset = getJudgeAnswerPreset({
       questionId: "SQL03-concept-01",

@@ -90,6 +90,7 @@ export interface ActiveChatRequest {
   hintTier: HintTier;
   status: RequestStatus;
   sourceKind: GrantKind;
+  quotaReserved: boolean;
   draftText: string;
 }
 

@@ -360,6 +360,163 @@ describe("buildReviewSampleAnswer completeness", () => {
   });
 });
 
+describe("quota reservation consistency on cancel / reset / refresh", () => {
+  function pendingFetch(): void {
+    globalThis.fetch = ((_url: string | URL | Request, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          reject(new DOMException("Aborted", "AbortError"));
+        });
+      })) as typeof fetch;
+  }
+
+  it("refunds by request-time reservation even if BYOK key is set mid-flight", async () => {
+    const originalFetch = globalThis.fetch;
+    const store = createMatuMockStore(getPublicSqlCurriculum());
+    pendingFetch();
+    try {
+      const pending = store.adapter.learn.sendLearnMessage("NULL 比较会得到 UNKNOWN");
+      assert.equal(trialBalance(store).reserved, 1);
+      assert.equal(trialBalance(store).available, 14);
+
+      store.adapter.learn.setUserApiKey("sk-test-mid-flight");
+      store.adapter.learn.cancelInFlightRequest();
+      const res = await pending;
+      assert.equal(res.code, 499);
+      assert.equal(trialBalance(store).reserved, 0);
+      assert.equal(trialBalance(store).available, 15);
+    } finally {
+      restoreFetch(originalFetch);
+    }
+  });
+
+  it("does not refund a BYOK request when the key is cleared mid-flight", async () => {
+    const originalFetch = globalThis.fetch;
+    const store = createMatuMockStore(getPublicSqlCurriculum());
+    pendingFetch();
+    try {
+      store.adapter.learn.setUserApiKey("sk-test-byok");
+      const pending = store.adapter.learn.sendLearnMessage("用 IS NULL 判断");
+      assert.equal(trialBalance(store).reserved, 0);
+      assert.equal(trialBalance(store).available, 15);
+
+      store.adapter.learn.clearUserApiKey();
+      store.adapter.learn.cancelInFlightRequest();
+      const res = await pending;
+      assert.equal(res.code, 499);
+      assert.equal(trialBalance(store).reserved, 0);
+      assert.equal(trialBalance(store).available, 15);
+    } finally {
+      restoreFetch(originalFetch);
+    }
+  });
+
+  it("cancelling a learn request leaves an in-flight review untouched", async () => {
+    const originalFetch = globalThis.fetch;
+    const store = createMatuMockStore(getPublicSqlCurriculum());
+    const misconceptionId = seedSample(store);
+    pendingFetch();
+    try {
+      const reviewPending = store.adapter.review.submitReviewWithAI(misconceptionId, "复查作答");
+      const learnPending = store.adapter.learn.sendLearnMessage("我的学习作答");
+      assert.equal(trialBalance(store).reserved, 2);
+      assert.equal(trialBalance(store).available, 13);
+
+      store.adapter.learn.cancelInFlightRequest();
+      const learnRes = await learnPending;
+      assert.equal(learnRes.code, 499);
+
+      const snap = store.getClientSnapshot();
+      assert.equal(snap.review.activeReview?.status, "running");
+      assert.equal(trialBalance(store).reserved, 1);
+      assert.equal(trialBalance(store).available, 14);
+
+      store.adapter.review.cancelReview();
+      const reviewRes = await reviewPending;
+      assert.equal(reviewRes.code, 499);
+      assert.equal(trialBalance(store).reserved, 0);
+      assert.equal(trialBalance(store).available, 15);
+    } finally {
+      restoreFetch(originalFetch);
+    }
+  });
+
+  it("resetRoadmap releases the dangling learn reservation", async () => {
+    const originalFetch = globalThis.fetch;
+    const store = createMatuMockStore(getPublicSqlCurriculum());
+    pendingFetch();
+    try {
+      const pending = store.adapter.learn.sendLearnMessage("我的作答");
+      assert.equal(trialBalance(store).reserved, 1);
+
+      store.adapter.learn.resetRoadmap();
+      const res = await pending;
+      assert.equal(res.code, 499);
+
+      const snap = store.getClientSnapshot();
+      assert.equal(snap.learn.activeRequest, null);
+      assert.equal(snap.learn.hasCompletedOnboarding, false);
+      assert.equal(trialBalance(store).reserved, 0);
+      assert.equal(trialBalance(store).available, 15);
+      assert.equal(
+        snap.learn.messages.some((m) => m.status === "streaming_draft"),
+        false
+      );
+    } finally {
+      restoreFetch(originalFetch);
+    }
+  });
+
+  it("persisted snapshot never keeps streaming_draft messages across refresh", async () => {
+    const originalFetch = globalThis.fetch;
+    const originalWindow = (globalThis as { window?: unknown }).window;
+    const storageMap = new Map<string, string>();
+    Object.assign(globalThis, {
+      window: {
+        sessionStorage: {
+          getItem: (k: string) => storageMap.get(k) ?? null,
+          setItem: (k: string, v: string) => storageMap.set(k, v),
+          removeItem: (k: string) => storageMap.delete(k),
+        },
+      },
+    });
+    const store = createMatuMockStore(getPublicSqlCurriculum());
+    pendingFetch();
+    try {
+      const pending = store.adapter.learn.sendLearnMessage("刷新前的作答");
+      assert.equal(store.getClientSnapshot().learn.activeRequest?.status, "running");
+
+      const savedRaw = [...storageMap.values()].find((v) => v.includes("刷新前的作答"));
+      assert.ok(savedRaw, "snapshot should be persisted");
+      const saved = JSON.parse(savedRaw) as {
+        learn: { messages: Array<{ status: string }> };
+      };
+      assert.equal(
+        saved.learn.messages.some((m) => m.status === "streaming_draft"),
+        false
+      );
+
+      store.adapter.learn.cancelInFlightRequest();
+      await pending;
+
+      const restored = createMatuMockStore(getPublicSqlCurriculum());
+      const restoredSnap = restored.getClientSnapshot();
+      assert.equal(
+        restoredSnap.learn.messages.some((m) => m.status === "streaming_draft"),
+        false
+      );
+      assert.equal(trialBalance(restored).reserved, 0);
+    } finally {
+      restoreFetch(originalFetch);
+      if (originalWindow === undefined) {
+        delete (globalThis as { window?: unknown }).window;
+      } else {
+        Object.assign(globalThis, { window: originalWindow });
+      }
+    }
+  });
+});
+
 describe("Stage 5 review scaffold, mistake labels, and cancelReview", () => {
   it("maps internal mistakeKeys into readable Chinese labels and builds spoiler-free scaffolds", () => {
     assert.equal(getMistakeLabel("null_equals_null"), "NULL 等值比较误区");

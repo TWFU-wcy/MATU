@@ -7,7 +7,6 @@ import {
   applyTier3Confirm,
   createGuestBalances,
   createInitialNodeProgress,
-  evaluateRedeemCode,
   findIndependentVariantIndex,
   GUEST_DEFAULT_TRIAL_TURNS,
   willPassMasterNode,
@@ -72,6 +71,18 @@ function parseSseBlock(block: string): ParsedSseEvent | null {
   }
 }
 
+function sanitizeInterruptedMessages(messages: ChatMessageItem[]): ChatMessageItem[] {
+  return messages.map((m) =>
+    m.status === "streaming_draft"
+      ? {
+          ...m,
+          status: "cancelled",
+          content: "【已中断】页面刷新导致回复中断，预占额度已退还，请重新发送。",
+        }
+      : m
+  );
+}
+
 function createInitialSnapshot(curriculum: PublicSqlCurriculum): MatuStoreSnapshot {
   const firstNodeCode = curriculum.nodes[0]?.code ?? "SQL01";
   const firstQuestion = curriculum.questionsByNode[firstNodeCode]?.[0];
@@ -100,7 +111,6 @@ function createInitialSnapshot(curriculum: PublicSqlCurriculum): MatuStoreSnapsh
         },
       ],
       isPackRefundFrozen: false,
-      redeemedCodeKeys: {},
     },
     learn: {
       hasCompletedOnboarding: false,
@@ -161,16 +171,24 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
   let activeReviewSourceKind: ReturnType<typeof allocateQuotaSource> = null;
   const listeners = new Set<() => void>();
 
-  const abortInFlight = () => {
+  const abortLearnInFlight = () => {
     if (inFlightAbortController) {
       inFlightAbortController.abort();
       inFlightAbortController = null;
     }
+  };
+
+  const abortReviewInFlight = () => {
     if (reviewInFlightAbortController) {
       reviewInFlightAbortController.abort();
       reviewInFlightAbortController = null;
     }
     activeReviewSourceKind = null;
+  };
+
+  const abortInFlight = () => {
+    abortLearnInFlight();
+    abortReviewInFlight();
   };
 
   const persist = () => {
@@ -181,6 +199,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
         ...state,
         learn: {
           ...state.learn,
+          messages: sanitizeInterruptedMessages(state.learn.messages),
           activeRequest: null,
           hasUserApiKey: false,
           activeModel: undefined,
@@ -225,6 +244,9 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
               ...state.learn,
               ...saved.learn,
               nodes: restoredNodes,
+              messages: sanitizeInterruptedMessages(
+                Array.isArray(saved.learn.messages) ? saved.learn.messages : state.learn.messages
+              ),
               activeRequest: null,
               hasUserApiKey: memoryUserApiKey.length > 0,
             }
@@ -315,6 +337,43 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
     }));
   };
 
+  const cancelLearnInFlight = () => {
+    ensureLoaded();
+    abortLearnInFlight();
+    const req = state.learn.activeRequest;
+    if (!req) return;
+
+    commit((prev) => ({
+      ...prev,
+      wallet: req.quotaReserved
+        ? {
+            ...prev.wallet,
+            balances: prev.wallet.balances.map((b) =>
+              b.kind === req.sourceKind
+                ? { ...b, available: b.available + 1, reserved: Math.max(0, b.reserved - 1) }
+                : b
+            ),
+            ledger: prependLedger(prev.wallet.ledger, {
+              grantKind: req.sourceKind,
+              event: "release",
+              deltaAvailable: 1,
+              deltaReserved: -1,
+              summary: `中止在途请求 ${req.requestId}，释放预占 1 轮`,
+            }),
+          }
+        : prev.wallet,
+      learn: {
+        ...prev.learn,
+        messages: prev.learn.messages.map((m) =>
+          m.status === "streaming_draft"
+            ? { ...m, status: "cancelled", content: "【已取消】请求已中止并退回预占额度。" }
+            : m
+        ),
+        activeRequest: null,
+      },
+    }));
+  };
+
   const adapter: MatuClientAdapter = {
     auth: {
       setLoggedIn: (loggedIn: boolean, nextEmail?: string) => {
@@ -375,41 +434,6 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
           ...prev,
           auth: { ...prev.auth, learnerBg: bg },
         }));
-      },
-    },
-
-    wallet: {
-      redeemCode: (rawCode: string, clientRequestId: string) => {
-        ensureLoaded();
-        const evaluation = evaluateRedeemCode({
-          isLoggedIn: state.auth.isLoggedIn,
-          rawCode,
-          clientRequestId,
-          redeemedCodeKeys: state.wallet.redeemedCodeKeys,
-        });
-        if (!evaluation.ok || !evaluation.redeemedCode) {
-          return { ok: evaluation.ok, status: evaluation.status, message: evaluation.message };
-        }
-
-        const redeemedCode = evaluation.redeemedCode;
-        commit((prev) => ({
-          ...prev,
-          wallet: {
-            ...prev.wallet,
-            redeemedCodeKeys: { ...prev.wallet.redeemedCodeKeys, [clientRequestId]: redeemedCode },
-            balances: prev.wallet.balances.map((b) =>
-              b.kind === "pack" ? { ...b, available: b.available + 300 } : b
-            ),
-            ledger: prependLedger(prev.wallet.ledger, {
-              grantKind: "pack",
-              event: "grant",
-              deltaAvailable: 300,
-              deltaReserved: 0,
-              summary: "核销兑换码（哈希校验通过），发放 ¥9.9 / 300 轮算力包",
-            }),
-          },
-        }));
-        return { ok: true, status: 200, message: evaluation.message };
       },
     },
 
@@ -477,7 +501,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
       },
 
       applyCustomRoadmap: (payload: RoadmapApplyPayload) => {
-        abortInFlight();
+        cancelLearnInFlight();
         messagesByNode.clear();
         const startCode =
           payload.nodes.find((n) => n.code === payload.recommendedStartNodeCode)?.code ??
@@ -524,7 +548,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
       },
 
       resetRoadmap: () => {
-        abortInFlight();
+        cancelLearnInFlight();
         messagesByNode.clear();
         commit((prev) => ({
           ...prev,
@@ -700,6 +724,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
               hintTier: requestHintTier,
               status: "running",
               sourceKind: resolvedSourceKind ?? "trial",
+              quotaReserved: resolvedSourceKind !== null,
               draftText: "",
             },
           },
@@ -1131,123 +1156,8 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
         }
       },
 
-      recoverInFlightRequest: (resolveAsSuccess: boolean) => {
-        ensureLoaded();
-        if (!state.learn.activeRequest) return;
-        abortInFlight();
-
-        commit((prev) => {
-          const req = prev.learn.activeRequest;
-          if (!req) return prev;
-          const { sourceKind, nodeCode, questionIndex, hintTier, requestId } = req;
-
-          if (resolveAsSuccess) {
-            const passed = applyLearnPass(
-              prev.learn.nodes,
-              prev.learn.questionsByNode,
-              prev.learn.nodeProgress,
-              nodeCode,
-              questionIndex,
-              hintTier
-            );
-            return {
-              ...prev,
-              wallet: {
-                ...prev.wallet,
-                balances: prev.wallet.balances.map((b) =>
-                  b.kind === sourceKind ? { ...b, reserved: Math.max(0, b.reserved - 1) } : b
-                ),
-                ledger: prependLedger(prev.wallet.ledger, {
-                  grantKind: sourceKind,
-                  event: "settle",
-                  deltaAvailable: 0,
-                  deltaReserved: -1,
-                  summary: `断流恢复成功：确认请求 ${requestId} 已完成结算`,
-                }),
-              },
-              learn: {
-                ...prev.learn,
-                nodeProgress: passed.nextProgress,
-                activeQuestionIndex: passed.switchQuestionIdx ?? prev.learn.activeQuestionIndex,
-                messages: prev.learn.messages.map((m) =>
-                  m.status === "streaming_draft"
-                    ? { ...m, status: "completed", content: "【断流恢复】已完成评估并确认通过本项检查。" }
-                    : m
-                ),
-                activeRequest: null,
-              },
-            };
-          }
-
-          return {
-            ...prev,
-            wallet: {
-              ...prev.wallet,
-              balances: prev.wallet.balances.map((b) =>
-                b.kind === sourceKind
-                  ? { ...b, available: b.available + 1, reserved: Math.max(0, b.reserved - 1) }
-                  : b
-              ),
-              ledger: prependLedger(prev.wallet.ledger, {
-                grantKind: sourceKind,
-                event: "expire",
-                deltaAvailable: 1,
-                deltaReserved: -1,
-                summary: "断流恢复查询：释放预占 1 轮",
-              }),
-            },
-            learn: {
-              ...prev.learn,
-              messages: prev.learn.messages.map((m) =>
-                m.status === "streaming_draft"
-                  ? { ...m, status: "failed", content: "【已释放】未产生有效评估，预占额度已退还，请重新发送。" }
-                  : m
-              ),
-              activeRequest: null,
-            },
-          };
-        });
-      },
-
       cancelInFlightRequest: () => {
-        ensureLoaded();
-        if (!state.learn.activeRequest) return;
-        abortInFlight();
-
-        commit((prev) => {
-          const req = prev.learn.activeRequest;
-          if (!req) return prev;
-          const usingUserApiKey = memoryUserApiKey.length > 0;
-          return {
-            ...prev,
-            wallet: usingUserApiKey
-              ? prev.wallet
-              : {
-                  ...prev.wallet,
-                  balances: prev.wallet.balances.map((b) =>
-                    b.kind === req.sourceKind
-                      ? { ...b, available: b.available + 1, reserved: Math.max(0, b.reserved - 1) }
-                      : b
-                  ),
-                  ledger: prependLedger(prev.wallet.ledger, {
-                    grantKind: req.sourceKind,
-                    event: "release",
-                    deltaAvailable: 1,
-                    deltaReserved: -1,
-                    summary: `用户取消在途请求 ${req.requestId}，释放预占 1 轮`,
-                  }),
-                },
-            learn: {
-              ...prev.learn,
-              messages: prev.learn.messages.map((m) =>
-                m.status === "streaming_draft"
-                  ? { ...m, status: "cancelled", content: "【已取消】请求已中止并退回预占额度。" }
-                  : m
-              ),
-              activeRequest: null,
-            },
-          };
-        });
+        cancelLearnInFlight();
       },
 
       confirmViewTier3: async () => {
@@ -1876,13 +1786,6 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
                     },
                   ],
           },
-        }));
-      },
-
-      togglePackRefundFrozen: () => {
-        commit((prev) => ({
-          ...prev,
-          wallet: { ...prev.wallet, isPackRefundFrozen: !prev.wallet.isPackRefundFrozen },
         }));
       },
 

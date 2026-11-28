@@ -618,7 +618,7 @@ export function CodeSandboxPanel({
         {sandboxMode === "python" && isRunning && pyStatus === "loading_runtime" && (
           <div className="flex items-center gap-2 rounded-control border border-info-line bg-info-soft px-3 py-2.5 text-xs text-info">
             <Loader2 aria-hidden="true" className="size-4 shrink-0 animate-spin" />
-            <span>首次使用 Python 真跑沙盒：正在按需懒加载 Pyodide WASM 运行时，加载完成后自动执行...</span>
+            <span>首次使用 Python 真跑沙盒：正在联网按需加载 Pyodide WASM 运行时，加载完成后自动执行...</span>
           </div>
         )}
 
@@ -633,12 +633,12 @@ export function CodeSandboxPanel({
               )}
               {sandboxMode === "js" && (
                 <p>
-                  代码在隔离的 <code className="font-mono">iframe sandbox</code> 中运行（2 秒超时保护），点击 <strong>运行代码</strong> 查看 <code className="font-mono">console.log</code>。
+                  代码在独立 <code className="font-mono">Worker</code> 线程中隔离运行（2 秒超时强停，不含页面 DOM），点击 <strong>运行代码</strong> 查看 <code className="font-mono">console.log</code>。
                 </p>
               )}
               {sandboxMode === "python" && (
                 <p>
-                  点击 <strong>运行代码</strong> 按需加载 Pyodide WASM 真实执行 Python。
+                  点击 <strong>运行代码</strong> 联网按需加载 Pyodide WASM，在隔离线程中真实执行 Python（15 秒超时保护）。
                 </p>
               )}
               {sandboxMode === "ai-dry-run" && (

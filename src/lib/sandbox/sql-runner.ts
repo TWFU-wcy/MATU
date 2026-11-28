@@ -24,6 +24,14 @@ interface SqlJsStaticLike {
 const MAX_RESULT_ROWS = 200;
 const BLOCKED_SQL_PATTERN = /\b(ATTACH|DETACH|LOAD_EXTENSION|VACUUM)\b|PRAGMA\s+writable_schema/i;
 
+// 先剥离字符串字面量与引用标识符，避免 WHERE note = 'VACUUM' 这类合法内容被误拦
+function stripSqlLiterals(sql: string): string {
+  return sql
+    .replace(/'(?:[^']|'')*'/g, "''")
+    .replace(/"(?:[^"]|"")*"/g, '""')
+    .replace(/\[[^\]]*\]/g, "[]");
+}
+
 let sqlJsPromise: Promise<SqlJsStaticLike> | null = null;
 
 export function translateSqliteError(rawMessage: string): string {
@@ -110,7 +118,7 @@ export async function runSqlInSandbox(params: {
     };
   }
 
-  if (BLOCKED_SQL_PATTERN.test(trimmedSql)) {
+  if (BLOCKED_SQL_PATTERN.test(stripSqlLiterals(trimmedSql))) {
     return {
       ok: false,
       columns: [],

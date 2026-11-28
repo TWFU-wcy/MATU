@@ -28,7 +28,6 @@ export interface WalletSlice {
   balances: EntitlementBalance[];
   ledger: LedgerEntry[];
   isPackRefundFrozen: boolean;
-  redeemedCodeKeys: Record<string, string>;
 }
 
 export interface RoadmapApplyPayload {
@@ -112,10 +111,6 @@ export interface AuthActions {
   updateLearnerBg: (bg: LearnerBackground) => void;
 }
 
-export interface WalletActions {
-  redeemCode: (code: string, clientRequestId: string) => { ok: boolean; status: number; message: string };
-}
-
 export interface SendLearnMessageOptions {
   codeContext?: CodeSandboxPayload;
   tier3Confirmed?: boolean;
@@ -142,7 +137,6 @@ export interface LearnActions {
     content: string,
     options?: SendLearnMessageOptions
   ) => Promise<SendLearnMessageResult>;
-  recoverInFlightRequest: (resolveAsSuccess: boolean) => void;
   cancelInFlightRequest: () => void;
   confirmViewTier3: () => Promise<void>;
 }
@@ -167,13 +161,11 @@ export interface ReviewActions {
 export interface DemoActions {
   setSimulatedChatOutcome: (outcome: MockChatOutcome) => void;
   toggleSampleDueMisconception: () => void;
-  togglePackRefundFrozen: () => void;
   resetAllMock: () => void;
 }
 
 export interface MatuClientAdapter {
   auth: AuthActions;
-  wallet: WalletActions;
   learn: LearnActions;
   review: ReviewActions;
   demo: DemoActions;

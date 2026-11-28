@@ -63,22 +63,28 @@ function parseNodeContext(raw: unknown): DynamicNodeContext | undefined {
     return undefined;
   }
   return {
-    domainTitle: typeof rec.domainTitle === "string" ? rec.domainTitle : undefined,
-    nodeTitle: rec.nodeTitle,
+    domainTitle: typeof rec.domainTitle === "string" ? rec.domainTitle.slice(0, 120) : undefined,
+    nodeTitle: rec.nodeTitle.slice(0, 200),
     coreObjectives: Array.isArray(rec.coreObjectives)
-      ? rec.coreObjectives.filter((v): v is string => typeof v === "string")
+      ? rec.coreObjectives
+          .filter((v): v is string => typeof v === "string")
+          .slice(0, 8)
+          .map((v) => v.slice(0, 300))
       : undefined,
-    dialectNotes: typeof rec.dialectNotes === "string" ? rec.dialectNotes : undefined,
+    dialectNotes: typeof rec.dialectNotes === "string" ? rec.dialectNotes.slice(0, 1000) : undefined,
     checkType:
       rec.checkType === "concept" ||
       rec.checkType === "boundary" ||
       rec.checkType === "application"
         ? rec.checkType
         : undefined,
-    promptToStudent: rec.promptToStudent,
-    misconceptionKey: typeof rec.misconceptionKey === "string" ? rec.misconceptionKey : undefined,
+    promptToStudent: rec.promptToStudent.slice(0, 2000),
+    misconceptionKey:
+      typeof rec.misconceptionKey === "string" ? rec.misconceptionKey.slice(0, 80) : undefined,
     misconceptionSummary:
-      typeof rec.misconceptionSummary === "string" ? rec.misconceptionSummary : undefined,
+      typeof rec.misconceptionSummary === "string"
+        ? rec.misconceptionSummary.slice(0, 500)
+        : undefined,
     completesNodeOnPass: Boolean(rec.completesNodeOnPass),
   };
 }
@@ -87,10 +93,10 @@ function parseCodeContext(raw: unknown): CodeSandboxContext | undefined {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
   const rec = raw as Record<string, unknown>;
   return {
-    language: typeof rec.language === "string" ? rec.language : undefined,
-    code: typeof rec.code === "string" ? rec.code : undefined,
-    output: typeof rec.output === "string" ? rec.output : undefined,
-    error: typeof rec.error === "string" ? rec.error : undefined,
+    language: typeof rec.language === "string" ? rec.language.slice(0, 40) : undefined,
+    code: typeof rec.code === "string" ? rec.code.slice(0, 8000) : undefined,
+    output: typeof rec.output === "string" ? rec.output.slice(0, 4000) : undefined,
+    error: typeof rec.error === "string" ? rec.error.slice(0, 2000) : undefined,
   };
 }
 
@@ -130,8 +136,8 @@ export async function handleChatRequest(request: Request): Promise<Response> {
     );
   }
 
-  const nodeCode = typeof body.nodeCode === "string" ? body.nodeCode.trim() : "";
-  const questionId = typeof body.questionId === "string" ? body.questionId.trim() : "";
+  const nodeCode = typeof body.nodeCode === "string" ? body.nodeCode.trim().slice(0, 80) : "";
+  const questionId = typeof body.questionId === "string" ? body.questionId.trim().slice(0, 80) : "";
   const message = typeof body.message === "string" ? body.message.trim() : "";
   const mode = body.mode === "review" ? "review" : "learn";
 
@@ -256,7 +262,8 @@ export async function handleChatRequest(request: Request): Promise<Response> {
         GUEST_SID_COOKIE_NAME,
         guestSid,
         60 * 60 * 24 * 30,
-        new URL(request.url).protocol === "https:"
+        new URL(request.url).protocol === "https:" ||
+          request.headers.get("x-forwarded-proto") === "https"
       )
     );
   }

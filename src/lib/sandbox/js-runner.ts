@@ -9,16 +9,68 @@ export interface JsExecutionResult {
 
 const DEFAULT_TIMEOUT_MS = 2_000;
 
+const WORKER_SOURCE = `
+self.onmessage = async (event) => {
+  const { runId, code } = event.data || {};
+  const logs = [];
+  const formatVal = (v) => {
+    if (typeof v === "string") return v;
+    if (v === undefined) return "undefined";
+    if (v === null) return "null";
+    try { return JSON.stringify(v); } catch { return String(v); }
+  };
+  const pushLog = (prefix, args) => {
+    if (logs.length >= 100) return;
+    const text = Array.from(args).map(formatVal).join(" ");
+    logs.push(prefix ? prefix + " " + text : text);
+  };
+  console.log = (...a) => pushLog("", a);
+  console.info = (...a) => pushLog("[info]", a);
+  console.warn = (...a) => pushLog("[warn]", a);
+  console.error = (...a) => pushLog("[error]", a);
+
+  let finished = false;
+  const done = (payload) => {
+    if (finished) return;
+    finished = true;
+    self.postMessage({ runId, logs, ...payload });
+  };
+
+  self.addEventListener("error", (ev) => {
+    done({ ok: false, error: ev.message || String(ev.error || "Runtime Error") });
+  });
+  self.addEventListener("unhandledrejection", (ev) => {
+    done({ ok: false, error: "UnhandledPromiseRejection: " + formatVal(ev.reason) });
+  });
+
+  try {
+    const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
+    const fn = new AsyncFunction(code);
+    const ret = await fn();
+    // 等一个宏任务节拍，让 setTimeout(..., 0) 与微任务先落地
+    await new Promise((r) => setTimeout(r, 40));
+    done({ ok: true, returnValue: ret === undefined ? undefined : formatVal(ret) });
+  } catch (err) {
+    done({
+      ok: false,
+      error: err && err.stack ? String(err.stack).split("\\n").slice(0, 4).join("\\n") : String(err),
+    });
+  }
+};
+`;
+
+const DOM_REFERENCE_PATTERN = /\b(document|window|navigator|localStorage|sessionStorage|alert|prompt)\b/;
+
 /**
- * 基于浏览器隔离 <iframe sandbox="allow-scripts"> + postMessage + 2s 超时强停的 JS 运行器：
- * - 不开启 allow-same-origin，隔离主页面 DOM / Cookie / Storage
- * - 捕获 console.log/warn/error、同步/异步异常与最终表达式结果
+ * 基于独立 Worker 线程 + 2s 超时 terminate 的 JS 运行器：
+ * - Worker 无 DOM / Cookie / Storage 访问面，天然隔离主页面
+ * - 同步死循环也能被主线程定时器准时强停（terminate 立即回收线程）
  */
 export function runJsInSandbox(
   code: string,
   timeoutMs = DEFAULT_TIMEOUT_MS
 ): Promise<JsExecutionResult> {
-  if (typeof window === "undefined" || typeof document === "undefined") {
+  if (typeof window === "undefined" || typeof Worker === "undefined") {
     return Promise.resolve({
       ok: false,
       logs: [],
@@ -41,19 +93,16 @@ export function runJsInSandbox(
   const runId = `jsrun-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
   return new Promise<JsExecutionResult>((resolve) => {
-    const iframe = document.createElement("iframe");
-    iframe.setAttribute("sandbox", "allow-scripts");
-    iframe.style.display = "none";
-    iframe.setAttribute("aria-hidden", "true");
-
+    const blobUrl = URL.createObjectURL(
+      new Blob([WORKER_SOURCE], { type: "text/javascript" })
+    );
+    const worker = new Worker(blobUrl);
     let settled = false;
 
     const cleanup = () => {
-      window.removeEventListener("message", onMessage);
       window.clearTimeout(timer);
-      if (iframe.parentNode) {
-        iframe.parentNode.removeChild(iframe);
-      }
+      worker.terminate();
+      URL.revokeObjectURL(blobUrl);
     };
 
     const finish = (result: JsExecutionResult) => {
@@ -73,8 +122,7 @@ export function runJsInSandbox(
       });
     }, timeoutMs);
 
-    const onMessage = (event: MessageEvent) => {
-      if (event.source !== iframe.contentWindow) return;
+    worker.onmessage = (event: MessageEvent) => {
       const data = event.data as {
         runId?: string;
         ok?: boolean;
@@ -84,80 +132,29 @@ export function runJsInSandbox(
       } | null;
       if (!data || data.runId !== runId) return;
 
+      let error = data.error;
+      if (!data.ok && error && DOM_REFERENCE_PATTERN.test(error)) {
+        error += "\n提示：JS 沙盒是纯逻辑运行环境（不含页面 DOM）。涉及 document / window 的代码可点击「把代码和运行结果发给导师」做推演分析。";
+      }
+
       finish({
         ok: Boolean(data.ok),
         logs: Array.isArray(data.logs) ? data.logs.slice(0, 100) : [],
         returnValue: data.returnValue,
-        error: data.error,
+        error,
         elapsedMs: Number((performance.now() - startedAt).toFixed(1)),
       });
     };
 
-    window.addEventListener("message", onMessage);
+    worker.onerror = (event: ErrorEvent) => {
+      finish({
+        ok: false,
+        logs: [],
+        error: event.message || "JS 沙盒 Worker 启动失败。",
+        elapsedMs: Number((performance.now() - startedAt).toFixed(1)),
+      });
+    };
 
-    const encodedCode = JSON.stringify(trimmed);
-    const encodedRunId = JSON.stringify(runId);
-
-    iframe.srcdoc = `<!doctype html>
-<html>
-<head><meta charset="utf-8"></head>
-<body>
-<script>
-(async () => {
-  const runId = ${encodedRunId};
-  const logs = [];
-  const formatVal = (v) => {
-    if (typeof v === "string") return v;
-    if (v === undefined) return "undefined";
-    if (v === null) return "null";
-    try { return JSON.stringify(v); } catch { return String(v); }
-  };
-  const pushLog = (prefix, args) => {
-    if (logs.length >= 100) return;
-    const text = Array.from(args).map(formatVal).join(" ");
-    logs.push(prefix ? prefix + " " + text : text);
-  };
-  console.log = (...a) => pushLog("", a);
-  console.info = (...a) => pushLog("[info]", a);
-  console.warn = (...a) => pushLog("[warn]", a);
-  console.error = (...a) => pushLog("[error]", a);
-
-  let finished = false;
-  const done = (payload) => {
-    if (finished) return;
-    finished = true;
-    parent.postMessage({ runId, logs, ...payload }, "*");
-  };
-
-  window.addEventListener("error", (ev) => {
-    done({ ok: false, error: ev.message || String(ev.error || "Runtime Error") });
-  });
-  window.addEventListener("unhandledrejection", (ev) => {
-    done({ ok: false, error: "UnhandledPromiseRejection: " + formatVal(ev.reason) });
-  });
-
-  try {
-    const userSource = ${encodedCode};
-    const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
-    const fn = new AsyncFunction(userSource);
-    const ret = await fn();
-    // Wait a tiny macrotask tick so setTimeout(..., 0) & microtasks flush cleanly
-    await new Promise((r) => setTimeout(r, 40));
-    done({
-      ok: true,
-      returnValue: ret === undefined ? undefined : formatVal(ret),
-    });
-  } catch (err) {
-    done({
-      ok: false,
-      error: err && err.stack ? String(err.stack).split("\\n").slice(0, 4).join("\\n") : String(err),
-    });
-  }
-})();
-</script>
-</body>
-</html>`;
-
-    document.body.appendChild(iframe);
+    worker.postMessage({ runId, code: trimmed });
   });
 }
