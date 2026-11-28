@@ -8,27 +8,30 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  ChevronDown,
   Code2,
   Compass,
   KeyRound,
   Layers,
   Loader2,
   Lock,
+  MessageSquarePlus,
   Search,
   Sparkles,
   Wand2,
   X,
 } from "lucide-react";
 import { DiagnosisLoadingOverlay } from "@/components/onboarding/DiagnosisLoadingOverlay";
-import { apiUrl } from "@/lib/api-url";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
 import { QuestionText } from "@/components/ui/QuestionText";
+import { apiUrl } from "@/lib/api-url";
 import type { PublicCourseTrackMeta } from "@/lib/curriculum-server";
 import {
   evaluatePresetAnswer,
-  ONBOARDING_DOMAIN_GROUPS,
+  getOnboardingDomainById,
   ONBOARDING_DOMAINS,
   type OnboardingDomainGroup,
   type OnboardingDomainSpec,
@@ -43,6 +46,8 @@ import type {
   UserLlmProvider,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+const SETUP_DRAFT_STORAGE_KEY = "matu.setup.draft.v1";
 
 interface ActiveQuizQuestion {
   id: string;
@@ -65,6 +70,21 @@ interface RoadmapApiResponse {
   nodeProgress: Record<string, NodeProgressState>;
   questionsByNode: Record<string, NodeQuestionPrompt[]>;
   starterCodeByNode: Record<string, string>;
+}
+
+interface SetupDraftPayload {
+  step: 1 | 2 | 3;
+  selectedDomainId: string;
+  selectedDomainTitle: string;
+  selectedDomainSummary: string;
+  selectedSandboxMode: SandboxMode;
+  selectedLanguage: string;
+  isPresetDomain: boolean;
+  quizQuestions: Omit<ActiveQuizQuestion, "presetSpec">[];
+  selectedOptions: Record<string, string>;
+  rationales: Record<string, string>;
+  learnerGoal: string;
+  generatedRoadmap: RoadmapApiResponse | null;
 }
 
 const CHECK_TYPE_STYLE: Record<
@@ -92,49 +112,51 @@ const CHECK_TYPE_STYLE: Record<
   },
 };
 
-const GROUP_THEME: Record<
-  OnboardingDomainGroup,
-  { pill: string; dot: string }
-> = {
-  "数据与存储": {
-    pill: "border-teal-line bg-teal-soft text-teal",
-    dot: "bg-teal",
-  },
-  "后端开发": {
-    pill: "border-brand-line bg-brand-soft text-brand-ink",
+const UI_DOMAIN_CATEGORIES = [
+  {
+    id: "backend-data" as const,
+    label: "后端与数据",
+    groups: ["数据与存储", "后端开发"] as readonly OnboardingDomainGroup[],
     dot: "bg-brand",
   },
-  "前端开发": {
-    pill: "border-info-line bg-info-soft text-info",
+  {
+    id: "frontend" as const,
+    label: "前端与交互",
+    groups: ["前端开发"] as readonly OnboardingDomainGroup[],
     dot: "bg-info",
   },
-  "系统与底层": {
-    pill: "border-warning-line bg-warning-soft text-warning",
-    dot: "bg-warning",
-  },
-  "计算机基础": {
-    pill: "border-violet-line bg-violet-soft text-violet",
+  {
+    id: "systems-cs" as const,
+    label: "系统与基础",
+    groups: ["系统与底层", "计算机基础"] as readonly OnboardingDomainGroup[],
     dot: "bg-violet",
   },
-  "AI 与工程": {
-    pill: "border-rose-line bg-rose-soft text-rose",
-    dot: "bg-rose",
+  {
+    id: "ai-eng" as const,
+    label: "AI 与工程",
+    groups: ["AI 与工程", "工程质量"] as readonly OnboardingDomainGroup[],
+    dot: "bg-teal",
   },
-  "工程质量": {
-    pill: "border-success-line bg-success-soft text-success",
-    dot: "bg-success",
-  },
+] as const;
+
+type DomainCategoryId = "all" | (typeof UI_DOMAIN_CATEGORIES)[number]["id"];
+
+const GROUP_DOT_MAP: Record<OnboardingDomainGroup, string> = {
+  "数据与存储": "bg-teal",
+  "后端开发": "bg-brand",
+  "前端开发": "bg-info",
+  "系统与底层": "bg-warning",
+  "计算机基础": "bg-violet",
+  "AI 与工程": "bg-rose",
+  "工程质量": "bg-success",
 };
 
 const SANDBOX_MODE_LABEL: Record<SandboxMode, string> = {
   sql: "SQLite 浏览器真跑",
   python: "Pyodide 浏览器真跑",
   js: "JS 沙盒真跑",
-  "ai-dry-run": "代码台 + AI 推演",
+  "ai-dry-run": "代码台 · AI 推演",
 };
-
-const CUSTOM_DOMAIN_GROUP = "其他领域（自定义）" as const;
-type DomainFilterGroup = "全部" | OnboardingDomainGroup | typeof CUSTOM_DOMAIN_GROUP;
 
 const CUSTOM_DOMAIN_EXAMPLES = [
   "Redis 缓存与高可用",
@@ -149,6 +171,45 @@ const WIZARD_STEPS = [
   { id: 2 as const, title: "3 题水平摸底", hint: "概念 · 边界 · 实战" },
   { id: 3 as const, title: "确认专属路线", hint: "生成前置知识树" },
 ] as const;
+
+function composeQuestionAnswer(optionText?: string, rationaleText?: string): string {
+  const opt = (optionText ?? "").trim();
+  const rat = (rationaleText ?? "").trim();
+  if (opt && rat) return `${opt}\n补充思路：${rat}`;
+  return opt || rat;
+}
+
+function splitSampleAnswer(
+  question: ActiveQuizQuestion,
+  sampleText: string
+): { option?: string; rationale: string } {
+  const lead = sampleText.trim().match(/^([A-D])(?:[.、,，):：\s]|$)/i)?.[1]?.toUpperCase();
+  const matchedOption = lead
+    ? question.options.find((opt) => opt.trim().toUpperCase().startsWith(`${lead}.`))
+    : undefined;
+  if (matchedOption) {
+    const rest = sampleText
+      .trim()
+      .slice(matchedOption.length)
+      .replace(/^[（(]/, "")
+      .replace(/[）)]$/, "")
+      .trim();
+    return { option: matchedOption, rationale: rest };
+  }
+  return { rationale: sampleText.trim() };
+}
+
+function hydrateQuestionsWithPreset(
+  domainId: string,
+  storedQuestions: Omit<ActiveQuizQuestion, "presetSpec">[]
+): ActiveQuizQuestion[] {
+  const domain = getOnboardingDomainById(domainId);
+  if (!domain) return storedQuestions;
+  return storedQuestions.map((q) => ({
+    ...q,
+    presetSpec: domain.questions.find((pq) => pq.id === q.id),
+  }));
+}
 
 export function LearningSetupWizard({
   embedded = false,
@@ -168,13 +229,20 @@ export function LearningSetupWizard({
   } = useLearnState();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [activeGroup, setActiveGroup] = useState<DomainFilterGroup>("全部");
+  const [activeCategory, setActiveCategory] = useState<DomainCategoryId>("all");
+  const [customPanelOpen, setCustomPanelOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [customDomainInput, setCustomDomainInput] = useState("");
+
   const searchInputRef = useRef<HTMLInputElement>(null);
   const customInputRef = useRef<HTMLInputElement>(null);
+  const errorAlertRef = useRef<HTMLDivElement>(null);
+  const simMenuRef = useRef<HTMLDivElement>(null);
+  const simTriggerRef = useRef<HTMLButtonElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
   const hasMountedStepRef = useRef(false);
+  const draftRestoredRef = useRef(false);
 
   const [selectedDomainId, setSelectedDomainId] = useState<string>("");
   const [selectedDomainTitle, setSelectedDomainTitle] = useState<string>("");
@@ -184,18 +252,117 @@ export function LearningSetupWizard({
   const [isPresetDomain, setIsPresetDomain] = useState(true);
 
   const [quizQuestions, setQuizQuestions] = useState<ActiveQuizQuestion[]>([]);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
+  const [rationales, setRationales] = useState<Record<string, string>>({});
+  const [expandedRationales, setExpandedRationales] = useState<Record<string, boolean>>({});
   const [learnerGoal, setLearnerGoal] = useState("");
   const [generatedRoadmap, setGeneratedRoadmap] = useState<RoadmapApiResponse | null>(null);
 
+  const [simMenuOpen, setSimMenuOpen] = useState(false);
+  const [confirmSwitchDomainOpen, setConfirmSwitchDomainOpen] = useState(false);
   const [loadingQuiz, setLoadingQuiz] = useState(false);
   const [loadingRoadmap, setLoadingRoadmap] = useState(false);
-  const [errorInfo, setErrorInfo] = useState<{ status?: number; message: string } | null>(null);
+  const [errorInfo, setErrorInfo] = useState<{
+    status?: number;
+    message: string;
+    retryAction?: "quiz" | "roadmap";
+  } | null>(null);
+  const [statusNote, setStatusNote] = useState<string | null>(null);
+  const [byokNotice, setByokNotice] = useState<{ text: string; retryAction?: "quiz" | "roadmap" } | null>(null);
 
   const [byokInput, setByokInput] = useState("");
   const [byokProvider, setByokProvider] = useState<UserLlmProvider>(userProvider);
 
-  // 每次步骤切换（如 2→3 生成专属路线完成）自动平滑滚回顶部，避免停留在页面底部错过上方路线预览
+  // 客户端恢复 sessionStorage 草稿（经 rAF 调度以避免首帧水合冲突与 effect 同步 setState，且不存储敏感 Key）
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => {
+      try {
+        const raw = window.sessionStorage.getItem(SETUP_DRAFT_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as SetupDraftPayload;
+          if (parsed && (parsed.step === 1 || parsed.step === 2 || parsed.step === 3)) {
+            setSelectedDomainId(parsed.selectedDomainId ?? "");
+            setSelectedDomainTitle(parsed.selectedDomainTitle ?? "");
+            setSelectedDomainSummary(parsed.selectedDomainSummary ?? "");
+            setSelectedSandboxMode(parsed.selectedSandboxMode ?? "ai-dry-run");
+            setSelectedLanguage(parsed.selectedLanguage ?? "text");
+            setIsPresetDomain(Boolean(parsed.isPresetDomain));
+            const hydratedQs = hydrateQuestionsWithPreset(
+              parsed.selectedDomainId ?? "",
+              Array.isArray(parsed.quizQuestions) ? parsed.quizQuestions : []
+            );
+            setQuizQuestions(hydratedQs);
+            setSelectedOptions(parsed.selectedOptions ?? {});
+            setRationales(parsed.rationales ?? {});
+            setLearnerGoal(parsed.learnerGoal ?? "");
+            setGeneratedRoadmap(parsed.generatedRoadmap ?? null);
+            if (parsed.step === 3 && parsed.generatedRoadmap) {
+              setStep(3);
+            } else if (parsed.step === 2 && hydratedQs.length === 3) {
+              setStep(2);
+            }
+          }
+        }
+      } catch {
+        /* 忽略受限存储或损坏草稿 */
+      } finally {
+        draftRestoredRef.current = true;
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
+
+  // 实时持久化向导进度到 sessionStorage
+  useEffect(() => {
+    if (!draftRestoredRef.current) return;
+    try {
+      const payload: SetupDraftPayload = {
+        step,
+        selectedDomainId,
+        selectedDomainTitle,
+        selectedDomainSummary,
+        selectedSandboxMode,
+        selectedLanguage,
+        isPresetDomain,
+        quizQuestions: quizQuestions.map((q) => ({
+          id: q.id,
+          checkType: q.checkType,
+          conceptTag: q.conceptTag,
+          prompt: q.prompt,
+          options: q.options,
+          sampleBeginnerAnswer: q.sampleBeginnerAnswer,
+          sampleProficientAnswer: q.sampleProficientAnswer,
+        })),
+        selectedOptions,
+        rationales,
+        learnerGoal,
+        generatedRoadmap,
+      };
+      window.sessionStorage.setItem(SETUP_DRAFT_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      /* 隐私模式忽略 */
+    }
+  }, [
+    step,
+    selectedDomainId,
+    selectedDomainTitle,
+    selectedDomainSummary,
+    selectedSandboxMode,
+    selectedLanguage,
+    isPresetDomain,
+    quizQuestions,
+    selectedOptions,
+    rationales,
+    learnerGoal,
+    generatedRoadmap,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
   useEffect(() => {
     if (!hasMountedStepRef.current) {
       hasMountedStepRef.current = true;
@@ -206,34 +373,71 @@ export function LearningSetupWizard({
   }, [step]);
 
   useEffect(() => {
-    if (searchOpen) {
-      searchInputRef.current?.focus();
-    }
+    if (searchOpen) searchInputRef.current?.focus();
   }, [searchOpen]);
 
   useEffect(() => {
-    if (step === 1 && activeGroup === CUSTOM_DOMAIN_GROUP) {
-      customInputRef.current?.focus();
-    }
-  }, [step, activeGroup]);
+    if (step === 1 && customPanelOpen) customInputRef.current?.focus();
+  }, [step, customPanelOpen]);
+
+  useEffect(() => {
+    if (!errorInfo) return;
+    errorAlertRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    errorAlertRef.current?.focus({ preventScroll: true });
+  }, [errorInfo]);
+
+  useEffect(() => {
+    if (!simMenuOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (simMenuRef.current && !simMenuRef.current.contains(event.target as Node)) {
+        setSimMenuOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSimMenuOpen(false);
+        window.requestAnimationFrame(() => simTriggerRef.current?.focus());
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [simMenuOpen]);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
-  const isCustomGroupSelected = activeGroup === CUSTOM_DOMAIN_GROUP;
+  const activeCategorySpec = UI_DOMAIN_CATEGORIES.find((c) => c.id === activeCategory) ?? null;
+
   const filteredDomains = normalizedQuery
     ? ONBOARDING_DOMAINS.filter((d) => {
         const haystack = `${d.title} ${d.tagline} ${d.group} ${d.scenario} ${d.language} ${d.id}`.toLowerCase();
         return haystack.includes(normalizedQuery);
       })
-    : isCustomGroupSelected
-      ? []
-      : activeGroup === "全部"
-        ? ONBOARDING_DOMAINS
-        : ONBOARDING_DOMAINS.filter((d) => d.group === activeGroup);
+    : activeCategorySpec
+      ? ONBOARDING_DOMAINS.filter((d) => activeCategorySpec.groups.includes(d.group))
+      : ONBOARDING_DOMAINS;
 
-  const answeredCount = quizQuestions.filter((q) => (answers[q.id] ?? "").trim().length > 0).length;
+  const answeredCount = quizQuestions.filter(
+    (q) => composeQuestionAnswer(selectedOptions[q.id], rationales[q.id]).length > 0
+  ).length;
+  const allQuestionsAnswered =
+    quizQuestions.length === 3 &&
+    quizQuestions.every((q) => composeQuestionAnswer(selectedOptions[q.id], rationales[q.id]).length > 0);
+
+  const handleCancelGeneration = () => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    setLoadingQuiz(false);
+    setLoadingRoadmap(false);
+    setStatusNote("已取消本次生成，你可以继续调整内容后重试。");
+  };
 
   const handleSelectPresetDomain = (domain: OnboardingDomainSpec) => {
     setErrorInfo(null);
+    setStatusNote(null);
+    setByokNotice(null);
     setSelectedDomainId(domain.id);
     setSelectedDomainTitle(domain.title);
     setSelectedDomainSummary(domain.tagline);
@@ -252,7 +456,9 @@ export function LearningSetupWizard({
         presetSpec: q,
       }))
     );
-    setAnswers({});
+    setSelectedOptions({});
+    setRationales({});
+    setExpandedRationales({});
     setGeneratedRoadmap(null);
     setStep(2);
   };
@@ -264,14 +470,21 @@ export function LearningSetupWizard({
       return;
     }
 
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setCustomDomainInput(trimmed);
     setErrorInfo(null);
+    setStatusNote(null);
+    setByokNotice(null);
     setLoadingQuiz(true);
     try {
       const keyCfg = getUserApiKeyConfig();
       const resp = await fetch(apiUrl("/api/onboarding"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           action: "generate_quiz",
           domainInput: trimmed,
@@ -292,6 +505,7 @@ export function LearningSetupWizard({
       if (!resp.ok || !data.quiz) {
         setErrorInfo({
           status: resp.status,
+          retryAction: "quiz",
           message: data.error?.message ?? "自定义领域摸底题生成失败，请稍后重试。",
         });
         return;
@@ -304,12 +518,24 @@ export function LearningSetupWizard({
       setSelectedLanguage(data.quiz.language);
       setIsPresetDomain(false);
       setQuizQuestions(data.quiz.questions);
-      setAnswers({});
+      setSelectedOptions({});
+      setRationales({});
+      setExpandedRationales({});
       setGeneratedRoadmap(null);
+      setCustomPanelOpen(false);
       setStep(2);
-    } catch {
-      setErrorInfo({ message: "网络异常，无法连接摸底出题接口，请稍后重试。" });
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
+      setErrorInfo({
+        retryAction: "quiz",
+        message: "网络异常，无法连接摸底出题接口，请稍后重试。",
+      });
     } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
       setLoadingQuiz(false);
     }
   };
@@ -320,31 +546,52 @@ export function LearningSetupWizard({
   };
 
   const fillAllSampleAnswers = (level: "beginner" | "proficient") => {
-    const next: Record<string, string> = {};
+    const nextOptions: Record<string, string> = {};
+    const nextRationales = { ...rationales };
+    let preservedCount = 0;
+
     for (const q of quizQuestions) {
-      next[q.id] = level === "beginner" ? q.sampleBeginnerAnswer : q.sampleProficientAnswer;
+      const sample = level === "beginner" ? q.sampleBeginnerAnswer : q.sampleProficientAnswer;
+      const parsed = splitSampleAnswer(q, sample);
+      if (parsed.option) {
+        nextOptions[q.id] = parsed.option;
+      } else if (!(rationales[q.id] ?? "").trim()) {
+        nextRationales[q.id] = parsed.rationale;
+      }
+      if ((rationales[q.id] ?? "").trim()) {
+        preservedCount += 1;
+      }
     }
-    setAnswers(next);
+
+    setSelectedOptions(nextOptions);
+    setRationales(nextRationales);
+    setSimMenuOpen(false);
     setErrorInfo(null);
+    setStatusNote(
+      preservedCount > 0
+        ? `已填入${level === "beginner" ? "零基础/典型误区" : "有基础/准确"}选项，并保留了你原有的手写思路。`
+        : `已一键填入${level === "beginner" ? "零基础/典型误区" : "有基础/准确"}示范作答。`
+    );
   };
 
-  const allQuestionsAnswered =
-    quizQuestions.length === 3 &&
-    quizQuestions.every((q) => (answers[q.id] ?? "").trim().length > 0);
-
-  const handleGenerateRoadmap = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const runRoadmapGeneration = async () => {
     if (!allQuestionsAnswered) {
-      setErrorInfo({ message: "请先完成全部 3 道水平摸底题（也可点击上方快捷模拟作答一键填入）。" });
+      setErrorInfo({ message: "请先完成全部 3 道水平摸底题（也可通过上方「快捷体验 ▾」一键模拟作答）。" });
       return;
     }
 
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setErrorInfo(null);
+    setStatusNote(null);
+    setByokNotice(null);
     setLoadingRoadmap(true);
     try {
       const keyCfg = getUserApiKeyConfig();
       const quizAnswers = quizQuestions.map((q) => {
-        const userAnswer = (answers[q.id] ?? "").trim();
+        const userAnswer = composeQuestionAnswer(selectedOptions[q.id], rationales[q.id]);
         return {
           questionId: q.id,
           checkType: q.checkType,
@@ -357,6 +604,7 @@ export function LearningSetupWizard({
       const resp = await fetch(apiUrl("/api/onboarding"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           action: "generate_roadmap",
           domainId: selectedDomainId,
@@ -377,6 +625,7 @@ export function LearningSetupWizard({
       if (!resp.ok || !data.roadmap) {
         setErrorInfo({
           status: resp.status,
+          retryAction: "roadmap",
           message: data.error?.message ?? "生成专属路线失败，请稍后重试。",
         });
         return;
@@ -384,11 +633,25 @@ export function LearningSetupWizard({
 
       setGeneratedRoadmap(data.roadmap);
       setStep(3);
-    } catch {
-      setErrorInfo({ message: "网络异常，生成路线失败，请检查网络后重试。" });
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
+      setErrorInfo({
+        retryAction: "roadmap",
+        message: "网络异常，生成路线失败，请检查网络后重试。",
+      });
     } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
       setLoadingRoadmap(false);
     }
+  };
+
+  const handleGenerateRoadmap = async (event: React.FormEvent) => {
+    event.preventDefault();
+    await runRoadmapGeneration();
   };
 
   const handleEnterWorkbench = () => {
@@ -406,6 +669,11 @@ export function LearningSetupWizard({
       questionsByNode: generatedRoadmap.questionsByNode,
       starterCodeByNode: generatedRoadmap.starterCodeByNode,
     });
+    try {
+      window.sessionStorage.removeItem(SETUP_DRAFT_STORAGE_KEY);
+    } catch {
+      /* 忽略 */
+    }
     if (onCompleted) {
       onCompleted();
     } else {
@@ -415,48 +683,153 @@ export function LearningSetupWizard({
 
   const handleApplyByok = () => {
     if (!byokInput.trim()) return;
+    const retryAction = errorInfo?.retryAction;
     setUserApiKey(byokInput.trim(), byokProvider);
     setByokInput("");
     setErrorInfo(null);
+    setByokNotice({
+      text: "已启用自备 API Key（仅存当前浏览器内存），可直接重新生成。",
+      retryAction,
+    });
+  };
+
+  const requestSwitchToStep1 = () => {
+    if (loadingQuiz || loadingRoadmap) return;
+    if (step === 2 && answeredCount > 0) {
+      setConfirmSwitchDomainOpen(true);
+      return;
+    }
+    setErrorInfo(null);
+    setStatusNote(null);
+    setStep(1);
+  };
+
+  const confirmSwitchToStep1 = () => {
+    setConfirmSwitchDomainOpen(false);
+    setErrorInfo(null);
+    setStatusNote(null);
+    setSelectedOptions({});
+    setRationales({});
+    setStep(1);
   };
 
   const handleReturnToStep = (target: 1 | 2 | 3) => {
     if (loadingQuiz || loadingRoadmap) return;
-    if (target < step) {
-      setErrorInfo(null);
-      setStep(target);
+    if (target >= step) return;
+    if (target === 1) {
+      requestSwitchToStep1();
+      return;
     }
+    setErrorInfo(null);
+    setStatusNote(null);
+    setStep(target);
   };
 
+  const handleOptionKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    question: ActiveQuizQuestion,
+    optIndex: number
+  ) => {
+    const total = question.options.length;
+    if (total === 0) return;
+    let nextIdx: number | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      nextIdx = (optIndex + 1) % total;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      nextIdx = (optIndex - 1 + total) % total;
+    }
+    if (nextIdx === null) return;
+    event.preventDefault();
+    const nextOpt = question.options[nextIdx];
+    setSelectedOptions((prev) => ({ ...prev, [question.id]: nextOpt }));
+    const group = event.currentTarget.closest('[role="radiogroup"]');
+    const radios = group?.querySelectorAll<HTMLButtonElement>('[role="radio"]');
+    radios?.[nextIdx]?.focus();
+  };
+
+  const activeStepMeta = WIZARD_STEPS.find((s) => s.id === step) ?? WIZARD_STEPS[0];
+
   return (
-    <div className={cn("w-full space-y-6", embedded ? "py-6 sm:py-8" : "")}>
-      {/* 全屏毛玻璃 + 高斯模糊进度卡片（诊断生成路线 / 自定义出题时弹出） */}
+    <div className={cn("w-full space-y-5 sm:space-y-6", embedded ? "py-4 sm:py-8" : "")}>
       <DiagnosisLoadingOverlay
         open={loadingRoadmap || loadingQuiz}
         mode={loadingRoadmap ? "roadmap" : "quiz"}
         domainTitle={loadingRoadmap ? selectedDomainTitle : customDomainInput.trim()}
         sandboxLabel={loadingRoadmap ? SANDBOX_MODE_LABEL[selectedSandboxMode] : undefined}
+        onCancel={handleCancelGeneration}
+        cancelAfterSec={12}
       />
 
-      {/* 顶部精简视觉横幅 + 步骤条 */}
-      <header className="relative isolate overflow-hidden rounded-2xl border border-hero-line/70 bg-hero-bg px-5 py-4 text-hero-ink shadow-elevated sm:px-6 sm:py-5">
+      <Dialog
+        open={confirmSwitchDomainOpen}
+        onClose={() => setConfirmSwitchDomainOpen(false)}
+        title="更换学习领域？"
+        description={`你已完成 ${answeredCount} / ${quizQuestions.length || 3} 题作答，返回重选领域将清空当前作答与手写思路。`}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setConfirmSwitchDomainOpen(false)}
+              className={buttonClass({ variant: "secondary", size: "md" })}
+            >
+              继续当前答题
+            </button>
+            <button
+              type="button"
+              onClick={confirmSwitchToStep1}
+              className={buttonClass({ variant: "danger", size: "md" })}
+            >
+              清空并重选领域
+            </button>
+          </>
+        }
+      />
+
+      {/* 顶部精简视觉横幅 + 扁平化步骤条 */}
+      <header className="relative isolate overflow-hidden rounded-2xl border border-hero-line/80 bg-hero-bg px-4 py-4 text-hero-ink shadow-elevated sm:px-6 sm:py-5">
         <div
           aria-hidden="true"
           className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_15%,var(--matu-hero-glow)_0%,transparent_58%),linear-gradient(135deg,var(--matu-hero-bg)_45%,var(--matu-hero-bg-end)_100%)]"
         />
 
         <div className="space-y-1">
-          <h1 className="font-display text-xl font-bold tracking-tight text-hero-ink sm:text-2xl">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-hero-ink sm:text-[28px]">
             定制你的专属学习路线
           </h1>
-          <p className="max-w-2xl text-xs leading-relaxed text-hero-ink-soft sm:text-sm">
-            选领域做 3 题摸底，AI 按你当前水平生成本阶段 5～6 个核心节点并匹配实时代码台。
-          </p>
+          {step === 1 && (
+            <p className="max-w-2xl text-xs leading-relaxed text-hero-ink-soft sm:text-sm">
+              选领域做 3 题摸底，AI 按你当前水平生成本阶段 5～6 个核心节点并匹配实时代码台。
+            </p>
+          )}
         </div>
 
+        {/* 移动端单行折叠进度条 */}
+        <div className="mt-3 flex items-center justify-between gap-2 border-t border-hero-line-soft/75 pt-2.5 sm:hidden">
+          <div className="flex min-w-0 items-center gap-2 text-xs">
+            <span className="num inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-hero-btn-bg font-mono text-[11px] font-bold text-hero-btn-ink">
+              {step}/3
+            </span>
+            <span className="truncate font-display font-semibold text-hero-ink">
+              {activeStepMeta.title}
+            </span>
+            <span className="hidden text-hero-ink-muted min-[380px]:inline">· {activeStepMeta.hint}</span>
+          </div>
+          {step > 1 && (
+            <button
+              type="button"
+              onClick={() => handleReturnToStep((step - 1) as 1 | 2)}
+              className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-control px-2 text-xs font-semibold text-hero-ink-accent hover:bg-hero-quote"
+            >
+              <ArrowLeft aria-hidden="true" className="size-3.5" />
+              上一步
+            </button>
+          )}
+        </div>
+
+        {/* 桌面/平板端横向轻分割步进条（无嵌套边框卡） */}
         <ol
           aria-label="定制步骤"
-          className="mt-4 grid grid-cols-1 gap-2 border-t border-hero-line-soft/75 pt-3.5 sm:grid-cols-3 sm:gap-3"
+          className="mt-4 hidden grid-cols-3 divide-x divide-hero-line-soft/75 overflow-hidden rounded-xl border border-hero-line-soft/80 bg-hero-panel/55 sm:grid"
         >
           {WIZARD_STEPS.map((item) => {
             const isCurrent = step === item.id;
@@ -471,7 +844,7 @@ export function LearningSetupWizard({
                     isCurrent
                       ? "border-hero-btn-bg bg-hero-btn-bg text-hero-btn-ink"
                       : isDone
-                        ? "border-hero-dot-2 bg-hero-dot-2/20 text-hero-dot-2"
+                        ? "border-hero-dot-2 bg-hero-dot-2/15 text-hero-dot-2"
                         : "border-hero-line bg-hero-panel/60 text-hero-ink-muted"
                   )}
                 >
@@ -499,17 +872,15 @@ export function LearningSetupWizard({
                   <button
                     type="button"
                     onClick={() => handleReturnToStep(item.id)}
-                    className="group/step flex w-full items-center gap-3 rounded-xl border border-hero-dot-2/45 bg-hero-panel/85 px-3.5 py-2.5 text-hero-ink transition-colors hover:border-hero-ink-accent hover:bg-hero-quote"
+                    className="group/step flex h-full w-full items-center gap-3 px-4 py-2.5 text-hero-ink transition-colors hover:bg-hero-quote"
                   >
                     {inner}
                   </button>
                 ) : (
                   <div
                     className={cn(
-                      "flex items-center gap-3 rounded-xl border px-3.5 py-2.5 transition-colors",
-                      isCurrent
-                        ? "border-hero-ink-accent bg-hero-quote shadow-xs text-hero-ink"
-                        : "border-hero-line-soft/70 bg-hero-panel/45 text-hero-ink-muted"
+                      "flex h-full items-center gap-3 px-4 py-2.5 transition-colors",
+                      isCurrent ? "bg-hero-quote text-hero-ink" : "text-hero-ink-muted"
                     )}
                   >
                     {inner}
@@ -521,104 +892,166 @@ export function LearningSetupWizard({
         </ol>
       </header>
 
+      {byokNotice && (
+        <Alert
+          tone="success"
+          role="status"
+          actions={
+            byokNotice.retryAction ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const action = byokNotice.retryAction;
+                  setByokNotice(null);
+                  if (action === "quiz") {
+                    void triggerCustomQuizGeneration(customDomainInput);
+                  } else {
+                    void runRoadmapGeneration();
+                  }
+                }}
+                className={buttonClass({ variant: "success", size: "sm" })}
+              >
+                <Sparkles aria-hidden="true" className="size-3.5" />
+                立即重试生成
+              </button>
+            ) : null
+          }
+        >
+          <p>{byokNotice.text}</p>
+        </Alert>
+      )}
+
+      {statusNote && !errorInfo && (
+        <Alert
+          tone="info"
+          role="status"
+          actions={
+            <button
+              type="button"
+              onClick={() => setStatusNote(null)}
+              aria-label="关闭提示"
+              className="rounded p-1 text-info hover:bg-info/10"
+            >
+              <X aria-hidden="true" className="size-3.5" />
+            </button>
+          }
+        >
+          <p>{statusNote}</p>
+        </Alert>
+      )}
+
       {errorInfo && (
-        <Alert tone="danger" role="alert">
-          <p>{errorInfo.message}</p>
-          {(errorInfo.status === 402 || errorInfo.status === 429 || errorInfo.status === 503) && (
-            <details className="mt-3 rounded-control border border-line bg-surface p-3 text-ink">
-              <summary className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-brand-ink">
-                <KeyRound aria-hidden="true" className="size-3.5" />
-                展开填入自备 API Key（仅存当前浏览器内存，绝不落盘）
-              </summary>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <select
-                  aria-label="选择模型服务商"
-                  value={byokProvider}
-                  onChange={(e) => setByokProvider(e.target.value as UserLlmProvider)}
-                  className="h-9 rounded-control border border-line bg-canvas px-2.5 text-xs text-ink"
-                >
-                  <option value="dashscope">阿里云百炼（DashScope）</option>
-                  <option value="deepseek">DeepSeek</option>
-                </select>
-                <input
-                  type="password"
-                  value={byokInput}
-                  onChange={(e) => setByokInput(e.target.value)}
-                  placeholder="sk-..."
-                  className="h-9 w-full min-w-0 rounded-control border border-line bg-canvas px-3 font-mono text-xs text-ink sm:w-auto sm:min-w-[14rem] sm:flex-1"
-                />
-                <button
-                  type="button"
-                  onClick={handleApplyByok}
-                  className={buttonClass({ size: "sm" })}
-                >
-                  启用本次透传
-                </button>
-                {hasUserApiKey && (
+        <div ref={errorAlertRef} tabIndex={-1} className="outline-none">
+          <Alert tone="danger" role="alert">
+            <p>{errorInfo.message}</p>
+            {(errorInfo.status === 402 || errorInfo.status === 429 || errorInfo.status === 503) && (
+              <details className="mt-3 rounded-control border border-line bg-surface p-3 text-ink">
+                <summary className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-brand-ink">
+                  <KeyRound aria-hidden="true" className="size-3.5" />
+                  展开填入自备 API Key（仅存当前浏览器内存，绝不落盘）
+                </summary>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="选择模型服务商"
+                    value={byokProvider}
+                    onChange={(e) => setByokProvider(e.target.value as UserLlmProvider)}
+                    className="h-10 rounded-control border border-line bg-canvas px-2.5 text-xs text-ink"
+                  >
+                    <option value="dashscope">阿里云百炼（DashScope）</option>
+                    <option value="deepseek">DeepSeek</option>
+                  </select>
+                  <input
+                    type="password"
+                    aria-label="自备 API Key"
+                    value={byokInput}
+                    onChange={(e) => setByokInput(e.target.value)}
+                    placeholder="sk-..."
+                    className="h-10 w-full min-w-0 rounded-control border border-line bg-canvas px-3 font-mono text-xs text-ink sm:w-auto sm:min-w-[14rem] sm:flex-1"
+                  />
                   <button
                     type="button"
-                    onClick={clearUserApiKey}
-                    className={buttonClass({ variant: "ghost", size: "sm" })}
+                    onClick={handleApplyByok}
+                    className={buttonClass({ size: "md" })}
                   >
-                    清除密钥
+                    启用本次透传
                   </button>
-                )}
-              </div>
-            </details>
-          )}
-        </Alert>
+                  {hasUserApiKey && (
+                    <button
+                      type="button"
+                      onClick={clearUserApiKey}
+                      className={buttonClass({ variant: "ghost", size: "md" })}
+                    >
+                      清除密钥
+                    </button>
+                  )}
+                </div>
+              </details>
+            )}
+          </Alert>
+        </div>
       )}
 
       {/* STEP 1: 选择学习领域 */}
       {step === 1 && (
-        <section className="matu-enter space-y-6" aria-label="选择学习领域">
-          {/* 分类筛选承托槽 + 领域搜索 */}
-          <div className="matu-glass-soft rounded-2xl border border-line/90 p-2.5 shadow-card">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="领域分类筛选">
-                {(["全部", ...ONBOARDING_DOMAIN_GROUPS, CUSTOM_DOMAIN_GROUP] as const).map((group) => {
-                  const isSelected = !normalizedQuery && activeGroup === group;
-                  const isCustomPill = group === CUSTOM_DOMAIN_GROUP;
-                  const theme =
-                    group === "全部" || isCustomPill ? null : GROUP_THEME[group];
+        <section className="matu-enter space-y-5" aria-label="选择学习领域">
+          {/* 单行横滑分类筛选 + 并排紧凑搜索 */}
+          <div className="matu-glass-soft rounded-2xl border border-line/90 p-2 shadow-card sm:p-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div
+                className="flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto [scrollbar-width:none] md:flex-wrap [&::-webkit-scrollbar]:hidden"
+                role="group"
+                aria-label="领域分类筛选"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveCategory("all");
+                    if (searchQuery) setSearchQuery("");
+                  }}
+                  className={cn(
+                    "inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill border px-3.5 py-1.5 font-display text-[13px] font-semibold transition-[background-color,border-color,color,box-shadow] duration-150 md:min-h-9",
+                    !normalizedQuery && activeCategory === "all"
+                      ? "border-brand bg-brand text-on-brand shadow-xs"
+                      : "border-transparent bg-surface/85 text-ink-muted hover:border-line-strong hover:bg-surface hover:text-ink"
+                  )}
+                >
+                  <span>全部 ({ONBOARDING_DOMAINS.length})</span>
+                </button>
+
+                {UI_DOMAIN_CATEGORIES.map((cat) => {
+                  const isSelected = !normalizedQuery && activeCategory === cat.id;
                   return (
                     <button
-                      key={group}
+                      key={cat.id}
                       type="button"
                       onClick={() => {
-                        setActiveGroup(group);
+                        setActiveCategory(cat.id);
+                        setCustomPanelOpen(false);
                         if (searchQuery) setSearchQuery("");
                       }}
                       className={cn(
-                        "inline-flex items-center gap-1.5 rounded-pill border px-3.5 py-1.5 font-display text-[13px] font-semibold transition-[background-color,border-color,color,box-shadow] duration-150",
+                        "inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill border px-3.5 py-1.5 font-display text-[13px] font-semibold transition-[background-color,border-color,color,box-shadow] duration-150 md:min-h-9",
                         isSelected
                           ? "border-brand bg-brand text-on-brand shadow-xs"
-                          : isCustomPill
-                            ? "border-brand-line/90 bg-brand-soft/75 text-brand-ink hover:border-brand hover:bg-brand-soft"
-                            : "border-transparent bg-surface/85 text-ink-muted hover:border-line-strong hover:bg-surface hover:text-ink"
+                          : "border-transparent bg-surface/85 text-ink-muted hover:border-line-strong hover:bg-surface hover:text-ink"
                       )}
                     >
-                      {isCustomPill ? (
-                        <Compass aria-hidden="true" className="size-3.5 shrink-0" />
-                      ) : theme ? (
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            "size-2 rounded-full",
-                            isSelected ? "bg-on-brand/85" : theme.dot
-                          )}
-                        />
-                      ) : null}
-                      <span>{group === "全部" ? `全部领域 (${ONBOARDING_DOMAINS.length})` : group}</span>
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "size-2 rounded-full",
+                          isSelected ? "bg-on-brand/85" : cat.dot
+                        )}
+                      />
+                      <span>{cat.label}</span>
                     </button>
                   );
                 })}
               </div>
 
-              {/* 紧凑领域搜索控件：平时呈现小搜索图标，点击展开输入框 */}
               <div className="flex shrink-0 items-center">
                 {searchOpen || searchQuery ? (
-                  <div className="flex items-center gap-1.5 rounded-pill border border-brand-line bg-surface px-3 py-1 shadow-xs focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
+                  <div className="flex h-10 items-center gap-1.5 rounded-pill border border-brand-line bg-surface px-3 shadow-xs focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20 md:h-9">
                     <Search aria-hidden="true" className="size-3.5 shrink-0 text-brand-ink" />
                     <input
                       ref={searchInputRef}
@@ -631,9 +1064,9 @@ export function LearningSetupWizard({
                           setSearchOpen(false);
                         }
                       }}
-                      placeholder="搜索领域或语言，如 SQL / Rust..."
+                      placeholder="搜学科/语言..."
                       aria-label="搜索学习领域"
-                      className="w-44 bg-transparent text-[13px] text-ink placeholder:text-ink-subtle focus:outline-none sm:w-56"
+                      className="w-28 bg-transparent text-[13px] text-ink placeholder:text-ink-subtle focus:outline-none sm:w-44 md:w-52"
                     />
                     <button
                       type="button"
@@ -642,7 +1075,7 @@ export function LearningSetupWizard({
                         setSearchOpen(false);
                       }}
                       aria-label="关闭搜索"
-                      className="inline-flex size-5 items-center justify-center rounded-full text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
+                      className="inline-flex size-6 items-center justify-center rounded-full text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink"
                     >
                       <X aria-hidden="true" className="size-3.5" />
                     </button>
@@ -653,7 +1086,7 @@ export function LearningSetupWizard({
                     onClick={() => setSearchOpen(true)}
                     aria-label="搜索学习领域"
                     title="搜索学习领域"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-pill border border-line bg-surface/90 text-ink-muted shadow-xs transition-colors hover:border-brand-line hover:bg-brand-soft hover:text-brand-ink"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-pill border border-line bg-surface/90 text-ink-muted shadow-xs transition-colors hover:border-brand-line hover:bg-brand-soft hover:text-brand-ink md:h-9 md:w-9"
                   >
                     <Search aria-hidden="true" className="size-4" />
                   </button>
@@ -681,18 +1114,29 @@ export function LearningSetupWizard({
             )}
           </div>
 
-          {/* 当点击「其他领域（自定义）」分类时，直接在顶部高亮展示自定义输入卡片 */}
-          {isCustomGroupSelected && !normalizedQuery && (
+          {/* 展开的自定义领域表单 */}
+          {customPanelOpen && !normalizedQuery && (
             <form
               onSubmit={handleGenerateCustomQuiz}
-              className="matu-enter rounded-2xl border-2 border-dashed border-brand bg-gradient-to-br from-brand-soft/85 via-surface/90 to-teal-soft/60 p-5 shadow-elevated backdrop-blur-md sm:p-6"
+              className="matu-enter rounded-2xl border-2 border-dashed border-brand bg-gradient-to-br from-brand-soft/85 via-surface/90 to-teal-soft/50 p-5 shadow-elevated backdrop-blur-md sm:p-6"
             >
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="flex size-8 items-center justify-center rounded-control bg-brand text-on-brand shadow-xs">
-                  <Compass aria-hidden="true" className="size-4" />
-                </span>
-                <span className="font-display text-base font-bold text-ink">其他领域（自定义输入）</span>
-                <Badge tone="brand">AI 现场出 3 题</Badge>
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="flex size-8 items-center justify-center rounded-control bg-brand text-on-brand shadow-xs">
+                    <Compass aria-hidden="true" className="size-4" />
+                  </span>
+                  <span className="font-display text-base font-bold text-ink">自定义学习方向</span>
+                  <Badge tone="brand">AI 现场出 3 题</Badge>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCustomPanelOpen(false)}
+                  aria-label="收起自定义方向"
+                  className="inline-flex min-h-9 items-center gap-1 rounded-control px-2.5 text-xs font-medium text-ink-muted hover:bg-surface hover:text-ink"
+                >
+                  <X aria-hidden="true" className="size-3.5" />
+                  收起
+                </button>
               </div>
               <p className="mt-2 text-xs leading-relaxed text-ink-muted sm:text-[13.5px]">
                 输入任意计算机或技术方向，AI 将即时为你生成 3 道阶梯诊断题并编排专属知识树与练习代码。
@@ -705,12 +1149,13 @@ export function LearningSetupWizard({
                   value={customDomainInput}
                   onChange={(e) => setCustomDomainInput(e.target.value)}
                   placeholder="输入你想学习的技术领域，例如：Redis 缓存与高可用"
+                  aria-label="输入自定义技术领域"
                   className="min-h-11 w-full min-w-0 rounded-control border border-brand-line/80 bg-surface px-4 text-sm text-ink shadow-xs placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none sm:w-auto sm:min-w-[16rem] sm:flex-1"
                 />
                 <button
                   type="submit"
                   disabled={loadingQuiz || !customDomainInput.trim()}
-                  className={buttonClass({ size: "lg", className: "shadow-brand" })}
+                  className={buttonClass({ size: "lg", className: "w-full shadow-brand sm:w-auto" })}
                 >
                   {loadingQuiz ? (
                     <>
@@ -732,7 +1177,7 @@ export function LearningSetupWizard({
                     key={example}
                     type="button"
                     onClick={() => setCustomDomainInput(example)}
-                    className="rounded-pill border border-line bg-surface/90 px-2.5 py-1 text-xs font-medium text-ink-muted transition-colors hover:border-brand hover:bg-brand-soft hover:text-brand-ink"
+                    className="min-h-8 rounded-pill border border-line bg-surface/90 px-2.5 py-1 text-xs font-medium text-ink-muted transition-colors hover:border-brand hover:bg-brand-soft hover:text-brand-ink"
                   >
                     {example}
                   </button>
@@ -755,7 +1200,7 @@ export function LearningSetupWizard({
                   type="button"
                   disabled={loadingQuiz}
                   onClick={() => void triggerCustomQuizGeneration(searchQuery.trim())}
-                  className={buttonClass({ size: "md", className: "shadow-brand" })}
+                  className={buttonClass({ size: "lg", className: "shadow-brand" })}
                 >
                   {loadingQuiz ? (
                     <>
@@ -775,7 +1220,7 @@ export function LearningSetupWizard({
                     setSearchQuery("");
                     setSearchOpen(false);
                   }}
-                  className={buttonClass({ variant: "secondary", size: "md" })}
+                  className={buttonClass({ variant: "secondary", size: "lg" })}
                 >
                   返回查看全部领域
                 </button>
@@ -783,11 +1228,11 @@ export function LearningSetupWizard({
             </div>
           )}
 
-          {/* 14 大领域精简卡片网格：去冗余胶囊与厚底槽，保留轻量分类 + 标题 + 简介 */}
+          {/* 3×5 领域卡网格：14 大领域 + 第 15 张虚线自定义卡 */}
           {filteredDomains.length > 0 && (
-            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
               {filteredDomains.map((domain) => {
-                const theme = GROUP_THEME[domain.group];
+                const dotClass = GROUP_DOT_MAP[domain.group];
                 const isRealSandbox = domain.sandboxMode !== "ai-dry-run";
                 return (
                   <button
@@ -796,17 +1241,22 @@ export function LearningSetupWizard({
                     onClick={() => handleSelectPresetDomain(domain)}
                     className="matu-glass-strong group relative flex h-full flex-col justify-between rounded-2xl border border-line/90 p-4 text-left shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand/55 hover:shadow-elevated motion-safe:hover:-translate-y-0.5 sm:p-5"
                   >
-                    <div>
+                    <div className="w-full">
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="inline-flex items-center gap-1.5 font-medium text-ink-subtle">
-                          <span className={cn("size-2 rounded-full", theme.dot)} aria-hidden="true" />
+                          <span className={cn("size-2 rounded-full", dotClass)} aria-hidden="true" />
                           {domain.group}
                         </span>
-                        {isRealSandbox && (
-                          <span className="rounded-pill bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success">
-                            {domain.sandboxLabel}
-                          </span>
-                        )}
+                        <span
+                          className={cn(
+                            "rounded-pill px-2 py-0.5 text-[11px] font-medium",
+                            isRealSandbox
+                              ? "bg-success-soft text-success"
+                              : "border border-line/80 bg-surface-muted text-ink-muted"
+                          )}
+                        >
+                          {isRealSandbox ? domain.sandboxLabel : "代码台 · AI 推演"}
+                        </span>
                       </div>
 
                       <h2 className="mt-2.5 flex items-center justify-between gap-2 font-display text-[16.5px] font-bold tracking-tight text-ink transition-colors group-hover:text-brand-ink">
@@ -816,52 +1266,57 @@ export function LearningSetupWizard({
                           className="size-4 shrink-0 text-ink-subtle/70 transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-brand-ink"
                         />
                       </h2>
-                      <p className="mt-1.5 line-clamp-2 text-[13.5px] leading-relaxed text-ink-muted">
+                      <p className="mt-1.5 line-clamp-2 text-[13.5px] leading-relaxed [text-wrap:pretty] text-ink-muted">
                         {domain.tagline}
+                      </p>
+                      <p className="mt-2 truncate border-t border-line/60 pt-2 text-[11.5px] text-ink-subtle">
+                        适用：{domain.scenario}
                       </p>
                     </div>
                   </button>
                 );
               })}
-            </div>
-          )}
 
-          {/* 底部紧凑自定义输入条 */}
-          {!isCustomGroupSelected && (!normalizedQuery || filteredDomains.length > 0) && (
-            <form
-              onSubmit={handleGenerateCustomQuiz}
-              className="matu-glass-soft flex flex-col gap-3 rounded-2xl border border-dashed border-brand-line/90 p-4 sm:flex-row sm:items-center sm:px-5"
-            >
-              <div className="flex shrink-0 items-center gap-2 text-sm font-semibold text-ink">
-                <Compass aria-hidden="true" className="size-4 text-brand-ink" />
-                <span>想学其他方向？</span>
-              </div>
-              <input
-                type="text"
-                maxLength={80}
-                value={customDomainInput}
-                onChange={(e) => setCustomDomainInput(e.target.value)}
-                placeholder="输入任意主题，如 Redis / Docker / 编译原理"
-                className="min-h-10 w-full min-w-0 rounded-control border border-line bg-surface px-3.5 text-sm text-ink placeholder:text-ink-subtle focus:border-brand focus:outline-none sm:flex-1"
-              />
-              <button
-                type="submit"
-                disabled={loadingQuiz || !customDomainInput.trim()}
-                className={buttonClass({ size: "md", className: "shrink-0 whitespace-nowrap" })}
-              >
-                {loadingQuiz ? (
-                  <>
-                    <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-                    生成中...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles aria-hidden="true" className="size-4" />
-                    自定义出题
-                  </>
-                )}
-              </button>
-            </form>
+              {/* 第 15 张网格卡：自定义领域入口（非搜索态展示，填平 3×5 网格） */}
+              {!normalizedQuery && (
+                <button
+                  type="button"
+                  onClick={() => setCustomPanelOpen(true)}
+                  className={cn(
+                    "group relative flex h-full flex-col justify-between rounded-2xl border-2 border-dashed p-4 text-left transition-[border-color,background-color,box-shadow,transform] duration-200 motion-safe:hover:-translate-y-0.5 sm:p-5",
+                    customPanelOpen
+                      ? "border-brand bg-brand-soft/65 shadow-elevated"
+                      : "border-brand-line bg-brand-soft/35 hover:border-brand hover:bg-brand-soft/60 hover:shadow-card"
+                  )}
+                >
+                  <div className="w-full">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-brand-ink">
+                        <Compass aria-hidden="true" className="size-3.5" />
+                        其他技术方向
+                      </span>
+                      <span className="rounded-pill border border-brand-line bg-surface px-2 py-0.5 text-[11px] font-medium text-brand-ink">
+                        AI 现场出 3 题
+                      </span>
+                    </div>
+
+                    <h2 className="mt-2.5 flex items-center justify-between gap-2 font-display text-[16.5px] font-bold tracking-tight text-brand-ink">
+                      <span>输入自定义领域</span>
+                      <ArrowRight
+                        aria-hidden="true"
+                        className="size-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
+                      />
+                    </h2>
+                    <p className="mt-1.5 line-clamp-2 text-[13.5px] leading-relaxed [text-wrap:pretty] text-ink-muted">
+                      想学 Redis、Docker、编译原理或分布式？输入主题即时生成摸底题与专属路线。
+                    </p>
+                    <p className="mt-2 truncate border-t border-brand-line/60 pt-2 text-[11.5px] text-ink-subtle">
+                      点击展开输入框 · 支持任意编程或 CS 主题
+                    </p>
+                  </div>
+                </button>
+              )}
+            </div>
           )}
         </section>
       )}
@@ -869,8 +1324,8 @@ export function LearningSetupWizard({
       {/* STEP 2: 3 题水平摸底 */}
       {step === 2 && (
         <form onSubmit={handleGenerateRoadmap} className="matu-enter space-y-5">
-          {/* 当前已选领域主信息栏 + 高辨识度「更换学习领域」按钮 */}
-          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-brand-line bg-gradient-to-r from-brand-soft/85 via-surface/88 to-surface/88 p-4 shadow-elevated backdrop-blur-md md:flex-row md:items-center md:px-6 md:py-5">
+          {/* 当前已选领域主信息栏 + 更换领域 & 收拢后的快捷体验下拉 */}
+          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-brand-line bg-gradient-to-r from-brand-soft/85 via-surface/90 to-surface/90 p-4 shadow-elevated backdrop-blur-md md:flex-row md:items-center md:px-6 md:py-5">
             <div className="flex min-w-0 items-start gap-3.5">
               <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand shadow-xs">
                 <Compass aria-hidden="true" className="size-5" />
@@ -879,59 +1334,112 @@ export function LearningSetupWizard({
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="font-display text-lg font-bold text-ink">{selectedDomainTitle}</h2>
                   <Badge tone={isPresetDomain ? "success" : "brand"}>
-                    {isPresetDomain ? "本地秒出题 · 0 模型消耗" : "AI 自定义摸底题"}
+                    {isPresetDomain ? "本地秒出题 · 0 消耗" : "AI 自定义摸底题"}
                   </Badge>
                   <Badge tone="info">{SANDBOX_MODE_LABEL[selectedSandboxMode]}</Badge>
                 </div>
-                <p className="text-xs leading-relaxed text-ink-muted sm:text-[13px]">
+                <p className="text-xs leading-relaxed [text-wrap:pretty] text-ink-muted sm:text-[13px]">
                   {selectedDomainSummary}
                 </p>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setErrorInfo(null);
-                setStep(1);
-              }}
-              className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-control border-2 border-brand/45 bg-surface px-4 font-display text-sm font-semibold text-brand-ink shadow-card transition-[background-color,border-color,color,box-shadow,transform] duration-150 hover:border-brand hover:bg-brand hover:text-on-brand hover:shadow-elevated motion-safe:active:scale-[0.98] md:w-auto"
-            >
-              <ArrowLeftRight aria-hidden="true" className="size-4" />
-              更换学习领域
-            </button>
-          </div>
+            <div className="flex flex-wrap items-center gap-2 md:shrink-0">
+              <div ref={simMenuRef} className="relative">
+                <button
+                  ref={simTriggerRef}
+                  type="button"
+                  aria-expanded={simMenuOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setSimMenuOpen((prev) => !prev)}
+                  className={buttonClass({
+                    variant: "secondary",
+                    size: "md",
+                    className: "min-h-10 gap-1.5 text-[13px]",
+                  })}
+                >
+                  <Wand2 aria-hidden="true" className="size-3.5 text-warning" />
+                  <span>快捷体验</span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={cn("size-3.5 text-ink-subtle transition-transform", simMenuOpen && "rotate-180")}
+                  />
+                </button>
 
-          {/* 评委/体验者快捷模拟作答工具条（暖琥珀辅助色，与领域栏和题卡明确区分） */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-line bg-warning-soft/65 px-4 py-3 shadow-card backdrop-blur-md sm:px-5">
-            <div className="flex items-center gap-2 text-xs font-semibold text-warning sm:text-[13.5px]">
-              <Wand2 aria-hidden="true" className="size-4 shrink-0" />
-              <span>想快速对比不同起点的定制路线？一键模拟 3 题作答：</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
+                {simMenuOpen && (
+                  <div
+                    role="menu"
+                    aria-label="快捷模拟作答菜单"
+                    className="matu-enter absolute top-full left-0 z-30 mt-2 w-64 rounded-card border border-line bg-surface p-2 text-left shadow-pop md:right-0 md:left-auto"
+                  >
+                    <p className="px-2.5 py-1 text-[11px] font-medium text-ink-subtle">
+                      评委 / 体验者快速填入示范作答（保留已手写思路）
+                    </p>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => fillAllSampleAnswers("beginner")}
+                      className="mt-1 flex min-h-10 w-full items-center gap-2 rounded-control px-2.5 py-2 text-left text-xs font-semibold text-warning transition-colors hover:bg-warning-soft"
+                    >
+                      <span>一键填入：零基础 / 典型误区</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => fillAllSampleAnswers("proficient")}
+                      className="flex min-h-10 w-full items-center gap-2 rounded-control px-2.5 py-2 text-left text-xs font-semibold text-success transition-colors hover:bg-success-soft"
+                    >
+                      <span>一键填入：有基础 / 回答准确</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
               <button
                 type="button"
-                onClick={() => fillAllSampleAnswers("beginner")}
-                className="rounded-pill border border-warning-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-warning shadow-xs transition-colors hover:bg-warning hover:text-white"
+                onClick={requestSwitchToStep1}
+                className={buttonClass({
+                  variant: "secondary",
+                  size: "md",
+                  className: "min-h-10 flex-1 whitespace-nowrap border-brand-line text-brand-ink hover:border-brand hover:bg-brand-soft md:flex-none",
+                })}
               >
-                一键填入：零基础 / 典型误区
-              </button>
-              <button
-                type="button"
-                onClick={() => fillAllSampleAnswers("proficient")}
-                className="rounded-pill border border-success-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-success shadow-xs transition-colors hover:bg-success hover:text-on-success"
-              >
-                一键填入：有基础 / 回答准确
+                <ArrowLeftRight aria-hidden="true" className="size-4" />
+                更换学习领域
               </button>
             </div>
           </div>
 
-          {/* 3 道阶梯摸底题卡片（克制边框 + 序号徽章 + 层次分明选项与底槽） */}
+          {/* 吸顶进度与明确消耗提示条 */}
+          <div className="matu-navbar-glass sticky top-2 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line/90 px-4 py-2.5 shadow-card md:top-[calc(var(--nav-h)+0.5rem)]">
+            <div className="flex items-center gap-2.5">
+              <span
+                className={cn(
+                  "num inline-flex items-center gap-1.5 rounded-pill border px-2.5 py-0.5 font-mono text-xs font-semibold",
+                  allQuestionsAnswered
+                    ? "border-success-line bg-success-soft text-success"
+                    : "border-warning-line bg-warning-soft text-warning"
+                )}
+              >
+                {allQuestionsAnswered && <CheckCircle2 aria-hidden="true" className="size-3.5" />}
+                已完成 {answeredCount} / {quizQuestions.length || 3} 题
+              </span>
+              <span className="text-xs text-ink-muted">
+                本地摸底 <strong className="font-semibold text-ink">0 消耗</strong> · 提交生成路线计{" "}
+                <strong className="font-semibold text-ink">1 轮</strong> AI
+              </span>
+            </div>
+          </div>
+
+          {/* 3 道阶梯摸底题卡片 */}
           <div className="space-y-5">
             {quizQuestions.map((question, idx) => {
               const style = CHECK_TYPE_STYLE[question.checkType];
-              const currentAnswer = answers[question.id] ?? "";
-              const isAnswered = currentAnswer.trim().length > 0;
+              const currentOption = selectedOptions[question.id] ?? "";
+              const currentRationale = rationales[question.id] ?? "";
+              const isAnswered = composeQuestionAnswer(currentOption, currentRationale).length > 0;
+              const isRationaleOpen = Boolean(expandedRationales[question.id] || currentRationale.trim());
+
               return (
                 <article
                   key={question.id}
@@ -940,13 +1448,12 @@ export function LearningSetupWizard({
                     isAnswered ? "border-brand-line" : "border-line/90"
                   )}
                 >
-                  {/* 独立浅底标题条：让 Q1 / Q2 / Q3 每题卡片一目了然 */}
                   <div
                     className={cn(
-                      "flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5 transition-colors sm:px-6",
+                      "flex flex-wrap items-center justify-between gap-2.5 border-b px-5 py-3 transition-colors sm:px-6",
                       isAnswered
-                        ? "border-brand/40 bg-brand/[0.20] dark:border-brand/35 dark:bg-brand/[0.22]"
-                        : "border-brand/25 bg-brand/[0.13] dark:border-brand-line/80 dark:bg-brand/[0.14]"
+                        ? "border-brand/35 bg-brand/[0.14] dark:bg-brand/[0.18]"
+                        : "border-line bg-surface-muted/75"
                     )}
                   >
                     <div className="flex flex-wrap items-center gap-2.5">
@@ -962,67 +1469,50 @@ export function LearningSetupWizard({
                       <span className="text-xs font-semibold text-ink-muted">
                         {question.conceptTag}
                       </span>
-                      {isAnswered && (
-                        <span className="inline-flex items-center gap-1 rounded-pill border border-success-line bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success">
-                          <CheckCircle2 aria-hidden="true" className="size-3" />
-                          已作答
-                        </span>
-                      )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setAnswers((prev) => ({
-                            ...prev,
-                            [question.id]: question.sampleBeginnerAnswer,
-                          }))
-                        }
-                        className="rounded-chip border border-warning-line/70 bg-surface/90 px-2.5 py-1 text-[11px] font-medium text-warning transition-colors hover:bg-warning-soft"
-                      >
-                        填误区示例
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setAnswers((prev) => ({
-                            ...prev,
-                            [question.id]: question.sampleProficientAnswer,
-                          }))
-                        }
-                        className="rounded-chip border border-success-line/70 bg-surface/90 px-2.5 py-1 text-[11px] font-medium text-success transition-colors hover:bg-success-soft"
-                      >
-                        填准确示例
-                      </button>
-                    </div>
+                    {isAnswered && (
+                      <span className="inline-flex items-center gap-1 rounded-pill border border-success-line bg-success-soft px-2.5 py-0.5 text-[11px] font-semibold text-success">
+                        <CheckCircle2 aria-hidden="true" className="size-3" />
+                        已作答
+                      </span>
+                    )}
                   </div>
 
                   <div className="p-5 sm:p-6">
-                    <div className="text-[15px] leading-relaxed font-medium text-ink sm:text-base">
+                    <div
+                      id={`quiz-stem-${idx}`}
+                      className="text-[15px] leading-relaxed font-medium text-ink sm:text-base"
+                    >
                       <QuestionText text={question.prompt} />
                     </div>
 
-                    <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-                      {question.options.map((opt) => {
+                    <div
+                      role="radiogroup"
+                      aria-labelledby={`quiz-stem-${idx}`}
+                      className="mt-4 grid gap-2.5 sm:grid-cols-2"
+                    >
+                      {question.options.map((opt, optIndex) => {
                         const optLetter = opt.trim().match(/^([A-E])(?:[.、,，):：\s]|$)/i)?.[1]?.toUpperCase();
-                        const ansLetter = currentAnswer
+                        const ansLetter = currentOption
                           .trim()
                           .match(/^([A-E])(?:[.、,，):：\s]|$)/i)?.[1]
                           ?.toUpperCase();
                         const selected =
-                          currentAnswer === opt ||
+                          currentOption === opt ||
                           (Boolean(optLetter) && Boolean(ansLetter) && optLetter === ansLetter);
                         return (
                           <button
                             key={opt}
                             type="button"
-                            aria-pressed={selected}
+                            role="radio"
+                            aria-checked={selected}
                             onClick={() =>
-                              setAnswers((prev) => ({ ...prev, [question.id]: opt }))
+                              setSelectedOptions((prev) => ({ ...prev, [question.id]: opt }))
                             }
+                            onKeyDown={(e) => handleOptionKeyDown(e, question, optIndex)}
                             className={cn(
-                              "flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-left text-xs leading-relaxed transition-[background-color,border-color,color,box-shadow] duration-150 sm:text-sm",
+                              "flex min-h-11 items-start gap-2.5 rounded-xl border px-3.5 py-3 text-left text-xs leading-relaxed transition-[background-color,border-color,color,box-shadow] duration-150 sm:text-sm",
                               selected
                                 ? "border-brand bg-brand-soft/85 font-semibold text-brand-ink shadow-xs ring-1 ring-brand/25"
                                 : "border-line bg-surface-muted/55 text-ink-muted hover:border-brand-line hover:bg-surface hover:text-ink hover:shadow-xs"
@@ -1041,24 +1531,39 @@ export function LearningSetupWizard({
                       })}
                     </div>
 
-                    <div className="mt-4 rounded-xl border border-line/85 bg-surface-muted/50 p-3.5">
-                      <label
-                        htmlFor={`quiz-answer-${idx}`}
-                        className="block text-xs font-semibold text-ink-muted"
-                      >
-                        你的判断与理由（点击上方选项，或补充你的真实想法与不确定点）
-                      </label>
-                      <textarea
-                        id={`quiz-answer-${idx}`}
-                        rows={3}
-                        maxLength={800}
-                        value={currentAnswer}
-                        onChange={(e) =>
-                          setAnswers((prev) => ({ ...prev, [question.id]: e.target.value }))
-                        }
-                        placeholder="选一项或用一两句话说明你的思路（不确定的地方直接写出来，路线会更精准）"
-                        className="matu-autogrow mt-2 block min-h-[4.75rem] w-full rounded-control border border-line bg-surface px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
-                      />
+                    <div className="mt-4 border-t border-line/70 pt-3">
+                      {!isRationaleOpen ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedRationales((prev) => ({ ...prev, [question.id]: true }))
+                          }
+                          className="inline-flex min-h-10 items-center gap-1.5 rounded-control px-2.5 text-xs font-semibold text-brand-ink transition-colors hover:bg-brand-soft"
+                        >
+                          <MessageSquarePlus aria-hidden="true" className="size-3.5" />
+                          + 补充思路或不确定点（选填）
+                        </button>
+                      ) : (
+                        <div className="space-y-1.5">
+                          <label
+                            htmlFor={`quiz-rationale-${idx}`}
+                            className="block text-xs font-semibold text-ink-muted"
+                          >
+                            你的补充思路或不确定点（切换上方选项不会覆盖这里的手写内容）
+                          </label>
+                          <textarea
+                            id={`quiz-rationale-${idx}`}
+                            rows={2}
+                            maxLength={800}
+                            value={currentRationale}
+                            onChange={(e) =>
+                              setRationales((prev) => ({ ...prev, [question.id]: e.target.value }))
+                            }
+                            placeholder="选填：写下你的推理过程或拿不准的地方，AI 会据此把路线起点定得更准"
+                            className="matu-autogrow block min-h-[4.25rem] w-full rounded-control border border-line bg-surface px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
                 </article>
@@ -1066,8 +1571,8 @@ export function LearningSetupWizard({
             })}
           </div>
 
-          {/* 底部行动收口卡：补充目标 + 完成度进度 + 高亮诊断按钮 */}
-          <div className="rounded-2xl border border-brand-line/80 bg-gradient-to-r from-surface/88 via-surface/88 to-brand-soft/55 p-5 shadow-elevated backdrop-blur-md sm:p-6">
+          {/* 底部行动收口卡 */}
+          <div className="rounded-2xl border border-brand-line/80 bg-gradient-to-r from-surface/90 via-surface/90 to-brand-soft/55 p-5 shadow-elevated backdrop-blur-md sm:p-6">
             <label htmlFor="learner-goal" className="block font-display text-sm font-bold text-ink">
               补充学习目标（选填）
             </label>
@@ -1080,7 +1585,14 @@ export function LearningSetupWizard({
               placeholder="如：期中考试 / 校招面试 / 课程项目"
               className="mt-2 h-11 w-full rounded-control border border-line bg-surface px-3.5 text-sm text-ink shadow-xs placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
             />
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-4">
+
+            {errorInfo && (
+              <p role="alert" className="mt-3 text-xs font-medium text-danger">
+                提交遇到问题：{errorInfo.message}（详见页面顶部说明与自备 Key 入口）
+              </p>
+            )}
+
+            <div className="mt-5 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-2.5">
                 <span
                   className={cn(
@@ -1097,8 +1609,8 @@ export function LearningSetupWizard({
                 </span>
                 <span className="text-xs text-ink-muted sm:text-[13px]">
                   {allQuestionsAnswered
-                    ? "全部作答就绪，点击立即诊断并编排你的专属知识树"
-                    : "完成全部 3 题后即可生成（也可使用上方一键模拟作答）"}
+                    ? "全部作答就绪，点击生成你的专属知识树"
+                    : "完成全部 3 题后即可生成（也可使用顶部「快捷体验」）"}
                 </span>
               </div>
 
@@ -1108,7 +1620,7 @@ export function LearningSetupWizard({
                 className={buttonClass({
                   size: "lg",
                   className: cn(
-                    "font-display text-[15px] font-semibold",
+                    "w-full font-display text-[15px] font-semibold sm:w-auto",
                     allQuestionsAnswered && !loadingRoadmap ? "shadow-brand" : ""
                   ),
                 })}
@@ -1151,20 +1663,11 @@ export function LearningSetupWizard({
                 </span>
               </div>
 
-              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-display text-xl font-bold text-ink sm:text-2xl">
-                  {generatedRoadmap.track.title}
-                </h2>
-                <button
-                  type="button"
-                  onClick={handleEnterWorkbench}
-                  className={buttonClass({ size: "md", className: "font-display font-semibold shadow-brand" })}
-                >
-                  进入苏格拉底学习工作台
-                  <ArrowRight aria-hidden="true" className="size-4" />
-                </button>
-              </div>
-              <p className="mt-3 rounded-xl border border-brand-line/70 border-l-4 border-l-brand bg-brand-soft/45 px-4 py-3.5 text-sm leading-relaxed text-ink">
+              <h2 className="mt-3.5 font-display text-xl font-bold text-ink sm:text-2xl">
+                {generatedRoadmap.track.title}
+              </h2>
+
+              <p className="mt-3 rounded-xl border border-brand-line/75 bg-brand-soft/45 px-4 py-3.5 text-sm leading-relaxed text-ink">
                 {generatedRoadmap.diagnosisSummary}
               </p>
               <p className="mt-2.5 text-xs leading-relaxed text-ink-subtle">
@@ -1233,20 +1736,19 @@ export function LearningSetupWizard({
                   );
                 })}
               </ol>
-
             </div>
           </div>
 
-          {/* 居中收窄悬浮操作岛（移动端与桌面端均保持单行同心全胶囊，移动端紧凑图标+精简主文案避免换行且与右下角滚动按钮完全错开） */}
+          {/* 居中收窄悬浮操作岛（保留清晰短文本标签且热区 >= 40px） */}
           <div className="pointer-events-none sticky bottom-4 z-20 flex justify-center sm:bottom-5">
-            <div className="matu-navbar-glass pointer-events-auto flex w-fit max-w-[calc(100vw-2rem)] flex-nowrap items-center justify-center gap-1.5 rounded-full border border-line-strong/40 p-1.5 shadow-[0_18px_40px_-14px_rgba(15,23,42,0.3)] ring-1 ring-white/30 sm:gap-2 dark:ring-white/10">
+            <div className="matu-navbar-glass pointer-events-auto flex w-fit max-w-[calc(100vw-1.5rem)] flex-nowrap items-center justify-center gap-1.5 rounded-full border border-line-strong/40 p-1.5 shadow-[0_18px_40px_-14px_rgba(15,23,42,0.3)] ring-1 ring-white/30 sm:gap-2 dark:ring-white/10">
               <button
                 type="button"
                 onClick={handleEnterWorkbench}
                 className={buttonClass({
                   size: "md",
                   className:
-                    "h-9 whitespace-nowrap rounded-full px-4 font-display text-[13px] font-semibold shadow-brand sm:h-10 sm:px-5 sm:text-[14px]",
+                    "h-10 whitespace-nowrap rounded-full px-4 font-display text-[13.5px] font-semibold shadow-brand sm:px-5 sm:text-[14px]",
                 })}
               >
                 <span className="sm:hidden">进入工作台</span>
@@ -1258,29 +1760,27 @@ export function LearningSetupWizard({
                 <button
                   type="button"
                   onClick={() => setStep(2)}
-                  aria-label="修改摸底作答"
-                  title="修改摸底作答"
                   className={buttonClass({
                     variant: "ghost",
                     size: "md",
-                    className: "h-9 w-9 rounded-full p-0 sm:h-10 sm:w-auto sm:px-3.5 sm:text-[13.5px]",
+                    className: "h-10 whitespace-nowrap rounded-full px-2.5 text-xs font-medium sm:px-3.5 sm:text-[13.5px]",
                   })}
                 >
-                  <ArrowLeft aria-hidden="true" className="size-4 sm:size-3.5" />
+                  <ArrowLeft aria-hidden="true" className="size-3.5" />
+                  <span className="sm:hidden">重答</span>
                   <span className="hidden sm:inline">修改作答</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setStep(1)}
-                  aria-label="更换学习领域"
-                  title="更换学习领域"
+                  onClick={requestSwitchToStep1}
                   className={buttonClass({
                     variant: "ghost",
                     size: "md",
-                    className: "h-9 w-9 rounded-full p-0 sm:h-10 sm:w-auto sm:px-3.5 sm:text-[13.5px]",
+                    className: "h-10 whitespace-nowrap rounded-full px-2.5 text-xs font-medium sm:px-3.5 sm:text-[13.5px]",
                   })}
                 >
-                  <ArrowLeftRight aria-hidden="true" className="size-4 sm:size-3.5" />
+                  <ArrowLeftRight aria-hidden="true" className="size-3.5" />
+                  <span className="sm:hidden">换领域</span>
                   <span className="hidden sm:inline">更换领域</span>
                 </button>
               </div>

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { CheckCircle2, Clock, Loader2, Sparkles } from "lucide-react";
+import { CheckCircle2, Clock, Loader2, Sparkles, XCircle } from "lucide-react";
+import { buttonClass } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
 interface OverlayStage {
@@ -62,16 +63,32 @@ function DiagnosisLoadingCard({
   mode,
   domainTitle,
   sandboxLabel,
+  onCancel,
+  cancelAfterSec = 12,
 }: {
   mode: "roadmap" | "quiz";
   domainTitle: string;
   sandboxLabel?: string;
+  onCancel?: () => void;
+  cancelAfterSec?: number;
 }) {
   const [elapsedMs, setElapsedMs] = useState(0);
+  const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
+    const previousActive = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     document.body.style.overflow = "hidden";
+
+    const backgroundNodes: HTMLElement[] = [];
+    for (const child of Array.from(document.body.children)) {
+      if (child instanceof HTMLElement && !child.hasAttribute("data-diagnosis-portal") && !child.inert) {
+        child.inert = true;
+        backgroundNodes.push(child);
+      }
+    }
+
+    cardRef.current?.focus({ preventScroll: true });
 
     const startedAt = Date.now();
     const timer = window.setInterval(() => {
@@ -81,11 +98,16 @@ function DiagnosisLoadingCard({
     return () => {
       window.clearInterval(timer);
       document.body.style.overflow = previousOverflow;
+      for (const node of backgroundNodes) {
+        node.inert = false;
+      }
+      previousActive?.focus?.({ preventScroll: true });
     };
   }, []);
 
   const elapsedSec = elapsedMs / 1000;
   const displaySec = Math.floor(elapsedSec);
+  const showCancel = Boolean(onCancel && displaySec >= cancelAfterSec);
   const stages = mode === "roadmap" ? ROADMAP_STAGES : QUIZ_STAGES;
 
   const activeStageIndex = stages.reduce((acc, stage, index) => {
@@ -103,6 +125,7 @@ function DiagnosisLoadingCard({
 
   const overlay = (
     <div
+      data-diagnosis-portal="true"
       role="dialog"
       aria-modal="true"
       aria-live="polite"
@@ -117,7 +140,11 @@ function DiagnosisLoadingCard({
       />
 
       {/* 屏幕正中央毛玻璃进度提示卡片 */}
-      <div className="matu-overlay-card relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto rounded-2xl border border-line-strong/40 bg-surface/95 shadow-modal backdrop-blur-xl">
+      <div
+        ref={cardRef}
+        tabIndex={-1}
+        className="matu-overlay-card relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto rounded-2xl border border-line-strong/40 bg-surface/95 shadow-modal backdrop-blur-xl outline-none"
+      >
         <div className="space-y-5 p-5 sm:p-6">
           {/* 头部图标 + 标题 + 实时计时 */}
           <div className="flex items-start gap-4">
@@ -237,14 +264,26 @@ function DiagnosisLoadingCard({
             })}
           </ol>
 
-          {/* 底部提示区 */}
-          <div className="rounded-xl border border-line bg-surface-muted/75 px-3.5 py-2.5 text-xs leading-relaxed text-ink-muted">
+          {/* 底部提示区 + 超时可取消出口 */}
+          <div className="space-y-3 rounded-xl border border-line bg-surface-muted/75 px-3.5 py-2.5 text-xs leading-relaxed text-ink-muted">
             {displaySec >= 15 ? (
-              <span className="font-medium text-brand-ink">
-                AI 正在精排各节点苏格拉底引导题与初始代码骨架，马上就绪，请耐心等待片刻（无需刷新页面）。
-              </span>
+              <p className="font-medium text-brand-ink">
+                AI 正在精排各节点苏格拉底引导题与初始代码骨架，马上就绪，请耐心等待片刻；若等待过久可先取消并返回修改。
+              </p>
             ) : (
-              <span>{SOCRATIC_TIPS[tipIndex]}</span>
+              <p>{SOCRATIC_TIPS[tipIndex]}</p>
+            )}
+            {showCancel && onCancel && (
+              <div className="flex items-center justify-end border-t border-line/70 pt-2">
+                <button
+                  type="button"
+                  onClick={onCancel}
+                  className={buttonClass({ variant: "secondary", size: "sm", className: "min-h-10" })}
+                >
+                  <XCircle aria-hidden="true" className="size-3.5" />
+                  取消并返回修改
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -264,11 +303,15 @@ export function DiagnosisLoadingOverlay({
   mode,
   domainTitle,
   sandboxLabel,
+  onCancel,
+  cancelAfterSec,
 }: {
   open: boolean;
   mode: "roadmap" | "quiz";
   domainTitle: string;
   sandboxLabel?: string;
+  onCancel?: () => void;
+  cancelAfterSec?: number;
 }) {
   if (!open) return null;
   return (
@@ -277,6 +320,8 @@ export function DiagnosisLoadingOverlay({
       mode={mode}
       domainTitle={domainTitle}
       sandboxLabel={sandboxLabel}
+      onCancel={onCancel}
+      cancelAfterSec={cancelAfterSec}
     />
   );
 }
