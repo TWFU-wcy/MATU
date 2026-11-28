@@ -1263,17 +1263,14 @@ export function LearningSetupWizard({
                         </span>
                       </div>
 
-                      <h2 className="mt-2.5 flex items-center justify-between gap-2 font-display text-[17px] font-bold tracking-tight text-ink transition-colors group-hover:text-brand-ink">
+                      <h2 className="mt-3 flex items-center justify-between gap-2 font-display text-xl font-bold tracking-tight text-ink transition-colors group-hover:text-brand-ink">
                         <span>{domain.title}</span>
                         <ArrowRight
                           aria-hidden="true"
-                          className="size-4 shrink-0 text-ink-subtle/70 transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-brand-ink"
+                          className="size-[18px] shrink-0 text-ink-subtle/70 transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-brand-ink"
                         />
                       </h2>
-                      <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed [text-wrap:pretty] text-ink-muted">
-                        {domain.tagline}
-                      </p>
-                      <p className="mt-2.5 truncate border-t border-line/60 pt-2 text-[13px] text-ink-subtle">
+                      <p className="mt-3 truncate border-t border-line/60 pt-2.5 text-[13px] text-ink-subtle">
                         适用：{domain.scenario}
                       </p>
                     </div>
@@ -1304,17 +1301,14 @@ export function LearningSetupWizard({
                       </span>
                     </div>
 
-                    <h2 className="mt-2.5 flex items-center justify-between gap-2 font-display text-[17px] font-bold tracking-tight text-brand-ink">
+                    <h2 className="mt-3 flex items-center justify-between gap-2 font-display text-xl font-bold tracking-tight text-brand-ink">
                       <span>输入自定义领域</span>
                       <ArrowRight
                         aria-hidden="true"
-                        className="size-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
+                        className="size-[18px] shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
                       />
                     </h2>
-                    <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed [text-wrap:pretty] text-ink-muted">
-                      想学 Redis、Docker、编译原理或分布式？输入主题即时生成摸底题与专属路线。
-                    </p>
-                    <p className="mt-2 truncate border-t border-brand-line/60 pt-2 text-[11.5px] text-ink-subtle">
+                    <p className="mt-3 truncate border-t border-brand-line/60 pt-2.5 text-[11.5px] text-ink-subtle">
                       点击展开输入框 · 支持任意编程或 CS 主题
                     </p>
                   </div>
