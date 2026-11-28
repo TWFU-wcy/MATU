@@ -27,12 +27,15 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Textarea } from "@/components/ui/Field";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { QuestionText } from "@/components/ui/QuestionText";
+import { T } from "@/components/ui/T";
 import {
   buildReviewHintScaffold,
   buildReviewSampleAnswer,
   getMistakeLabel,
 } from "@/lib/review-sample-answers";
 import type { ActiveReviewState } from "@/lib/state/client-adapter";
+import { localizeNodeTitle } from "@/lib/curriculum-en";
+import { useLocale } from "@/lib/i18n/locale";
 import { IS_DEMO_MODE } from "@/lib/state/demo-config";
 import { useDemoControls, useIsHydrated, useLearnState, useReviewState } from "@/lib/state/hooks";
 import type { MisconceptionItem, UserLlmProvider } from "@/lib/types";
@@ -41,10 +44,10 @@ import { cn } from "@/lib/utils";
 const REVIEW_DRAFTS_KEY = "matu.review.drafts.v1";
 
 const REVIEW_STAGES = [
-  { days: 1, label: "1 天", fullLabel: "次日" },
-  { days: 3, label: "3 天", fullLabel: "3 天" },
-  { days: 7, label: "7 天", fullLabel: "7 天" },
-  { days: 14, label: "14 天", fullLabel: "14 天" },
+  { days: 1, labelZh: "1 天", labelEn: "1 day", fullZh: "次日", fullEn: "next day" },
+  { days: 3, labelZh: "3 天", labelEn: "3 days", fullZh: "3 天", fullEn: "3 days" },
+  { days: 7, labelZh: "7 天", labelEn: "7 days", fullZh: "7 天", fullEn: "7 days" },
+  { days: 14, labelZh: "14 天", labelEn: "14 days", fullZh: "14 天", fullEn: "14 days" },
 ] as const;
 
 function ReviewVerdictBadge({ review }: { review: ActiveReviewState }) {
@@ -52,7 +55,7 @@ function ReviewVerdictBadge({ review }: { review: ActiveReviewState }) {
     return (
       <Badge tone="success">
         <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" />
-        已消除误区
+        <T zh="已消除误区" en="Misconception cleared" />
       </Badge>
     );
   }
@@ -60,14 +63,14 @@ function ReviewVerdictBadge({ review }: { review: ActiveReviewState }) {
     return (
       <Badge tone="danger">
         <XCircle aria-hidden="true" className="h-3.5 w-3.5" />
-        未消除误区
+        <T zh="未消除误区" en="Not cleared yet" />
       </Badge>
     );
   }
   return (
     <Badge tone="warning">
       <AlertTriangle aria-hidden="true" className="h-3.5 w-3.5" />
-      证据不足 · 次日再来
+      <T zh="证据不足 · 次日再来" en="Not enough evidence · retry tomorrow" />
     </Badge>
   );
 }
@@ -81,10 +84,11 @@ function StageStepperTrack({
   previousDays?: number;
   highlightUpgrade?: boolean;
 }) {
+  const en = useLocale() === "en";
   return (
     <div
       className="flex flex-wrap items-center gap-1 text-[11px]"
-      aria-label={`复习间隔阶梯：当前 ${currentDays} 天`}
+      aria-label={en ? `Review interval ladder: currently ${currentDays} days` : `复习间隔阶梯：当前 ${currentDays} 天`}
     >
       {REVIEW_STAGES.map((stage, idx) => {
         const isCurrent = stage.days === currentDays;
@@ -119,6 +123,9 @@ function StageStepperTrack({
 }
 
 export default function ReviewPage() {
+  const locale = useLocale();
+  const en = locale === "en";
+  const tx = (zh: string, enText: string) => (en ? enText : zh);
   const isHydrated = useIsHydrated();
   const {
     guestMaxTurns,
@@ -213,16 +220,25 @@ export default function ReviewPage() {
       }
     > = {};
     for (const item of visibleList) {
-      const sample = buildReviewSampleAnswer(item);
+      const sample = buildReviewSampleAnswer(item, en);
       map[item.id] = {
-        scaffold: buildReviewHintScaffold(item),
+        scaffold: buildReviewHintScaffold(item, en),
         sampleText: sample.text,
         isExactMatch: sample.isExactMatch,
-        mistakeLabel: getMistakeLabel(item.mistakeKey),
+        mistakeLabel: getMistakeLabel(item.mistakeKey, en),
       };
     }
     return map;
-  }, [visibleList]);
+  }, [visibleList, en]);
+
+  const localizeReviewDate = (label: string | null | undefined): string => {
+    if (!label) return en ? "scheduled" : "已排期";
+    if (!en) return label;
+    if (label === "今日到期") return "Due today";
+    if (label === "次日") return "Next day";
+    const days = label.match(/^(\d+)\s*天后$/);
+    return days ? `In ${days[1]} days` : label;
+  };
 
   const isReviewing = activeReview?.status === "running";
   const shouldHighlightByok =
@@ -239,7 +255,13 @@ export default function ReviewPage() {
     setUserApiKey(byokInput.trim(), byokProvider);
     setByokInput("");
     setByokOpen(false);
-    setFeedback({ ok: true, text: "已启用自备 API Key（仅存当前内存，刷新页面即失效）。" });
+    setFeedback({
+        ok: true,
+        text: tx(
+          "已启用自备 API Key（仅存当前内存，刷新页面即失效）。",
+          "Your own API key is active (memory only; gone after refresh)."
+        ),
+      });
   };
 
   const applyDraftWithUndo = (itemId: string, nextText: string) => {
@@ -252,13 +274,13 @@ export default function ReviewPage() {
   };
 
   const handleInsertScaffold = (item: MisconceptionItem) => {
-    const scaffold = helperCache[item.id]?.scaffold ?? buildReviewHintScaffold(item);
+    const scaffold = helperCache[item.id]?.scaffold ?? buildReviewHintScaffold(item, en);
     applyDraftWithUndo(item.id, scaffold);
   };
 
   const handleDemoSample = (item: MisconceptionItem, force = false) => {
     const current = (draftAnswers[item.id] ?? "").trim();
-    const sampleText = helperCache[item.id]?.sampleText ?? buildReviewSampleAnswer(item).text;
+    const sampleText = helperCache[item.id]?.sampleText ?? buildReviewSampleAnswer(item, en).text;
     if (current && current !== sampleText.trim() && !force) {
       setPendingOverwriteId(item.id);
       return;
@@ -290,7 +312,11 @@ export default function ReviewPage() {
         res.code === 503 ||
         res.code === 404;
       if (isPreflight) {
-        setFeedback({ ok: false, code: res.code, text: res.message ?? "提交失败，请稍后重试。" });
+        setFeedback({
+        ok: false,
+        code: res.code,
+        text: res.message ?? tx("提交失败，请稍后重试。", "Submission failed. Please try again."),
+      });
         if (res.code === 402 || res.code === 429 || res.code === 503) {
           setByokOpen(true);
         }
@@ -342,17 +368,29 @@ export default function ReviewPage() {
         >
           <div className="min-w-0">
             <h1 className="font-display text-2xl font-bold tracking-tight text-hero-ink sm:text-[28px]">
-              盲区复习中心
+              <T zh="盲区复习中心" en="Blind-spot review" />
             </h1>
             <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm leading-relaxed text-hero-ink-soft sm:text-[15.5px]">
               <span>
-                写出<strong className="font-semibold text-hero-ink">修正后的判断与依据</strong>，经{" "}
-                <strong className="font-semibold text-hero-ink">AI 复查通过</strong>即按
+                {en ? (
+                  <>
+                    Write out your{" "}
+                    <strong className="font-semibold text-hero-ink">corrected reasoning and evidence</strong>;
+                    pass the <strong className="font-semibold text-hero-ink">AI review</strong> and the
+                  </>
+                ) : (
+                  <>
+                    写出<strong className="font-semibold text-hero-ink">修正后的判断与依据</strong>，经{" "}
+                    <strong className="font-semibold text-hero-ink">AI 复查通过</strong>即按
+                  </>
+                )}
               </span>
               <span className="num inline-flex items-center rounded-pill border border-hero-line bg-hero-quote px-3 py-0.5 text-[13px] font-semibold text-hero-ink-accent">
-                次日 → 3 天 → 7 天 → 14 天
+                <T zh="次日 → 3 天 → 7 天 → 14 天" en="next day → 3 → 7 → 14 days" />
               </span>
-              <span>节奏推进；未通过则次日继续巩固。</span>
+              <span>
+                <T zh="节奏推进；未通过则次日继续巩固。" en=" A failed review returns to tomorrow's queue." />
+              </span>
             </p>
           </div>
 
@@ -366,10 +404,14 @@ export default function ReviewPage() {
                   size: "md",
                   className: "text-hero-ink-soft hover:bg-hero-quote hover:text-hero-ink",
                 })}
-                title="演示用：切换到期盲区样本"
+                title={tx("演示用：切换到期盲区样本", "Demo: toggle due blind-spot samples")}
               >
                 <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
-                <span>{misconceptions.length > 0 ? "清空盲区（测空态）" : "注入 1 条到期盲区"}</span>
+                <span>
+                {misconceptions.length > 0
+                  ? tx("清空盲区（测空态）", "Clear blind spots (empty state)")
+                  : tx("注入 1 条到期盲区", "Inject one due blind spot")}
+              </span>
                 <span className="rounded-chip border border-hero-line px-1 font-mono text-[12px] text-hero-ink-muted">
                   DEMO
                 </span>
@@ -392,7 +434,11 @@ export default function ReviewPage() {
               )}
             >
               <KeyRound aria-hidden="true" className="h-3.5 w-3.5" />
-              <span>{hasUserApiKey ? "自备 Key 已启用" : "自备 API Key"}</span>
+              <span>
+                {hasUserApiKey
+                  ? tx("自备 Key 已启用", "Own key active")
+                  : tx("自备 API Key", "Own API key")}
+              </span>
             </button>
           </div>
         </PageContainer>
@@ -407,7 +453,7 @@ export default function ReviewPage() {
           actions={
             <button
               type="button"
-              aria-label="关闭提示"
+              aria-label={tx("关闭提示", "Dismiss")}
               onClick={() => setFeedback(null)}
               className="rounded p-1 hover:bg-black/5"
             >
@@ -428,7 +474,7 @@ export default function ReviewPage() {
           )}
         >
           <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
-            <span>仅存当前浏览器内存，刷新即失效</span>
+            <span><T zh="仅存当前浏览器内存，刷新即失效" en="Memory only — gone after refresh" /></span>
             <button
               type="button"
               onClick={() => {
@@ -437,25 +483,25 @@ export default function ReviewPage() {
               }}
               className="inline-flex min-h-10 items-center px-2 font-medium text-ink-muted hover:text-ink sm:min-h-8"
             >
-              收起
+              <T zh="收起" en="Hide" />
             </button>
           </div>
           <div className="mt-2.5 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <select
-              aria-label="模型服务商"
+              aria-label={tx("模型服务商", "Model provider")}
               value={byokProvider}
               onChange={(e) => setByokProvider(e.target.value as UserLlmProvider)}
               className="h-10 rounded-control border border-line bg-surface px-2.5 text-xs text-ink sm:h-9"
             >
-              <option value="dashscope">阿里云百炼</option>
+              <option value="dashscope">{tx("阿里云百炼", "Alibaba Cloud Bailian")}</option>
               <option value="deepseek">DeepSeek</option>
             </select>
             <input
               type="password"
-              aria-label="自备 API Key"
+              aria-label={tx("自备 API Key", "Your own API key")}
               value={byokInput}
               onChange={(e) => setByokInput(e.target.value)}
-              placeholder="sk-...（仅存内存，不落盘）"
+              placeholder={tx("sk-...（仅存内存，不落盘）", "sk-… (memory only, never stored)")}
               className="h-10 w-full min-w-0 rounded-control border border-line bg-surface px-3 font-mono text-xs text-ink sm:h-9 sm:w-auto sm:min-w-[12rem] sm:flex-1"
             />
             <div className="flex items-center gap-2">
@@ -465,7 +511,7 @@ export default function ReviewPage() {
                 disabled={!byokInput.trim()}
                 className={buttonClass({ size: "sm", className: "min-h-10 flex-1 sm:min-h-9 sm:flex-none" })}
               >
-                启用
+                <T zh="启用" en="Apply" />
               </button>
               {hasUserApiKey && (
                 <button
@@ -477,7 +523,7 @@ export default function ReviewPage() {
                     className: "min-h-10 sm:min-h-9",
                   })}
                 >
-                  清除
+                  <T zh="清除" en="Clear" />
                 </button>
               )}
             </div>
@@ -494,8 +540,12 @@ export default function ReviewPage() {
                 <span className="rounded-chip bg-brand px-2 py-0.5 font-mono text-[12px] font-semibold text-on-brand">
                   {activeReview.nodeCode}
                 </span>
-                <span className="text-[14px] font-semibold text-ink">{activeReview.nodeTitle}</span>
-                <span className="text-[12px] text-ink-muted">AI 复查结果</span>
+                <span className="text-[14px] font-semibold text-ink">
+                  {localizeNodeTitle(activeReview.nodeCode, activeReview.nodeTitle, en)}
+                </span>
+                <span className="text-[12px] text-ink-muted">
+                <T zh="AI 复查结果" en="AI review result" />
+              </span>
               </div>
               <ReviewVerdictBadge review={activeReview} />
             </div>
@@ -504,7 +554,10 @@ export default function ReviewPage() {
               {activeReview.verdict === "pass" && typeof activeReview.nextStage === "number" && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-success-line/80 bg-success-soft/55 px-3 py-2">
                   <span className="text-[13px] font-semibold text-success">
-                    复习间隔跃迁至 {activeReview.nextStage} 天（下次：{activeReview.nextReviewDate ?? "已排期"}）
+                    {tx(
+                `复习间隔跃迁至 ${activeReview.nextStage} 天（下次：${localizeReviewDate(activeReview.nextReviewDate)}）`,
+                `Review interval advanced to ${activeReview.nextStage} days (next: ${localizeReviewDate(activeReview.nextReviewDate)})`
+              )}
                   </span>
                   <StageStepperTrack
                     currentDays={activeReview.nextStage}
@@ -516,7 +569,9 @@ export default function ReviewPage() {
 
               {activeReview.rationale && (
                 <p className="text-sm leading-relaxed text-ink-muted">
-                  <span className="font-medium text-ink">判定依据：</span>
+                  <span className="font-medium text-ink">
+                <T zh="判定依据：" en="Why:" />
+              </span>
                   {activeReview.rationale}
                 </p>
               )}
@@ -524,7 +579,9 @@ export default function ReviewPage() {
               <div className="rounded-control bg-surface-muted/85 px-4 py-3.5 text-sm leading-relaxed text-ink">
                 <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-[0.04em] text-ink-subtle">
                   <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
-                  <span>AI 导师复查反馈</span>
+                  <span>
+                <T zh="AI 导师复查反馈" en="Tutor feedback" />
+              </span>
                 </div>
                 <div className="whitespace-pre-line">
                   <QuestionText text={activeReview.draftText} />
@@ -534,7 +591,7 @@ export default function ReviewPage() {
               {activeReview.submittedAnswer && (
                 <details className="rounded-control border border-line/80 bg-surface px-3.5 py-2.5 text-[13px]">
                   <summary className="cursor-pointer font-medium text-ink-muted hover:text-ink">
-                    查看我的本次作答
+                    <T zh="查看我的本次作答" en="View my answer" />
                   </summary>
                   <p className="mt-2 whitespace-pre-wrap border-t border-line/70 pt-2 text-sm leading-relaxed text-ink">
                     {activeReview.submittedAnswer}
@@ -545,8 +602,14 @@ export default function ReviewPage() {
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/75 pt-3">
                 <p className="text-[13px] text-ink-muted">
                   {activeReview.verdict === "pass"
-                    ? `已确认消除该误区，将在 ${activeReview.nextReviewDate ?? "下一阶梯"} 再次巩固。`
-                    : `本次未确认消除，复习节奏已重置为 ${activeReview.nextReviewDate ?? "次日"}。`}
+                    ? tx(
+                        `已确认消除该误区，将在 ${localizeReviewDate(activeReview.nextReviewDate)} 再次巩固。`,
+                        `Misconception confirmed cleared; it will be reinforced again ${localizeReviewDate(activeReview.nextReviewDate)}.`
+                      )
+                    : tx(
+                        `本次未确认消除，复习节奏已重置为 ${localizeReviewDate(activeReview.nextReviewDate)}。`,
+                        `Not confirmed this time; the review schedule was reset to ${localizeReviewDate(activeReview.nextReviewDate)}.`
+                      )}
                 </p>
 
                 {activeReview.verdict !== "pass" && (
@@ -560,7 +623,7 @@ export default function ReviewPage() {
                         className: "min-h-10 sm:min-h-8",
                       })}
                     >
-                      回原节点巩固
+                      <T zh="回原节点巩固" en="Revisit the node" />
                       <ArrowRight aria-hidden="true" className="size-3.5" />
                     </Link>
                     <button
@@ -572,7 +635,7 @@ export default function ReviewPage() {
                         className: "min-h-10 sm:min-h-8",
                       })}
                     >
-                      立即重答
+                      <T zh="立即重答" en="Answer again" />
                     </button>
                   </div>
                 )}
@@ -584,18 +647,29 @@ export default function ReviewPage() {
 
       {!isHydrated ? (
         <div className="matu-glass-strong flex min-h-48 items-center justify-center rounded-card border border-line/90 p-8 shadow-card">
-          <p className="text-sm text-ink-muted">正在加载复习队列…</p>
+          <p className="text-sm text-ink-muted">
+            <T zh="正在加载复习队列…" en="Loading your review queue…" />
+          </p>
         </div>
       ) : misconceptions.length === 0 ? (
         <EmptyState
-          title="尚未记录学习盲区"
+          title={tx("尚未记录学习盲区", "No blind spots recorded yet")}
           icon={<Inbox aria-hidden="true" className="h-6 w-6" />}
           description={
             <>
-              在工作台做题时暴露的误区会自动沉淀到这里，今日无到期盲区时不会消耗共享体验额度。
+              {tx(
+                "在工作台做题时暴露的误区会自动沉淀到这里，今日无到期盲区时不会消耗共享体验额度。",
+                "Misconceptions surfaced while practising automatically land here, and days with nothing due don't consume shared trial turns."
+              )}
               {IS_DEMO_MODE
-                ? "你也可以直接注入 1 条样本体验真 AI 复查。"
-                : "你也可以先注入「NULL = NULL」典型样本，直接体验一次真 AI 复查。"}
+                ? tx(
+                    "你也可以直接注入 1 条样本体验真 AI 复查。",
+                    "You can also inject a sample to try a real AI review."
+                  )
+                : tx(
+                    "你也可以先注入「NULL = NULL」典型样本，直接体验一次真 AI 复查。",
+                    "You can also inject the classic “NULL = NULL” sample and try one real AI review."
+                  )}
             </>
           }
           action={
@@ -605,7 +679,9 @@ export default function ReviewPage() {
                 prefetch={false}
                 className={buttonClass({ variant: "primary", size: "md", className: "min-h-11" })}
               >
-                <span>去工作台继续闯关</span>
+                <span>
+                  <T zh="去工作台继续闯关" en="Continue in the workbench" />
+                </span>
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
               </Link>
               <button
@@ -619,7 +695,9 @@ export default function ReviewPage() {
               >
                 <Sparkles aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                 <span>
-                  一键体验典型盲区复查（<span className="whitespace-nowrap">NULL = NULL</span>）
+                  {tx("一键体验典型盲区复查（", "Try a sample review (")}
+                  <span className="whitespace-nowrap">NULL = NULL</span>
+                  {tx("）", ")")}
                 </span>
               </button>
             </div>
@@ -631,9 +709,14 @@ export default function ReviewPage() {
             <div className="flex items-center gap-2.5">
               <CheckCircle2 aria-hidden="true" className="size-5 shrink-0 text-success" />
               <div>
-                <h2 className="text-base font-semibold text-ink">今日到期盲区已清零</h2>
+                <h2 className="text-base font-semibold text-ink">
+                <T zh="今日到期盲区已清零" en="All due blind spots cleared" />
+              </h2>
                 <p className="text-[13.5px] text-ink-muted">
-                  当前共有 {scheduledList.length} 条盲区已排入后续艾宾浩斯复习队列，到时间将自动提醒。
+                  {tx(
+                `当前共有 ${scheduledList.length} 条盲区已排入后续艾宾浩斯复习队列，到时间将自动提醒。`,
+                `${scheduledList.length} blind spots are scheduled for spaced review and will surface when due.`
+              )}
                 </p>
               </div>
             </div>
@@ -642,7 +725,7 @@ export default function ReviewPage() {
               prefetch={false}
               className={buttonClass({ variant: "primary", size: "sm", className: "min-h-10 sm:min-h-9" })}
             >
-              去工作台继续闯关
+              <T zh="去工作台继续闯关" en="Continue in the workbench" />
               <ArrowRight aria-hidden="true" className="size-3.5" />
             </Link>
           </div>
@@ -652,7 +735,10 @@ export default function ReviewPage() {
               <summary className="flex cursor-pointer items-center justify-between gap-2 font-medium text-ink">
                 <span className="inline-flex items-center gap-1.5">
                   <CalendarClock aria-hidden="true" className="size-3.5 text-brand-ink" />
-                  查看未来已排期盲区（{scheduledList.length} 条）
+                  {tx(
+                  `查看未来已排期盲区（${scheduledList.length} 条）`,
+                  `View scheduled blind spots (${scheduledList.length})`
+                )}
                 </span>
                 <ChevronDown aria-hidden="true" className="size-3.5 text-ink-subtle" />
               </summary>
@@ -668,7 +754,10 @@ export default function ReviewPage() {
                           {item.nodeCode}
                         </span>
                         <span className="font-medium text-ink">{getMistakeLabel(item.mistakeKey)}</span>
-                        <Badge tone="neutral">下次：{item.nextReviewDate}</Badge>
+                        <Badge tone="neutral">
+                    {tx("下次：", "Next: ")}
+                    {localizeReviewDate(item.nextReviewDate)}
+                  </Badge>
                       </div>
                       <p className="truncate text-ink-muted">{item.summary}</p>
                     </div>
@@ -679,7 +768,7 @@ export default function ReviewPage() {
                       }
                       className={buttonClass({ variant: "secondary", size: "sm", className: "min-h-9" })}
                     >
-                      提前巩固
+                      <T zh="提前巩固" en="Review early" />
                     </button>
                   </li>
                 ))}
@@ -706,27 +795,33 @@ export default function ReviewPage() {
                       <span className="rounded-chip bg-brand px-2 py-0.5 font-mono text-[12px] font-semibold text-on-brand">
                         {item.nodeCode}
                       </span>
-                      <span className="text-[14px] font-semibold text-ink">{item.nodeTitle}</span>
+                      <span className="text-[14px] font-semibold text-ink">
+                        {localizeNodeTitle(item.nodeCode, item.nodeTitle, en)}
+                      </span>
                       <Badge tone="danger">{helper?.mistakeLabel ?? getMistakeLabel(item.mistakeKey)}</Badge>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <StageStepperTrack currentDays={item.reviewStage} />
                       <span className="text-[11.5px] font-medium text-ink-muted">
-                        {item.nextReviewDate}
+                        {localizeReviewDate(item.nextReviewDate)}
                       </span>
                     </div>
                   </div>
 
                   <div className="space-y-4 px-4 py-4">
                     <p className="text-sm leading-relaxed text-ink-muted">
-                      <span className="font-medium text-ink">历史卡点：</span>
+                      <span className="font-medium text-ink">
+                <T zh="历史卡点：" en="Past sticking point: " />
+              </span>
                       {item.summary}
                     </p>
 
                     <div className="rounded-control bg-surface-muted/85 px-4 py-3.5 text-sm leading-relaxed text-ink">
                       <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-[0.04em] text-ink-subtle">
                         <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
-                        <span>独立变式抽查题</span>
+                        <span>
+                  <T zh="独立变式抽查题" en="Independent variant check" />
+                </span>
                       </div>
                       <div className="whitespace-pre-line">
                         <QuestionText text={item.questionPrompt} />
@@ -738,10 +833,13 @@ export default function ReviewPage() {
                         htmlFor={`review-input-${item.id}`}
                         className="block text-[13px] font-medium text-ink-muted"
                       >
-                        我的复习作答
+                        <T zh="我的复习作答" en="My review answer" />
                       </label>
                       <p className="text-xs text-ink-subtle">
-                        通过要点：点明此前错误根因 + 给出正确写法 + 说明边界或空值影响
+                        <T
+                  zh="通过要点：点明此前错误根因 + 给出正确写法 + 说明边界或空值影响"
+                  en="To pass: name the root cause, give the correct form, and explain the boundary or NULL effect"
+                />
                       </p>
                       <Textarea
                         id={`review-input-${item.id}`}
@@ -765,7 +863,10 @@ export default function ReviewPage() {
                             }
                           }
                         }}
-                        placeholder="写出你的判断依据、逐行推导或修正后的代码…"
+                        placeholder={tx(
+                  "写出你的判断依据、逐行推导或修正后的代码…",
+                  "Write your reasoning, a line-by-line derivation, or the corrected code…"
+                )}
                         disabled={isReviewing}
                         className="matu-autogrow min-h-[6.5rem] bg-canvas"
                       />
@@ -782,19 +883,22 @@ export default function ReviewPage() {
                               onClick={() => handleDemoSample(item, true)}
                               className={buttonClass({ variant: "primary", size: "sm" })}
                             >
-                              确认覆盖填入
+                              <T zh="确认覆盖填入" en="Replace draft" />
                             </button>
                             <button
                               type="button"
                               onClick={() => setPendingOverwriteId(null)}
                               className={buttonClass({ variant: "secondary", size: "sm" })}
                             >
-                              保留原草稿
+                              <T zh="保留原草稿" en="Keep draft" />
                             </button>
                           </div>
                         }
                       >
-                        输入框内已有你的手写草稿，确定用评委演示参考答覆盖吗？（覆盖后仍可撤销还原）
+                        <T
+                    zh="输入框内已有你的手写草稿，确定用评委演示参考答覆盖吗？（覆盖后仍可撤销还原）"
+                    en="The input already has your draft. Replace it with the demo reference answer? You can undo the replacement."
+                  />
                       </Alert>
                     )}
 
@@ -804,7 +908,9 @@ export default function ReviewPage() {
                           <div className="mb-1.5 flex items-center justify-between gap-2">
                             <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold tracking-[0.04em]">
                               <Loader2 aria-hidden="true" className="h-3 w-3 animate-spin" />
-                              <span>AI 导师正在复查…</span>
+                              <span>
+                    <T zh="AI 导师正在复查…" en="AI is reviewing…" />
+                  </span>
                             </span>
                             <button
                               type="button"
@@ -816,13 +922,17 @@ export default function ReviewPage() {
                               })}
                             >
                               <Square aria-hidden="true" className="size-3" />
-                              停止复查
+                              <T zh="停止复查" en="Stop review" />
                             </button>
                           </div>
                           <div className="whitespace-pre-line">
                             <QuestionText
                               text={
-                                activeReview?.draftText || "正在研读你的作答并评估是否真正消除该盲区…"
+                                activeReview?.draftText ||
+                  tx(
+                    "正在研读你的作答并评估是否真正消除该盲区…",
+                    "Reading your answer and checking whether the blind spot is truly cleared…"
+                  )
                               }
                             />
                           </div>
@@ -831,7 +941,8 @@ export default function ReviewPage() {
 
                       {failedThis && (
                         <Alert tone="danger" role="alert">
-                          {activeReview?.error ?? "复查未完成，预占额度已释放，请重试。"}
+                          {activeReview?.error ??
+                  tx("复查未完成，预占额度已释放，请重试。", "Review did not finish. The reserved turn was released; retry.")}
                         </Alert>
                       )}
                     </div>
@@ -839,8 +950,14 @@ export default function ReviewPage() {
                     <div className="flex flex-col gap-3 border-t border-line pt-3 sm:flex-row sm:items-center sm:justify-between">
                       <span className="text-[12px] text-ink-muted">
                         {hasUserApiKey
-                          ? "自备 Key 模式：本次复查不消耗共享体验额度"
-                          : `本次复查消耗 1 轮共享体验额度（剩余 ${remainingTurns} / ${guestMaxTurns}）`}
+                          ? tx(
+                              "自备 Key 模式：本次复查不消耗共享体验额度",
+                              "Own-key mode: this review uses no shared trial turns"
+                            )
+                          : tx(
+                              `本次复查消耗 1 轮共享体验额度（剩余 ${remainingTurns} / ${guestMaxTurns}）`,
+                              `This review uses 1 shared trial turn (${remainingTurns} / ${guestMaxTurns} left)`
+                            )}
                       </span>
                       <div className="flex flex-wrap items-center gap-2">
                         {hasUndo && (
@@ -855,7 +972,7 @@ export default function ReviewPage() {
                             })}
                           >
                             <Undo2 aria-hidden="true" className="h-3.5 w-3.5" />
-                            撤销替换
+                            <T zh="撤销替换" en="Undo replacement" />
                           </button>
                         )}
                         <button
@@ -869,13 +986,15 @@ export default function ReviewPage() {
                           })}
                         >
                           <Lightbulb aria-hidden="true" className="h-3.5 w-3.5 text-brand-ink" />
-                          <span>插入思路骨架（不剧透）</span>
+                          <span>
+                  <T zh="插入思路骨架（不剧透）" en="Insert a hint scaffold (no spoilers)" />
+                </span>
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDemoSample(item)}
                           disabled={isReviewing}
-                          title="评委或快速演示专用：填入完整参考示例"
+                          title={tx("评委或快速演示专用：填入完整参考示例", "Demo only: insert a full reference answer")}
                           className={buttonClass({
                             variant: "ghost",
                             size: "sm",
@@ -883,14 +1002,16 @@ export default function ReviewPage() {
                           })}
                         >
                           <span>
-                            {helper?.isExactMatch ? "评委演示：填入参考答" : "评委演示：填入模板"}
+                            {helper?.isExactMatch
+                    ? tx("评委演示：填入参考答", "Demo: insert reference")
+                    : tx("评委演示：填入模板", "Demo: insert template")}
                           </span>
                         </button>
                         <button
                           type="button"
                           onClick={() => void handleSubmit(item)}
                           disabled={isReviewing || !answerValue.trim()}
-                          title="提交给 AI 复查 (Ctrl/⌘ + Enter)"
+                          title={tx("提交给 AI 复查 (Ctrl/⌘ + Enter)", "Submit for AI review (Ctrl/⌘ + Enter)")}
                           className={buttonClass({
                             variant: "primary",
                             size: "sm",
@@ -902,7 +1023,13 @@ export default function ReviewPage() {
                           ) : (
                             <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
                           )}
-                          <span>{runningThis ? "AI 复查中…" : "提交给 AI 复查"}</span>
+                          <span>
+                    {runningThis ? (
+                      <T zh="AI 复查中…" en="Reviewing…" />
+                    ) : (
+                      <T zh="提交给 AI 复查" en="Submit for AI review" />
+                    )}
+                  </span>
                         </button>
                       </div>
                     </div>

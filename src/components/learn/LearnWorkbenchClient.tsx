@@ -18,15 +18,18 @@ const CodeSandboxPanel = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex h-full min-h-[18rem] items-center justify-center bg-transparent text-sm text-ink-muted">
-        正在准备代码运行沙盒…
+        <T zh="正在准备代码运行沙盒…" en="Preparing the code sandbox…" />
       </div>
     ),
   }
 );
+import { T } from "@/components/ui/T";
 import { buttonClass } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Tabs } from "@/components/ui/Tabs";
 import type { PublicCourseTrackMeta } from "@/lib/curriculum-server";
+import { localizeQuestion } from "@/lib/curriculum-en";
+import { useLocale, useT } from "@/lib/i18n/locale";
 import { useIsHydrated, useLearnState } from "@/lib/state/hooks";
 import type { NodeQuestionPrompt, PublicCourseNode } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -43,6 +46,9 @@ export function LearnWorkbenchClient({
   questionsByNode: Record<string, NodeQuestionPrompt[]>;
 }) {
   const router = useRouter();
+  const locale = useLocale();
+  const en = locale === "en";
+  const t = useT();
   const isHydrated = useIsHydrated();
   const {
     hasCompletedOnboarding,
@@ -139,10 +145,15 @@ export function LearnWorkbenchClient({
             <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-control border border-brand-line bg-brand-soft text-brand-ink">
               <Compass aria-hidden="true" className="size-4.5" />
             </span>
-            <span>请先定制你的学习路线</span>
+            <span>
+              <T zh="请先定制你的学习路线" en="Customize your learning path first" />
+            </span>
           </h1>
           <p className="mx-auto mt-3.5 max-w-md text-sm leading-relaxed text-ink-muted sm:text-base">
-            当前尚未生成专属学习路线。先选择目标领域并完成 3 题快速摸底，AI 会为你编排核心知识树，随后即可回到这里开始对话与代码实操。
+            <T
+              zh="当前尚未生成专属学习路线。先选择目标领域并完成 3 题快速摸底，AI 会为你编排核心知识树，随后即可回到这里开始对话与代码实操。"
+              en="No learning path yet. Pick a domain and finish a 3-question placement check; AI will build your knowledge tree, then you can come back to chat and run code here."
+            />
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link
@@ -150,7 +161,7 @@ export function LearnWorkbenchClient({
               prefetch={false}
               className={buttonClass({ variant: "primary", size: "md" })}
             >
-              去定制学习路线
+              <T zh="去定制学习路线" en="Customize my path" />
               <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
             <Link
@@ -158,7 +169,7 @@ export function LearnWorkbenchClient({
               prefetch={false}
               className={buttonClass({ variant: "secondary", size: "md" })}
             >
-              返回首页
+              <T zh="返回首页" en="Back to home" />
             </Link>
           </div>
         </section>
@@ -172,7 +183,7 @@ export function LearnWorkbenchClient({
     Object.keys(storeQuestionsByNode).length > 0 ? storeQuestionsByNode : fallbackQuestionsByNode;
   const currentQuestions = activeQuestionsByNode[activeNodeCode] ?? [];
   const currentQuestionPrompt =
-    (currentQuestions[activeQuestionIndex] ?? currentQuestions[0])?.promptToStudent ?? "";
+    localizeQuestion(currentQuestions[activeQuestionIndex] ?? currentQuestions[0] ?? { questionId: "", checkType: "concept", promptToStudent: "" }, en).promptToStudent;
 
   const handleSendCodeToTutor = (payload: SendCodeToTutorPayload) => {
     setMobilePane("chat");
@@ -184,8 +195,11 @@ export function LearnWorkbenchClient({
       <Dialog
         open={confirmResetOpen}
         onClose={() => setConfirmResetOpen(false)}
-        title="重新定制学习路线？"
-        description="确认后将清空当前路线进度与本节对话，并跳转至 /setup 重新选领域与摸底；你的剩余免费体验轮次和自备 Key 设置不受影响。"
+        title={t("重新定制学习路线？", "Restart your learning path?")}
+        description={t(
+          "确认后将清空当前路线进度与本节对话，并跳转至 /setup 重新选领域与摸底；你的剩余免费体验轮次和自备 Key 设置不受影响。",
+          "This clears your current path progress and conversation, then opens /setup to pick a domain and take the placement check again. Your remaining trial turns and own API key are kept."
+        )}
         footer={
           <>
             <button
@@ -193,7 +207,7 @@ export function LearnWorkbenchClient({
               onClick={() => setConfirmResetOpen(false)}
               className={buttonClass({ variant: "secondary", size: "md" })}
             >
-              继续当前学习
+              <T zh="继续当前学习" en="Keep learning" />
             </button>
             <button
               type="button"
@@ -204,7 +218,7 @@ export function LearnWorkbenchClient({
               }}
               className={buttonClass({ variant: "danger", size: "md" })}
             >
-              清空并重新定制
+              <T zh="清空并重新定制" en="Clear and restart" />
             </button>
           </>
         }
@@ -219,7 +233,9 @@ export function LearnWorkbenchClient({
         />
       )}
 
-      <h1 className="sr-only">学习工作台</h1>
+      <h1 className="sr-only">
+        <T zh="学习工作台" en="Learning workbench" />
+      </h1>
 
       {/* 移动端视图切换与可关闭体验提示条（桌面端关闭提示后整行释放给工作台高度） */}
       <header
@@ -229,25 +245,30 @@ export function LearnWorkbenchClient({
         )}
       >
         <Tabs
-          label="工作台视图"
+          label={t("工作台视图", "Workbench view")}
           size="md"
           className="w-full lg:hidden"
           value={mobilePane}
           onChange={(next) => setMobilePane(next as "chat" | "code" | "tree")}
           items={[
-            { value: "chat", label: "答题" },
-            { value: "code", label: "代码台" },
-            { value: "tree", label: "进度" },
+            { value: "chat", label: <T zh="答题" en="Chat" /> },
+            { value: "code", label: <T zh="代码台" en="Code" /> },
+            { value: "tree", label: <T zh="进度" en="Progress" /> },
           ]}
         />
 
         {!guideDismissed && (
           <div className="matu-enter matu-glass-soft flex w-full items-center justify-between gap-2 rounded-control border border-line/85 px-3 py-1 text-[11px] text-ink-muted sm:text-xs">
-            <span className="truncate">切节点 → 在代码台实操或直接作答 → 按导师追问点亮三维证据</span>
+            <span className="truncate">
+              <T
+                zh="切节点 → 在代码台实操或直接作答 → 按导师追问点亮三维证据"
+                en="Switch node → practice in the code pane or answer directly → follow the tutor to light up all three evidence checks"
+              />
+            </span>
             <button
               type="button"
               onClick={dismissGuide}
-              aria-label="关闭体验提示"
+              aria-label={t("关闭体验提示", "Dismiss tip")}
               className="-mr-1 inline-flex size-6 shrink-0 items-center justify-center rounded text-ink-subtle transition-colors duration-150 hover:bg-surface hover:text-ink"
             >
               <X aria-hidden="true" className="size-3.5" />
@@ -285,6 +306,8 @@ export function LearnWorkbenchClient({
       <div
         className={cn(
           "matu-glass-strong grid min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl border border-line/90 shadow-card xl:col-start-2 xl:row-start-2",
+          // 移动端切到「进度」时主面板内容全部隐藏，若仍占据 flex-1 会在底部留下大片空白卡片
+          mobilePane === "tree" && "max-lg:hidden",
           showSandboxDesktop
             ? "grid-cols-1 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:grid-rows-1 lg:divide-x-2 lg:divide-line"
             : "grid-cols-1"

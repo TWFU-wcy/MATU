@@ -2,9 +2,11 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/jetbrains-mono";
 import { AmbientTechBackground } from "@/components/AmbientTechBackground";
+import { LocaleScript } from "@/components/LocaleScript";
 import { Navbar } from "@/components/Navbar";
 import { StaticRouteShim } from "@/components/StaticRouteShim";
 import { ThemeScript } from "@/components/ThemeScript";
+import { T } from "@/components/ui/T";
 import { getPublicSqlCurriculum } from "@/lib/curriculum-server";
 import { MatuStateProvider } from "@/lib/state/hooks";
 import "./globals.css";
@@ -37,6 +39,7 @@ export default function RootLayout({
       <head>
         <meta name="color-scheme" content="light" />
         <ThemeScript />
+        <LocaleScript />
         {process.env.MATU_STATIC_EXPORT === "1" ? <StaticRouteShim /> : null}
       </head>
       <body className="relative flex min-h-screen flex-col bg-canvas text-ink antialiased">
@@ -46,7 +49,7 @@ export default function RootLayout({
             href="#main"
             className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-control focus:border focus:border-brand-line focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-brand-ink"
           >
-            跳到主要内容
+            <T zh="跳到主要内容" en="Skip to main content" />
           </a>
           <Navbar />
           {children}

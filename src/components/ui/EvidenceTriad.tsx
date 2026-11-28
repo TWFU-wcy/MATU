@@ -1,4 +1,5 @@
 import { Check, Minus } from "lucide-react";
+import { T } from "@/components/ui/T";
 import { cn } from "@/lib/utils";
 
 export interface EvidenceValues {
@@ -8,9 +9,9 @@ export interface EvidenceValues {
 }
 
 const SEGMENTS = [
-  { key: "concept", label: "概念", points: 30 },
-  { key: "boundary", label: "边界", points: 30 },
-  { key: "application", label: "应用", points: 40 },
+  { key: "concept", labelZh: "概念", labelEn: "Concept", points: 30 },
+  { key: "boundary", labelZh: "边界", labelEn: "Boundary", points: 30 },
+  { key: "application", labelZh: "应用", labelEn: "Apply", points: 40 },
 ] as const;
 
 export const SEGMENT_TONE_CLASS = {
@@ -61,10 +62,12 @@ export function EvidenceTriad({
                 ) : (
                   <Minus aria-hidden="true" className="h-3 w-3" />
                 )}
-                {segment.label}
+                <T zh={segment.labelZh} en={segment.labelEn} />
                 <span className="num font-mono">{segment.points}</span>
               </div>
-              <div className="mt-0.5 text-[12px]">{passed ? "已通过" : "待检验"}</div>
+              <div className="mt-0.5 text-[12px]">
+                <T zh={passed ? "已通过" : "待检验"} en={passed ? "Passed" : "Pending"} />
+              </div>
             </div>
           );
         })}
@@ -78,7 +81,9 @@ export function EvidenceTriad({
         const passed = values[segment.key];
         return (
           <div key={segment.key} className="flex items-center gap-2">
-            <span className="w-8 text-[12px] text-ink-subtle">{segment.label}</span>
+            <span className="w-8 text-[12px] text-ink-subtle">
+              <T zh={segment.labelZh} en={segment.labelEn} />
+            </span>
             <span
               aria-hidden="true"
               className={cn(
@@ -115,7 +120,7 @@ export function EvidenceLegend({ values }: { values: EvidenceValues }) {
   const passed = [values.concept, values.boundary, values.application].filter(Boolean).length;
   return (
     <span className="text-[12px] text-ink-subtle">
-      三段证据 {passed} / 3 通过
+      <T zh={`三段证据 ${passed} / 3 通过`} en={`${passed} of 3 evidence checks passed`} />
     </span>
   );
 }

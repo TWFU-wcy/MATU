@@ -4,19 +4,22 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, BookOpen, ChevronDown, RotateCcw } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
+import { T } from "@/components/ui/T";
 import { buttonClass } from "@/components/ui/Button";
 import { EvidenceTriad } from "@/components/ui/EvidenceTriad";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { StatusIcon } from "@/components/ui/StatusBadge";
+import { localizeNodeTitle, localizeTrackTitle } from "@/lib/curriculum-en";
+import { useLocale, useT } from "@/lib/i18n/locale";
 import { useLearnState } from "@/lib/state/hooks";
 import { nodeStatus } from "@/lib/status-presentation";
 import type { PublicCourseNode } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const ASSISTANCE_LABEL: Record<number, string> = {
-  1: "概念轻提示",
-  2: "思路引导",
-  3: "完整核心解析",
+const ASSISTANCE_LABEL: Record<number, { zh: string; en: string }> = {
+  1: { zh: "概念轻提示", en: "light concept hint" },
+  2: { zh: "思路引导", en: "guided reasoning" },
+  3: { zh: "完整核心解析", en: "full worked explanation" },
 };
 
 const EYEBROW_CLASS =
@@ -33,12 +36,18 @@ export function KnowledgeTreePane({
   trackTitle: string;
   nodes: PublicCourseNode[];
 }) {
+  const locale = useLocale();
+  const en = locale === "en";
+  const t = useT();
   const { activeNodeCode, activeRequest, nodeProgress, selectNode } = useLearnState();
   const [error, setError] = useState("");
   const activeNode = nodes.find((node) => node.code === activeNodeCode);
   const progress = nodeProgress[activeNodeCode];
 
   if (!activeNode || !progress) return null;
+
+  const activeNodeTitle = localizeNodeTitle(activeNode.code, activeNode.title, en);
+  const displayTrackTitle = localizeTrackTitle(trackTitle, en);
 
   const currentUnlockableNode =
     nodes.find((n) => {
@@ -54,13 +63,13 @@ export function KnowledgeTreePane({
 
   return (
     <aside
-      aria-label="课程导航和进度"
+      aria-label={t("课程导航和进度", "Course navigation and progress")}
       className="matu-glass-strong flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-line/90 shadow-card"
     >
       <Link
         href="/setup"
         prefetch={false}
-        title={trackTitle}
+        title={displayTrackTitle}
         className="group flex h-14 shrink-0 items-center gap-2.5 border-b border-line/80 px-4 transition-colors hover:bg-surface-muted/50"
       >
         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-brand-line bg-brand-soft text-brand-ink transition-colors group-hover:bg-brand-line/60">
@@ -69,25 +78,27 @@ export function KnowledgeTreePane({
         <span className="min-w-0 flex-1">
           <span className={cn(EYEBROW_CLASS, "block")}>Learning path</span>
           <span className="mt-0.5 block truncate text-sm font-bold tracking-tight text-ink">
-            {trackTitle}
+            {displayTrackTitle}
           </span>
         </span>
         <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
       </Link>
 
       <div className="slim-scroll min-h-0 flex-1 overflow-y-auto">
-        <section className="border-b border-line/80 p-3" aria-label="当前节点进度">
+        <section className="border-b border-line/80 p-3" aria-label={t("当前节点进度", "Current node progress")}>
           <div className="rounded-xl border border-line/80 bg-surface-muted/70 p-3">
             <p className={EYEBROW_CLASS}>Current node</p>
             <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <span className="font-mono text-xs font-semibold text-brand-ink">{activeNode.code}</span>
               <h2 className="font-display text-[15px] leading-snug font-bold tracking-tight text-ink">
-                {activeNode.title}
+                {activeNodeTitle}
               </h2>
             </div>
 
             <div className="mt-3 flex items-end justify-between gap-3">
-              <h3 className="text-xs font-medium text-ink-muted">掌握证据</h3>
+              <h3 className="text-xs font-medium text-ink-muted">
+                <T zh="掌握证据" en="Mastery evidence" />
+              </h3>
               <span
                 key={`${activeNode.code}-${progress.masteryScore}`}
                 className={cn(
@@ -101,7 +112,7 @@ export function KnowledgeTreePane({
             </div>
             <ProgressBar
               value={progress.masteryScore}
-              label="节点掌握分"
+              label={t("节点掌握分", "Node mastery score")}
               tone={progress.status === "mastered" ? "success" : "brand"}
               className="mt-2"
             />
@@ -116,12 +127,22 @@ export function KnowledgeTreePane({
             />
             {progress.assistanceLevel > 0 && (
               <p className="mt-2.5 text-xs text-ink-muted">
-                本节曾使用：{ASSISTANCE_LABEL[progress.assistanceLevel] ?? "提示引导"}
+                {locale === "en" ? (
+                  <>
+                    Used in this node:{" "}
+                    {ASSISTANCE_LABEL[progress.assistanceLevel]?.en ?? "hint guidance"}
+                  </>
+                ) : (
+                  <>本节曾使用：{ASSISTANCE_LABEL[progress.assistanceLevel]?.zh ?? "提示引导"}</>
+                )}
               </p>
             )}
             {progress.needsIndependentCheck && (
               <p className="mt-2.5 border-t border-line/70 pt-2.5 text-xs leading-relaxed text-warning">
-                曾查看过核心解析，需独立完成一道变式题才能点亮掌握认证。
+                <T
+                  zh="曾查看过核心解析，需独立完成一道变式题才能点亮掌握认证。"
+                  en="You viewed the full explanation; solve one independent variant to unlock mastery."
+                />
               </p>
             )}
           </div>
@@ -144,7 +165,7 @@ export function KnowledgeTreePane({
                 }}
                 className="text-xs font-semibold text-brand-ink hover:underline"
               >
-                回到当前节点
+                <T zh="回到当前节点" en="Back to current node" />
               </button>
             }
           >
@@ -154,7 +175,9 @@ export function KnowledgeTreePane({
 
         <details open className="matu-details group pb-2">
           <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 px-4 py-2 text-[13px] font-semibold text-ink outline-offset-[-3px] transition-colors hover:text-brand-ink [&::-webkit-details-marker]:hidden">
-            <span>章节目录</span>
+            <span>
+              <T zh="章节目录" en="Chapters" />
+            </span>
             <ChevronDown
               aria-hidden="true"
               className="size-4 text-ink-muted transition-transform duration-200 group-open:rotate-180"
@@ -170,7 +193,7 @@ export function KnowledgeTreePane({
                 <li key={node.code}>
                   <button
                     type="button"
-                    title={`${node.code} ${node.title}`}
+                    title={`${node.code} ${localizeNodeTitle(node.code, node.title, en)}`}
                     aria-current={isCurrent ? "step" : undefined}
                     aria-disabled={isLocked}
                     disabled={Boolean(activeRequest)}
@@ -200,7 +223,9 @@ export function KnowledgeTreePane({
                       )}
                     />
                     <span className="shrink-0 pt-px font-mono text-xs">{node.code}</span>
-                    <span className="min-w-0 flex-1 break-words leading-snug">{node.title}</span>
+                    <span className="min-w-0 flex-1 break-words leading-snug">
+                      {localizeNodeTitle(node.code, node.title, en)}
+                    </span>
                     {status !== "learning" && (
                       <span
                         className={cn(
@@ -212,7 +237,7 @@ export function KnowledgeTreePane({
                               : "text-ink-subtle"
                         )}
                       >
-                        {nodeStatus(status).short}
+                        <T zh={nodeStatus(status).shortZh} en={nodeStatus(status).shortEn} />
                       </span>
                     )}
                   </button>
@@ -236,7 +261,7 @@ export function KnowledgeTreePane({
             })}
           >
             <RotateCcw aria-hidden="true" className="size-3.5" />
-            重新定制学习路线
+            <T zh="重新定制学习路线" en="Restart my learning path" />
           </button>
         </div>
       )}

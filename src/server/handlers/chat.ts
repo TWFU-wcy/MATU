@@ -32,6 +32,7 @@ interface ChatRequestPayload {
   codeContext?: unknown;
   userApiKey?: unknown;
   userProvider?: unknown;
+  locale?: unknown;
 }
 
 function parseUserProvider(raw: unknown): SupportedUserProvider | undefined {
@@ -140,6 +141,7 @@ export async function handleChatRequest(request: Request): Promise<Response> {
   const questionId = typeof body.questionId === "string" ? body.questionId.trim().slice(0, 80) : "";
   const message = typeof body.message === "string" ? body.message.trim() : "";
   const mode = body.mode === "review" ? "review" : "learn";
+  const locale = body.locale === "en" ? "en" : "zh";
 
   if (!nodeCode || !questionId || !message) {
     return Response.json(
@@ -320,6 +322,7 @@ export async function handleChatRequest(request: Request): Promise<Response> {
           history,
           noProgressCount,
           tier3Confirmed,
+          locale,
           codeContext,
           llmOverride: userApiKey ? { userApiKey, userProvider } : undefined,
           signal: abortController.signal,

@@ -1,3 +1,5 @@
+import { ONBOARDING_DOMAINS_EN_A } from "./onboarding-domains-en-a.ts";
+import { ONBOARDING_DOMAINS_EN_B } from "./onboarding-domains-en-b.ts";
 import type { CheckType, SandboxMode } from "./types";
 
 export const ONBOARDING_DOMAIN_GROUPS = [
@@ -983,6 +985,50 @@ export const ONBOARDING_DOMAINS: readonly OnboardingDomainSpec[] = RAW_ONBOARDIN
 
 export function getOnboardingDomainById(id: string): OnboardingDomainSpec | undefined {
   return ONBOARDING_DOMAINS.find((domain) => domain.id === id);
+}
+
+const ONBOARDING_DOMAINS_EN_RAW = { ...ONBOARDING_DOMAINS_EN_A, ...ONBOARDING_DOMAINS_EN_B };
+
+/**
+ * 英文题库与中文题库保持相同的选项排列：两版都以同一源顺序进入 permutePresetQuestion，
+ * 保证同一 domain 在两种语言下正确答案的字母位置一致。
+ */
+function buildEnglishDomains(): Record<string, OnboardingDomainSpec> {
+  const result: Record<string, OnboardingDomainSpec> = {};
+  RAW_ONBOARDING_DOMAINS.forEach((domain, domainIdx) => {
+    const en = ONBOARDING_DOMAINS_EN_RAW[domain.id];
+    if (!en) return;
+    const pattern =
+      PRESET_TARGET_CORRECT_PATTERNS[domainIdx % PRESET_TARGET_CORRECT_PATTERNS.length];
+    result[domain.id] = {
+      ...domain,
+      title: en.title,
+      tagline: en.tagline,
+      scenario: en.scenario,
+      sandboxLabel: en.sandboxLabel,
+      questions: domain.questions.map((q, qIdx) => {
+        const eq = en.questions[q.id];
+        if (!eq) return q;
+        const translated: PresetDiagnosticQuestion = {
+          ...q,
+          conceptTag: eq.conceptTag,
+          prompt: eq.prompt,
+          options: eq.options,
+          correctOptionIndex: eq.correctOptionIndex,
+          sampleBeginnerAnswer: eq.sampleBeginnerAnswer,
+          sampleProficientAnswer: eq.sampleProficientAnswer,
+        };
+        return permutePresetQuestion(translated, pattern[qIdx]);
+      }) as unknown as OnboardingDomainSpec["questions"],
+    };
+  });
+  return result;
+}
+
+export const ONBOARDING_DOMAINS_EN = buildEnglishDomains();
+
+export function getOnboardingDomainEn(id: string): OnboardingDomainSpec | undefined {
+  return ONBOARDING_DOMAINS_EN[id];
 }
 
 /**

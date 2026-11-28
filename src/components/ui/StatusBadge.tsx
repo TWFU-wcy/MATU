@@ -1,5 +1,6 @@
 import { CheckCircle2, CircleDot, Lock, AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
+import { T } from "@/components/ui/T";
 import { nodeStatus } from "@/lib/status-presentation";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +25,7 @@ export function StatusBadge({ status, className }: { status: string; className?:
   return (
     <Badge tone={meta.tone} className={className}>
       <Icon aria-hidden="true" className="h-3 w-3" />
-      {meta.label}
+      <T zh={meta.labelZh} en={meta.labelEn} />
     </Badge>
   );
 }

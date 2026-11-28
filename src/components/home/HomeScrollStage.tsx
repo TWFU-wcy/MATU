@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { T } from "@/components/ui/T";
+import { useT } from "@/lib/i18n/locale";
 import { cn } from "@/lib/utils";
 
 export interface HomeStageMeta {
   id: string;
   code: string;
   label: string;
+  labelEn: string;
 }
 
 const DESKTOP_NAV_HEIGHT_PX = 69;
@@ -35,6 +38,7 @@ export function HomeScrollOrchestrator({
   stages: readonly HomeStageMeta[];
   children: ReactNode;
 }) {
+  const t = useT();
   const rootRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const activeIndexRef = useRef(0);
@@ -517,7 +521,10 @@ export function HomeScrollOrchestrator({
               <button
                 key={stage.id}
                 type="button"
-                aria-label={`跳至第 ${idx + 1} 屏：${stage.label}`}
+                aria-label={t(
+                  `跳至第 ${idx + 1} 屏：${stage.label}`,
+                  `Go to stage ${idx + 1}: ${stage.labelEn}`
+                )}
                 aria-current={isActive ? "step" : undefined}
                 onClick={() => jumpToStage(idx)}
                 className="group relative flex size-5 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
@@ -527,7 +534,7 @@ export function HomeScrollOrchestrator({
                   className="matu-glass-strong pointer-events-none absolute right-7 translate-x-1 rounded-pill border border-line/90 px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-ink opacity-0 shadow-card transition-[opacity,transform] duration-150 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
                 >
                   <span className="num mr-1 font-mono text-[10px] text-brand-ink">{stage.code}</span>
-                  {stage.label}
+                  <T zh={stage.label} en={stage.labelEn} />
                 </span>
 
                 <span

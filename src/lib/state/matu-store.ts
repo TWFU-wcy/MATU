@@ -1,3 +1,8 @@
+import {
+  localizeCoreObjectives,
+  localizeNodeTitle,
+  localizeQuestion,
+} from "../curriculum-en.ts";
 import type { PublicSqlCurriculum } from "../curriculum-server";
 import { apiUrl } from "../api-url.ts";
 import {
@@ -31,6 +36,18 @@ import type {
 } from "./client-adapter";
 
 const STORAGE_KEY = "matu-competition-store-v1";
+
+function currentUiLocale(): "zh" | "en" {
+  try {
+    return document.documentElement.getAttribute("data-locale") === "en" ? "en" : "zh";
+  } catch {
+    return "zh";
+  }
+}
+
+function uiMsg(zh: string, en: string): string {
+  return currentUiLocale() === "en" ? en : zh;
+}
 
 function makeId(prefix: string): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -77,7 +94,10 @@ function sanitizeInterruptedMessages(messages: ChatMessageItem[]): ChatMessageIt
       ? {
           ...m,
           status: "cancelled",
-          content: "【已中断】页面刷新导致回复中断，预占额度已退还，请重新发送。",
+          content: uiMsg(
+            "【已中断】页面刷新导致回复中断，预占额度已退还，请重新发送。",
+            "[Interrupted] The reply stopped because the page refreshed. The reserved turn was refunded; please send again."
+          ),
         }
       : m
   );
@@ -132,12 +152,15 @@ function createInitialSnapshot(curriculum: PublicSqlCurriculum): MatuStoreSnapsh
         {
           id: "msg-welcome",
           role: "assistant",
-          content: "先写下你的判断，再用题目中的一个具体细节说明理由。",
+          content: uiMsg(
+            "先写下你的判断，再用题目中的一个具体细节说明理由。",
+            "Write down your judgment first, then justify it with one concrete detail from the question."
+          ),
           status: "completed",
           hintTier: 0,
           questionId: firstQuestion?.questionId,
           checkType: firstQuestion?.checkType,
-          createdAt: "准备就绪",
+          createdAt: uiMsg("准备就绪", "Ready"),
         },
       ],
       activeRequest: null,
@@ -396,7 +419,10 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
           }));
           return {
             granted: false,
-            message: "当前访客已具备体验额度，本次不重复发放。",
+            message: uiMsg(
+              "当前访客已具备体验额度，本次不重复发放。",
+              "This guest already has trial turns; no duplicate grant this time."
+            ),
           };
         }
         commit((prev) => ({
@@ -425,7 +451,10 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
         }));
         return {
           granted: true,
-          message: `验证通过！已发放 ${GUEST_DEFAULT_TRIAL_TURNS} 轮免费体验额度。`,
+          message: uiMsg(
+            `验证通过！已发放 ${GUEST_DEFAULT_TRIAL_TURNS} 轮免费体验额度。`,
+            `Verified! ${GUEST_DEFAULT_TRIAL_TURNS} free trial turns have been granted.`
+          ),
         };
       },
 
@@ -441,13 +470,22 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
       selectNode: (code: string) => {
         ensureLoaded();
         if (state.learn.activeRequest) {
-          return { ok: false, error: "请先等待当前回复完成，或取消请求后再切换节点。" };
+          return {
+            ok: false,
+            error: uiMsg(
+              "请先等待当前回复完成，或取消请求后再切换节点。",
+              "Wait for the current reply to finish or cancel it before switching nodes."
+            ),
+          };
         }
         const progress = state.learn.nodeProgress[code];
         if (!progress || progress.status === "locked") {
           return {
             ok: false,
-            error: "这一关需要先掌握前置知识点才能解锁，你可以先回到当前学习中的节点继续闯关。",
+            error: uiMsg(
+              "这一关需要先掌握前置知识点才能解锁，你可以先回到当前学习中的节点继续闯关。",
+              "This node unlocks after you master its prerequisites. Head back to your current learning node and keep going."
+            ),
           };
         }
         const questions = state.learn.questionsByNode[code] ?? [];
@@ -479,7 +517,10 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
                       {
                         id: makeId("msg-switch"),
                         role: "assistant",
-                        content: `已切换到节点 **${code}**。先写下你的判断，并用题目中的关键边界说明理由；你也可以直接在代码台先实验再发给我。`,
+                        content: uiMsg(
+                          `已切换到节点 **${code}**。先写下你的判断，并用题目中的关键边界说明理由；你也可以直接在代码台先实验再发给我。`,
+                          `Switched to node **${code}**. Write down your judgment first and justify it with a key boundary from the question; you can also experiment in the sandbox before sending.`
+                        ),
                         status: "completed",
                         hintTier: 0,
                         questionId: nextQuestion?.questionId,
@@ -535,7 +576,10 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
               {
                 id: makeId("msg-intro"),
                 role: "assistant",
-                content: `专属路线「**${payload.track.title}**」已生成！${payload.diagnosisSummary}\n\n我们从 **${startCode} ${startNode?.title ?? ""}** 开始：先读上方当前问题，写出你的第一直觉与判断理由，我会根据你的思路逐层追问，不直接剧透答案。`,
+                content: uiMsg(
+                  `专属路线「**${payload.track.title}**」已生成！${payload.diagnosisSummary}\n\n我们从 **${startCode} ${startNode?.title ?? ""}** 开始：先读上方当前问题，写出你的第一直觉与判断理由，我会根据你的思路逐层追问，不直接剧透答案。`,
+                  `Your personalized path “**${payload.track.title}**” is ready! ${payload.diagnosisSummary}\n\nWe start at **${startCode} ${startNode?.title ?? ""}**: read the current question above, write your first instinct and reasoning, and I'll probe layer by layer without spoiling the answer.`
+                ),
                 status: "completed",
                 hintTier: 0,
                 questionId: startQuestion?.questionId,
@@ -604,23 +648,45 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
         ensureLoaded();
         const trimmed = content.trim();
         if (!trimmed) {
-          return { ok: false, code: 422, message: "请输入你的思路或代码结论后再发送。" };
+          return {
+            ok: false,
+            code: 422,
+            message: uiMsg("请输入你的思路或代码结论后再发送。", "Write your reasoning or conclusion first."),
+          };
         }
         if (trimmed.length > 4000) {
-          return { ok: false, code: 422, message: "单次回答最多 4000 字符。" };
+          return {
+            ok: false,
+            code: 422,
+            message: uiMsg("单次回答最多 4000 字符。", "An answer can be at most 4000 characters."),
+          };
         }
 
         const targetNodeCode = state.learn.activeNodeCode;
         const curNodeProgress = state.learn.nodeProgress[targetNodeCode];
         if (!curNodeProgress || curNodeProgress.status === "locked") {
-          return { ok: false, code: 403, message: "请先独立掌握前置节点，再解锁此节点。" };
+          return {
+            ok: false,
+            code: 403,
+            message: uiMsg(
+              "请先独立掌握前置节点，再解锁此节点。",
+              "Master the prerequisite nodes before unlocking this one."
+            ),
+          };
         }
         if (
           state.learn.activeRequest &&
           (state.learn.activeRequest.status === "pending" ||
             state.learn.activeRequest.status === "running")
         ) {
-          return { ok: false, code: 409, message: "当前已有导师回复正在生成，请稍候或取消后再发送。" };
+          return {
+            ok: false,
+            code: 409,
+            message: uiMsg(
+              "当前已有导师回复正在生成，请稍候或取消后再发送。",
+              "A tutor reply is already generating. Wait or cancel it before sending again."
+            ),
+          };
         }
 
         const usingUserApiKey = memoryUserApiKey.length > 0;
@@ -632,7 +698,10 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
           const notice = {
             code: 402,
             errorCode: "GUEST_QUOTA_EXCEEDED",
-            message: `未登录访客免费体验额度（${state.learn.guestMaxTurns} 轮）已用完。可展开下方「自备 API Key（仅存内存）」继续体验。`,
+            message: uiMsg(
+              `未登录访客免费体验额度（${state.learn.guestMaxTurns} 轮）已用完。可展开下方「自备 API Key（仅存内存）」继续体验。`,
+              `The guest trial (${state.learn.guestMaxTurns} turns) is used up. Expand “Own API key (memory only)” below to keep going.`
+            ),
           };
           commit((prev) => ({
             ...prev,
@@ -649,7 +718,14 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
         const targetQuestion = questions[targetQuestionIndex] ?? questions[0];
         const targetNode = state.learn.nodes.find((n) => n.code === targetNodeCode);
         if (!targetQuestion || !targetNode) {
-          return { ok: false, code: 400, message: "当前节点缺少有效题目，请重新定制路线。" };
+          return {
+            ok: false,
+            code: 400,
+            message: uiMsg(
+              "当前节点缺少有效题目，请重新定制路线。",
+              "This node has no valid question. Rebuild your learning path."
+            ),
+          };
         }
 
         const requestHintTier = options.tier3Confirmed ? 3 : state.learn.currentHintTier;
@@ -707,7 +783,10 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
               {
                 id: draftMsgId,
                 role: "assistant",
-                content: "正在评估思路并组织苏格拉底追问...",
+                content: uiMsg(
+                  "正在评估思路并组织苏格拉底追问...",
+                  "Evaluating your reasoning and preparing a Socratic follow-up..."
+                ),
                 status: "streaming_draft",
                 hintTier: requestHintTier,
                 questionId: targetQuestion.questionId,
@@ -742,6 +821,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
 
         const requestPayload = {
           clientRequestId: clientReqId,
+          locale: currentUiLocale(),
           mode: "learn" as const,
           nodeCode: targetNodeCode,
           questionId: targetQuestion.questionId,
@@ -752,11 +832,22 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
           usedTurns: usedTurnsSnapshot,
           nodeContext: {
             domainTitle: domainTitleSnapshot,
-            nodeTitle: targetNode.title,
-            coreObjectives: targetNode.coreObjectives,
+            nodeTitle: localizeNodeTitle(
+              targetNodeCode,
+              targetNode.title,
+              currentUiLocale() === "en"
+            ),
+            coreObjectives: localizeCoreObjectives(
+              targetNodeCode,
+              targetNode.coreObjectives,
+              currentUiLocale() === "en"
+            ),
             dialectNotes: targetNode.dialectNotes,
             checkType: targetQuestion.checkType,
-            promptToStudent: targetQuestion.promptToStudent,
+            promptToStudent: localizeQuestion(
+              targetQuestion,
+              currentUiLocale() === "en"
+            ).promptToStudent,
             completesNodeOnPass: willPassMasterNode(
               state.learn.nodes,
               state.learn.questionsByNode,
@@ -795,10 +886,19 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
             const errMsg =
               errBody?.error?.message ??
               (response.status === 402
-                ? "免费体验额度已用完，可填入自备 API Key 继续体验。"
+                ? uiMsg(
+                    "免费体验额度已用完，可填入自备 API Key 继续体验。",
+                    "Free trial turns are used up. Add your own API key to keep going."
+                  )
                 : response.status === 429
-                  ? "请求过于频繁或达到今日网络上限，请稍后再试或填入自备 API Key。"
-                  : "导师服务暂时不可用，本次额度已释放，请重试。");
+                  ? uiMsg(
+                      "请求过于频繁或达到今日网络上限，请稍后再试或填入自备 API Key。",
+                      "Too many requests or the daily network limit was hit. Retry later or add your own API key."
+                    )
+                  : uiMsg(
+                      "导师服务暂时不可用，本次额度已释放，请重试。",
+                      "The tutor service is temporarily unavailable. This turn was released; retry."
+                    ));
             const apiError = {
               code: response.status,
               errorCode: errBody?.error?.code,
@@ -820,7 +920,10 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
             const apiError = {
               code: 502,
               errorCode: "EMPTY_STREAM",
-              message: "服务端未返回流式响应，本次额度已释放，请重试。",
+              message: uiMsg(
+                "服务端未返回流式响应，本次额度已释放，请重试。",
+                "The server did not stream a response. This turn was released; try again."
+              ),
             };
             releaseLocalReservation(
               resolvedSourceKind,
@@ -959,11 +1062,15 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
                     const nextMiscList = [...prev.review.misconceptions];
                     const usedPrompts = new Set(nextMiscList.map((m) => m.questionPrompt));
                     const candidatePrompts: string[] = [];
+                    const uiEn = currentUiLocale() === "en";
                     if (questions.length > 0) {
                       for (let offset = 0; offset < questions.length; offset++) {
                         const q = questions[(variantIdx + offset) % questions.length];
-                        if (q?.promptToStudent && !candidatePrompts.includes(q.promptToStudent)) {
-                          candidatePrompts.push(q.promptToStudent);
+                        const qPrompt = q?.promptToStudent
+                          ? localizeQuestion(q, uiEn).promptToStudent
+                          : "";
+                        if (qPrompt && !candidatePrompts.includes(qPrompt)) {
+                          candidatePrompts.push(qPrompt);
                         }
                       }
                     }
@@ -978,22 +1085,25 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
                         const basePrompt =
                           unusedPrompt ??
                           candidatePrompts[assignedOffset % Math.max(1, candidatePrompts.length)] ??
-                          targetQuestion.promptToStudent;
+                          localizeQuestion(targetQuestion, uiEn).promptToStudent;
                         const assignedPrompt =
                           unusedPrompt || !usedPrompts.has(basePrompt)
                             ? basePrompt
-                            : `【针对误区「${item.summary}」的专项复查】${basePrompt}`;
+                            : uiMsg(
+                                `【针对误区「${item.summary}」的专项复查】${basePrompt}`,
+                                `[Targeted check for “${item.summary}”] ${basePrompt}`
+                              );
                         usedPrompts.add(assignedPrompt);
                         assignedOffset += 1;
 
                         nextMiscList.unshift({
                           id: makeId("misc"),
                           nodeCode: targetNodeCode,
-                          nodeTitle: targetNode.title,
+                          nodeTitle: localizeNodeTitle(targetNodeCode, targetNode.title, uiEn),
                           mistakeKey: item.key,
                           summary: item.summary,
                           reviewStage: 1,
-                          nextReviewDate: "今日到期",
+                          nextReviewDate: uiEn ? "Due today" : "今日到期",
                           isDueToday: true,
                           questionPrompt: assignedPrompt,
                         });
@@ -1071,7 +1181,10 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
               const errMsg =
                 typeof evt.data.message === "string"
                   ? evt.data.message
-                  : "导师响应中断，本次额度已释放，请重试。";
+                  : uiMsg(
+                      "导师响应中断，本次额度已释放，请重试。",
+                      "The tutor reply was interrupted. This turn was released; try again."
+                    );
               const restoredRemaining =
                 typeof evt.data.remainingGuestTurns === "number"
                   ? evt.data.remainingGuestTurns
@@ -1116,7 +1229,10 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
             const apiError = {
               code: 502,
               errorCode: "INCOMPLETE_STREAM",
-              message: "流式连接意外中断，未收到服务端完成确认，预占额度已自动释放。",
+              message: uiMsg(
+                "流式连接意外中断，未收到服务端完成确认，预占额度已自动释放。",
+                "The connection dropped before the server confirmed completion; the reserved turn was released."
+              ),
             };
             releaseLocalReservation(
               resolvedSourceKind,
@@ -1131,15 +1247,26 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
           return finalResult;
         } catch (err) {
           if (controller.signal.aborted) {
-            return { ok: false, code: 499, errorCode: "ABORTED", message: "已取消本次请求。" };
+            return {
+              ok: false,
+              code: 499,
+              errorCode: "ABORTED",
+              message: uiMsg("已取消本次请求。", "Request cancelled."),
+            };
           }
           const apiError = {
             code: 502,
             errorCode: "NETWORK_ERROR",
             message:
               err instanceof Error && err.message
-                ? "网络请求失败，本次额度已释放，请稍后重试。"
-                : "连接导师接口失败，本次额度已释放，请重试。",
+                ? uiMsg(
+                    "网络请求失败，本次额度已释放，请稍后重试。",
+                    "Network request failed. This turn was released; retry shortly."
+                  )
+                : uiMsg(
+                    "连接导师接口失败，本次额度已释放，请重试。",
+                    "Could not reach the tutor service. This turn was released; retry."
+                  ),
           };
           releaseLocalReservation(
             resolvedSourceKind,
@@ -1193,7 +1320,10 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
 
         if (hasQuotaOrKey) {
           await adapter.learn.sendLearnMessage(
-            "我已确认查看本题 Tier 3 核心解析，请结合当前题目拆解核心结论与关键推理步骤。",
+            uiMsg(
+              "我已确认查看本题 Tier 3 核心解析，请结合当前题目拆解核心结论与关键推理步骤。",
+              "I've confirmed I want the Tier 3 core explanation. Break down the key conclusion and reasoning steps for this question."
+            ),
             { tier3Confirmed: true, questionIndexOverride: originalQIdx }
           );
           if (nextQIdx !== originalQIdx) {
@@ -1220,8 +1350,10 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
                 questionId: currentQuestion.questionId,
                 checkType: currentQuestion.checkType,
                 createdAt: nowTimeLabel(),
-                content:
+                content: uiMsg(
                   "【已记录查看核心解析】当前剩余体验轮次为 0，暂无法调用模型生成详细解析。填入自备 API Key 后即可继续请求解析，且需独立通过一道变式题恢复掌握认证。",
+                  "[Core explanation recorded] Your trial turns are used up, so the model can't generate a detailed explanation right now. Add your own API key to request explanations again; mastery still requires passing an independent variant question."
+                ),
               },
             ],
           },
@@ -1232,29 +1364,48 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
     review: {
       seedSampleMisconception: () => {
         ensureLoaded();
+        const en = currentUiLocale() === "en";
         const already = state.review.misconceptions.some(
           (m) => m.nodeCode === "SQL03" && m.mistakeKey === "null_equals_null"
         );
         if (already) {
-          return { ok: false, message: "「NULL = NULL」样本误区已在待复习列表中。" };
+          return {
+            ok: false,
+            message: uiMsg(
+              "「NULL = NULL」样本误区已在待复习列表中。",
+              "The “NULL = NULL” sample is already in your review queue."
+            ),
+          };
         }
         const node = state.learn.nodes.find((n) => n.code === "SQL03");
         const questions = state.learn.questionsByNode.SQL03 ?? [];
-        const matchedSeedPrompt = questions.find(
+        const matchedSeedQuestion = questions.find(
           (q) => q.questionId === "SQL03-app-02" && /devices/i.test(q.promptToStudent)
-        )?.promptToStudent;
-        const prompt =
-          matchedSeedPrompt ??
+        );
+        const fallbackPromptZh =
           "表 devices(id, owner, status) 中有 4 行：(1,'u1','offline')、(2,'u2','online')、(3,'u3',NULL)、(4,NULL,'offline')。请写出查询“状态明确不是 online（含状态尚未上报即 NULL 的设备）”的 SQL，并推导出返回哪些设备 id。";
+        const fallbackPromptEn =
+          "Table devices(id, owner, status) has 4 rows: (1,'u1','offline'), (2,'u2','online'), (3,'u3',NULL), (4,NULL,'offline'). Write the SQL that returns devices whose status is definitely not online (including rows where status has not been reported, i.e. NULL), and derive which device ids come back.";
+        const prompt = en
+          ? localizeQuestion(
+              matchedSeedQuestion ?? {
+                questionId: "SQL03-app-02",
+                checkType: "application",
+                promptToStudent: fallbackPromptEn,
+              },
+              true
+            ).promptToStudent
+          : (matchedSeedQuestion?.promptToStudent ?? fallbackPromptZh);
         const sample: MisconceptionItem = {
           id: makeId("misc"),
           nodeCode: "SQL03",
-          nodeTitle: node?.title ?? "NULL 与三值逻辑",
+          nodeTitle: localizeNodeTitle("SQL03", node?.title ?? "NULL 与三值逻辑", en),
           mistakeKey: "null_equals_null",
-          summary:
-            "曾误以为 NULL = NULL 结果为 TRUE，导致 WHERE status <> 'online' 漏掉 status 为 NULL 的记录",
+          summary: en
+            ? "I once treated NULL = NULL as TRUE, so WHERE status <> 'online' silently dropped rows whose status was NULL"
+            : "曾误以为 NULL = NULL 结果为 TRUE，导致 WHERE status <> 'online' 漏掉 status 为 NULL 的记录",
           reviewStage: 1,
-          nextReviewDate: "今日到期",
+          nextReviewDate: en ? "Due today" : "今日到期",
           isDueToday: true,
           questionPrompt: prompt,
         };
@@ -1268,7 +1419,10 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
         }));
         return {
           ok: true,
-          message: "已注入「NULL = NULL」典型盲区，请在卡片中作答并提交，体验真实 AI 复查判定。",
+          message: uiMsg(
+            "已注入「NULL = NULL」典型盲区，请在卡片中作答并提交，体验真实 AI 复查判定。",
+            "Seeded the classic “NULL = NULL” blind spot. Answer the card and submit to see a real AI review."
+          ),
         };
       },
 
@@ -1279,18 +1433,34 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
         ensureLoaded();
         const trimmed = answerText.trim();
         if (!trimmed) {
-          return { ok: false, code: 422, message: "请先写下你的复查作答，再提交给 AI 评估。" };
+          return {
+            ok: false,
+            code: 422,
+            message: uiMsg("请先写下你的复查作答，再提交给 AI 评估。", "Write your review answer before submitting."),
+          };
         }
         if (trimmed.length > 4000) {
-          return { ok: false, code: 422, message: "单次回答最多 4000 字符。" };
+          return {
+            ok: false,
+            code: 422,
+            message: uiMsg("单次回答最多 4000 字符。", "An answer can be at most 4000 characters."),
+          };
         }
 
         const target = state.review.misconceptions.find((m) => m.id === misconceptionId);
         if (!target) {
-          return { ok: false, code: 404, message: "盲区记录不存在，可能已被清理。" };
+          return {
+            ok: false,
+            code: 404,
+            message: uiMsg("盲区记录不存在，可能已被清理。", "This blind spot no longer exists; it may have been cleared."),
+          };
         }
         if (state.review.activeReview?.status === "running") {
-          return { ok: false, code: 409, message: "正在生成 AI 复查结果，请稍候。" };
+          return {
+            ok: false,
+            code: 409,
+            message: uiMsg("正在生成 AI 复查结果，请稍候。", "AI is generating the review result. Please wait."),
+          };
         }
 
         const usingUserApiKey = memoryUserApiKey.length > 0;
@@ -1302,7 +1472,10 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
             ok: false,
             code: 402,
             errorCode: "NO_QUOTA",
-            message: "共享免费体验额度已用完，请展开「自备 API Key」继续复查（仅存内存，不落盘）。",
+            message: uiMsg(
+              "共享免费体验额度已用完，请展开「自备 API Key」继续复查（仅存内存，不落盘）。",
+              "Shared trial turns are used up. Expand “Own API key” to continue reviewing (memory only)."
+            ),
           };
         }
 
@@ -1364,6 +1537,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
 
         const requestPayload = {
           clientRequestId: clientReqId,
+          locale: currentUiLocale(),
           mode: "review" as const,
           nodeCode: target.nodeCode,
           questionId: reviewQuestionId,
@@ -1374,8 +1548,12 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
           usedTurns: usedTurnsSnapshot,
           nodeContext: {
             domainTitle,
-            nodeTitle: node?.title ?? nodeTitle,
-            coreObjectives: node?.coreObjectives,
+            nodeTitle: node
+              ? localizeNodeTitle(node.code, node.title, currentUiLocale() === "en")
+              : nodeTitle,
+            coreObjectives: node
+              ? localizeCoreObjectives(node.code, node.coreObjectives, currentUiLocale() === "en")
+              : undefined,
             dialectNotes: node?.dialectNotes,
             checkType: "application" as const,
             promptToStudent: target.questionPrompt,
@@ -1463,10 +1641,19 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
             const errMsg =
               errBody?.error?.message ??
               (response.status === 402
-                ? "共享免费体验额度已用完，可展开「自备 API Key」继续复查。"
+                ? uiMsg(
+                    "共享免费体验额度已用完，可展开「自备 API Key」继续复查。",
+                    "Shared trial turns are used up. Expand “Own API key” to continue reviewing."
+                  )
                 : response.status === 429
-                  ? "请求过于频繁或达到今日网络上限，请稍后再试。"
-                  : "复查服务暂时不可用，本次额度已释放，请重试。");
+                  ? uiMsg(
+                      "请求过于频繁或达到今日网络上限，请稍后再试。",
+                      "Too many requests or the daily network limit was hit. Retry later."
+                    )
+                  : uiMsg(
+                      "复查服务暂时不可用，本次额度已释放，请重试。",
+                      "The review service is temporarily unavailable. This turn was released; retry."
+                    ));
             const apiError = {
               code: response.status,
               errorCode: errBody?.error?.code,
@@ -1485,7 +1672,10 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
             const apiError = {
               code: 502,
               errorCode: "EMPTY_STREAM",
-              message: "服务端未返回流式响应，本次额度已释放，请重试。",
+              message: uiMsg(
+                "服务端未返回流式响应，本次额度已释放，请重试。",
+                "The server did not stream a response. This turn was released; try again."
+              ),
             };
             failReview(`【未完成】${apiError.message}`, "复查流式通道为空：释放预占 1 轮", apiError);
             return { ok: false, ...apiError };
@@ -1642,7 +1832,10 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
               const errMsg =
                 typeof evt.data.message === "string"
                   ? evt.data.message
-                  : "复查响应中断，本次额度已释放，请重试。";
+                  : uiMsg(
+                      "复查响应中断，本次额度已释放，请重试。",
+                      "The review reply was interrupted. This turn was released; retry."
+                    );
               const apiError = {
                 code: 502,
                 errorCode: typeof evt.data.code === "string" ? evt.data.code : "STREAM_FAILED",
@@ -1688,7 +1881,10 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
             const apiError = {
               code: 502,
               errorCode: "INCOMPLETE_STREAM",
-              message: "流式连接意外中断，未收到服务端完成确认，预占额度已自动释放。",
+              message: uiMsg(
+                "流式连接意外中断，未收到服务端完成确认，预占额度已自动释放。",
+                "The connection dropped before the server confirmed completion; the reserved turn was released."
+              ),
             };
             failReview(
               `【连接中断】${apiError.message}`,
@@ -1701,12 +1897,20 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
           return finalResult;
         } catch {
           if (controller.signal.aborted) {
-            return { ok: false, code: 499, errorCode: "ABORTED", message: "已取消本次复查。" };
+            return {
+              ok: false,
+              code: 499,
+              errorCode: "ABORTED",
+              message: uiMsg("已取消本次复查。", "Review cancelled."),
+            };
           }
           const apiError = {
             code: 502,
             errorCode: "NETWORK_ERROR",
-            message: "网络请求失败，本次额度已释放，请稍后重试。",
+            message: uiMsg(
+              "网络请求失败，本次额度已释放，请稍后重试。",
+              "Network request failed. This turn was released; retry shortly."
+            ),
           };
           failReview(`【网络异常】${apiError.message}`, "复查网络异常：释放预占 1 轮", apiError);
           return { ok: false, ...apiError };
@@ -1763,6 +1967,16 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
       },
 
       toggleSampleDueMisconception: () => {
+        const en = currentUiLocale() === "en";
+        const demoQuestion = curriculum.questionsByNode.SQL03?.[3];
+        const demoPromptEn = localizeQuestion(
+          demoQuestion ?? {
+            questionId: "SQL03-concept-01",
+            checkType: "concept",
+            promptToStudent: "Explain the difference between WHERE email IS NULL and = NULL.",
+          },
+          true
+        ).promptToStudent;
         commit((prev) => ({
           ...prev,
           review: {
@@ -1774,15 +1988,18 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
                     {
                       id: "misc-demo-1",
                       nodeCode: "SQL03",
-                      nodeTitle: "NULL 与三值逻辑",
+                      nodeTitle: localizeNodeTitle("SQL03", "NULL 与三值逻辑", en),
                       mistakeKey: "null_equals_null",
-                      summary: "曾误以为 WHERE email = NULL 可以匹配空邮箱记录",
+                      summary: en
+                        ? "I once thought WHERE email = NULL could match rows with an empty email"
+                        : "曾误以为 WHERE email = NULL 可以匹配空邮箱记录",
                       reviewStage: 1,
-                      nextReviewDate: "今日到期",
+                      nextReviewDate: en ? "Due today" : "今日到期",
                       isDueToday: true,
-                      questionPrompt:
-                        curriculum.questionsByNode.SQL03?.[3]?.promptToStudent ??
-                        "请说明 WHERE email IS NULL 与 = NULL 的差异。",
+                      questionPrompt: en
+                        ? demoPromptEn
+                        : (demoQuestion?.promptToStudent ??
+                          "请说明 WHERE email IS NULL 与 = NULL 的差异。"),
                     },
                   ],
           },

@@ -315,6 +315,12 @@ function drawComputerIcon(
 
 const SPRITE_PAD = 4;
 
+/** 60fps 目标间隔（略减 1.5ms，避免 60Hz 屏幕上因计时抖动被误判成隔帧绘制） */
+const MIN_DRAW_INTERVAL_MS = 1000 / 60 - 1.5;
+
+/** 装饰性小描边图标的像素比上限：1.5 下清晰度损失不可感知，填充成本比 2x 降低约 44% */
+const MAX_DPR = 1.5;
+
 function buildIconSprites(
   icons: FloatingIcon[],
   palette: ThemePalette,
@@ -470,13 +476,11 @@ function useFloatingTechCanvas(
     if (!ctx) return;
 
     const reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const coarsePointerQuery = window.matchMedia("(pointer: coarse)");
     let reduceMotion = reduceMotionQuery.matches;
 
     let width = variant === "hero" ? canvas.parentElement?.clientWidth || window.innerWidth : window.innerWidth;
     let height = variant === "hero" ? canvas.parentElement?.clientHeight || window.innerHeight : window.innerHeight;
-    // 触屏设备像素比上限降到 1.5：图标是小描边元素，清晰度损失不可感知，填充成本约降 44%
-    let dpr = Math.min(window.devicePixelRatio || 1, coarsePointerQuery.matches ? 1.5 : 2);
+    let dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
     let icons = createIcons(width, height, variant);
     let isDark = document.documentElement.getAttribute("data-theme") === "dark";
     let disposed = false;
@@ -494,7 +498,7 @@ function useFloatingTechCanvas(
     const resize = () => {
       width = variant === "hero" ? canvas.parentElement?.clientWidth || window.innerWidth : window.innerWidth;
       height = variant === "hero" ? canvas.parentElement?.clientHeight || window.innerHeight : window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, coarsePointerQuery.matches ? 1.5 : 2);
+      dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       canvas.style.width = `${width}px`;
@@ -543,8 +547,10 @@ function useFloatingTechCanvas(
     let lastDrawTime = 0;
     let scrollPauseUntil = 0;
     let inView = true;
+    let drawIntervalMs = MIN_DRAW_INTERVAL_MS;
+    let slowStreak = 0;
 
-    // 滚动进行中暂停漂移重绘：背景静止，毛玻璃导航与页面合成不必每帧追逐变化的 backdrop
+    // 滚动进行中暂停漂移重绘：背景静止，页面合成不必每帧追逐变化的 Canvas 纹理
     const handleScroll = () => {
       scrollPauseUntil = performance.now() + 150;
     };
@@ -554,9 +560,22 @@ function useFloatingTechCanvas(
       if (disposed || !inView || document.visibilityState !== "visible") return;
       if (!reduceMotion) {
         rafId = window.requestAnimationFrame(renderFrame);
-        // 30fps 足够：漂移周期约 25 秒，帧率减半肉眼不可感知
-        if (now - lastDrawTime < 32) return;
+        // 装饰动画目标 60fps；滚动期间暂停
+        if (now - lastDrawTime < drawIntervalMs) return;
         if (now < scrollPauseUntil) return;
+      }
+      // 低端设备（软件栅格 / 高分屏）跟不上 60fps 时自动退到 30fps，避免持续掉帧比降帧更卡
+      if (lastDrawTime) {
+        const gap = now - lastDrawTime;
+        if (gap > 26) {
+          slowStreak += 1;
+          if (slowStreak >= 20 && drawIntervalMs < 32) {
+            drawIntervalMs = 32;
+            slowStreak = 0;
+          }
+        } else if (slowStreak > 0) {
+          slowStreak -= 1;
+        }
       }
       const frameDelta = lastDrawTime ? Math.min(50, now - lastDrawTime) : 16.7;
       lastDrawTime = now;

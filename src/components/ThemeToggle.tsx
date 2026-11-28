@@ -3,14 +3,16 @@
 import { useSyncExternalStore } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { THEME_STORAGE_KEY } from "@/components/ThemeScript";
+import { T } from "@/components/ui/T";
+import { useT } from "@/lib/i18n/locale";
 import { cn } from "@/lib/utils";
 
 type ThemeChoice = "light" | "dark" | "system";
 
-const OPTIONS: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
-  { value: "light", label: "浅色", icon: Sun },
-  { value: "dark", label: "深色", icon: Moon },
-  { value: "system", label: "跟随系统", icon: Monitor },
+const OPTIONS: { value: ThemeChoice; labelZh: string; labelEn: string; icon: typeof Sun }[] = [
+  { value: "light", labelZh: "浅色", labelEn: "Light", icon: Sun },
+  { value: "dark", labelZh: "深色", labelEn: "Dark", icon: Moon },
+  { value: "system", labelZh: "跟随系统", labelEn: "System", icon: Monitor },
 ];
 
 const CHANGE_EVENT = "matu-theme-change";
@@ -88,6 +90,7 @@ function persistThemeChoice(next: ThemeChoice) {
 }
 
 export function ThemeToggle({ className }: { className?: string }) {
+  const t = useT();
   const choice = useSyncExternalStore<ThemeChoice>(subscribe, readChoice, () => "light");
   const currentOption = OPTIONS.find((o) => o.value === choice) ?? OPTIONS[0];
   const nextOption = OPTIONS[(OPTIONS.findIndex((o) => o.value === choice) + 1) % OPTIONS.length];
@@ -102,8 +105,14 @@ export function ThemeToggle({ className }: { className?: string }) {
       <button
         type="button"
         onClick={() => select(nextOption.value)}
-        aria-label={`当前${currentOption.label}模式，点击切换为${nextOption.label}模式`}
-        title={`${currentOption.label}模式（点击切换为${nextOption.label}）`}
+        aria-label={t(
+          `当前${currentOption.labelZh}模式，点击切换为${nextOption.labelZh}模式`,
+          `Currently ${currentOption.labelEn} mode. Switch to ${nextOption.labelEn}.`
+        )}
+        title={t(
+          `${currentOption.labelZh}模式（点击切换为${nextOption.labelZh}）`,
+          `${currentOption.labelEn} mode (switch to ${nextOption.labelEn})`
+        )}
         className={cn(
           "inline-flex h-10 w-10 items-center justify-center rounded-pill border border-line bg-surface-muted text-ink-muted shadow-xs transition-colors duration-150 hover:border-brand-line hover:text-brand-ink md:hidden",
           className
@@ -114,13 +123,13 @@ export function ThemeToggle({ className }: { className?: string }) {
 
       <div
         role="group"
-        aria-label="界面配色"
+        aria-label={t("界面配色", "Color theme")}
         className={cn(
           "hidden items-center gap-0.5 rounded-pill border border-line bg-surface-muted p-0.5 md:inline-flex",
           className
         )}
       >
-        {OPTIONS.map(({ value, label, icon: Icon }) => {
+        {OPTIONS.map(({ value, labelZh, labelEn, icon: Icon }) => {
           const active = choice === value;
           return (
             <button
@@ -128,7 +137,7 @@ export function ThemeToggle({ className }: { className?: string }) {
               type="button"
               onClick={() => select(value)}
               aria-pressed={active}
-              title={`${label}模式`}
+              title={t(`${labelZh}模式`, `${labelEn} mode`)}
               className={cn(
                 "inline-flex h-8 w-8 items-center justify-center rounded-pill transition-[background-color,color,box-shadow] duration-150",
                 active
@@ -137,7 +146,9 @@ export function ThemeToggle({ className }: { className?: string }) {
               )}
             >
               <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="sr-only">{label}</span>
+              <span className="sr-only">
+                <T zh={labelZh} en={labelEn} />
+              </span>
             </button>
           );
         })}

@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
+import { useT } from "@/lib/i18n/locale";
 import { cn } from "@/lib/utils";
 
 const MIN_OVERFLOW_PX = 420;
@@ -16,6 +17,7 @@ const IDLE_HIDE_MS = 1500;
  * - 遵循无障碍焦点管理：当前获焦按钮隐藏时自动将焦点安全转回主内容区
  */
 export function ScrollEdgeButtons() {
+  const t = useT();
   const rawPathname = usePathname() ?? "/";
   const pathname = rawPathname.replace(/\.html$/i, "") || "/";
   const isHome = pathname === "/";
@@ -153,7 +155,7 @@ export function ScrollEdgeButtons() {
   return (
     <div
       role="group"
-      aria-label="页面快速滚动"
+      aria-label={t("页面快速滚动", "Quick page scroll")}
       onMouseEnter={pauseAutoHide}
       onMouseLeave={resumeAutoHide}
       onFocus={pauseAutoHide}
@@ -168,8 +170,8 @@ export function ScrollEdgeButtons() {
         ref={topBtnRef}
         type="button"
         onClick={scrollToTop}
-        aria-label="滚动到页面顶部"
-        title="回到顶部"
+        aria-label={t("滚动到页面顶部", "Scroll to top")}
+        title={t("回到顶部", "Back to top")}
         tabIndex={showTop ? 0 : -1}
         aria-hidden={!showTop}
         className={cn(
@@ -186,8 +188,8 @@ export function ScrollEdgeButtons() {
         ref={bottomBtnRef}
         type="button"
         onClick={scrollToBottom}
-        aria-label="滚动到页面底部"
-        title="滚动到底部"
+        aria-label={t("滚动到页面底部", "Scroll to bottom")}
+        title={t("滚动到底部", "Go to bottom")}
         tabIndex={showBottom ? 0 : -1}
         aria-hidden={!showBottom}
         className={cn(

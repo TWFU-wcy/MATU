@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
+import { useT } from "@/lib/i18n/locale";
 import { cn } from "@/lib/utils";
 
 let supportsDisplayTransition: boolean | undefined;
@@ -80,6 +81,7 @@ export function Dialog({
   className?: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const t = useT();
   const onCloseRef = useRef(onClose);
 
   useEffect(() => {
@@ -180,7 +182,7 @@ export function Dialog({
         <button
           type="button"
           onClick={requestClose}
-          aria-label="关闭对话框"
+          aria-label={t("关闭对话框", "Close dialog")}
           className="rounded-control p-1.5 text-ink-subtle transition-colors duration-150 hover:bg-surface-muted hover:text-ink"
         >
           <X className="h-4 w-4" aria-hidden="true" />

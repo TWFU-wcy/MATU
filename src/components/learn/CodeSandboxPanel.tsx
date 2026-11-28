@@ -24,6 +24,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
+import { T } from "@/components/ui/T";
 import { buttonClass } from "@/components/ui/Button";
 import { QuestionText } from "@/components/ui/QuestionText";
 import { runJsInSandbox, type JsExecutionResult } from "@/lib/sandbox/js-runner";
@@ -39,8 +40,12 @@ import {
 } from "@/lib/sandbox/sql-runner";
 import {
   getSqlSandboxPreset,
+  localizeSqlStarterSql,
+  localizeSqlTableSummary,
   resolveRunnableSqlStarter,
 } from "@/lib/sql-sandbox-presets";
+import { localizeNodeTitle } from "@/lib/curriculum-en";
+import { useLocale } from "@/lib/i18n/locale";
 import { useLearnState } from "@/lib/state/hooks";
 import type { CodeSandboxPayload, SandboxMode } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -53,12 +58,12 @@ export interface SendCodeToTutorPayload {
 
 const SANDBOX_BADGE: Record<
   SandboxMode,
-  { label: string; tone: "success" | "info" | "warning" }
+  { labelZh: string; labelEn: string; tone: "success" | "info" | "warning" }
 > = {
-  sql: { label: "SQLite 真跑", tone: "success" },
-  python: { label: "Python 真跑", tone: "info" },
-  js: { label: "JS 沙盒真跑", tone: "info" },
-  "ai-dry-run": { label: "AI 推演模式", tone: "warning" },
+  sql: { labelZh: "SQLite 真跑", labelEn: "Real SQLite", tone: "success" },
+  python: { labelZh: "Python 真跑", labelEn: "Real Python", tone: "info" },
+  js: { labelZh: "JS 沙盒真跑", labelEn: "Real JS sandbox", tone: "info" },
+  "ai-dry-run": { labelZh: "AI 推演模式", labelEn: "AI reasoning mode", tone: "warning" },
 };
 
 const CODE_EDITOR_THEME = EditorView.theme({
@@ -111,18 +116,25 @@ function getFallbackStarterCode(
   mode: SandboxMode,
   language: string,
   nodeCode: string,
-  nodeTitle: string
+  nodeTitle: string,
+  en: boolean
 ): string {
   if (mode === "sql") {
-    return getSqlSandboxPreset(nodeCode).starterSql;
+    return localizeSqlStarterSql(getSqlSandboxPreset(nodeCode).starterSql, nodeCode, en);
   }
   if (mode === "python") {
-    return `# ${nodeCode} ${nodeTitle} — Python 实时沙盒\ndef solve():\n    items = [1, 2, 3]\n    print("输出:", items)\n\nsolve()\n`;
+    return en
+      ? `# ${nodeCode} ${nodeTitle} — live Python sandbox\ndef solve():\n    items = [1, 2, 3]\n    print("output:", items)\n\nsolve()\n`
+      : `# ${nodeCode} ${nodeTitle} — Python 实时沙盒\ndef solve():\n    items = [1, 2, 3]\n    print("输出:", items)\n\nsolve()\n`;
   }
   if (mode === "js") {
-    return `// ${nodeCode} ${nodeTitle} — JS 隔离沙盒\nconsole.log("开始验证:", "${nodeCode}");\n`;
+    return en
+      ? `// ${nodeCode} ${nodeTitle} — isolated JS sandbox\nconsole.log("check:", "${nodeCode}");\n`
+      : `// ${nodeCode} ${nodeTitle} — JS 隔离沙盒\nconsole.log("开始验证:", "${nodeCode}");\n`;
   }
-  return `// ${nodeCode} ${nodeTitle}（${language}）\n// 写下你的代码片段，点击下方按钮请 AI 导师逐行推演运行结果与边界隐患\n`;
+  return en
+    ? `// ${nodeCode} ${nodeTitle} (${language})\n// Write a snippet, then ask the AI tutor to reason through the result and boundary risks\n`
+    : `// ${nodeCode} ${nodeTitle}（${language}）\n// 写下你的代码片段，点击下方按钮请 AI 导师逐行推演运行结果与边界隐患\n`;
 }
 
 export function CodeSandboxPanel({
@@ -143,6 +155,9 @@ export function CodeSandboxPanel({
     starterCodeByNode,
     activeRequest,
   } = useLearnState();
+  const locale = useLocale();
+  const en = locale === "en";
+  const tx = (zh: string, enText: string) => (en ? enText : zh);
 
   const storageKey = `matu.sandbox.code.v1:${track.slug || "default"}`;
   const currentNode = nodes.find((n) => n.code === activeNodeCode);
@@ -151,16 +166,21 @@ export function CodeSandboxPanel({
   const initialTemplate = useMemo(() => {
     const dynamicStarter = starterCodeByNode[activeNodeCode]?.trim();
     if (sandboxMode === "sql" && sqlPreset) {
-      return resolveRunnableSqlStarter(dynamicStarter, sqlPreset);
+      return localizeSqlStarterSql(
+        resolveRunnableSqlStarter(dynamicStarter, sqlPreset),
+        activeNodeCode,
+        en
+      );
     }
     if (dynamicStarter) return dynamicStarter;
     return getFallbackStarterCode(
       sandboxMode,
       sandboxLanguage,
       activeNodeCode,
-      currentNode?.title ?? activeNodeCode
+      localizeNodeTitle(activeNodeCode, currentNode?.title ?? activeNodeCode, en),
+      en
     );
-  }, [activeNodeCode, currentNode?.title, sandboxLanguage, sandboxMode, sqlPreset, starterCodeByNode]);
+  }, [activeNodeCode, currentNode?.title, en, sandboxLanguage, sandboxMode, sqlPreset, starterCodeByNode]);
 
   const [codeByNode, setCodeByNode] = useState<Record<string, string>>({});
   const [isDarkTheme, setIsDarkTheme] = useState(false);
@@ -327,32 +347,55 @@ export function CodeSandboxPanel({
         if (jsResult.returnValue !== undefined) {
           lines.push(`=> ${jsResult.returnValue}`);
         }
-        output = lines.length > 0 ? lines.join("\n") : "执行成功（无 console 输出）";
+        output =
+          lines.length > 0
+            ? lines.join("\n")
+            : tx("执行成功（无 console 输出）", "Succeeded (no console output)");
       } else {
-        error = jsResult.error ?? "JS 运行异常";
+        error = jsResult.error ?? tx("JS 运行异常", "JS execution error");
       }
     } else if (sandboxMode === "python" && pyResult) {
       if (pyResult.ok) {
-        output = pyResult.stdout.trim() || "执行成功（无 stdout 输出）";
+        output = pyResult.stdout.trim() || tx("执行成功（无 stdout 输出）", "Succeeded (no stdout)");
       } else {
-        error = pyResult.error ?? "Python 运行异常";
+        error = pyResult.error ?? tx("Python 运行异常", "Python execution error");
       }
     }
 
     const parts: string[] = [];
     if (sandboxMode === "ai-dry-run") {
-      parts.push(`这是我在代码台写的 ${langTag} 代码，请帮我逐行推演运行结果并指出潜在边界问题（先追问引导，不要直接贴完整答案）：`);
+      parts.push(
+        tx(
+          `这是我在代码台写的 ${langTag} 代码，请帮我逐行推演运行结果并指出潜在边界问题（先追问引导，不要直接贴完整答案）：`,
+          `This is my ${langTag} code from the code bench. Walk through the result line by line and point out boundary risks (guide with questions first, do not paste the full answer):`
+        )
+      );
     } else if (error) {
-      parts.push("我在实时代码台运行了下面这段代码并遇到报错，请帮我定位思路盲区：");
+      parts.push(
+        tx(
+          "我在实时代码台运行了下面这段代码并遇到报错，请帮我定位思路盲区：",
+          "I ran this in the live sandbox and hit an error. Help me locate the blind spot:"
+        )
+      );
     } else if (output) {
-      parts.push("我在实时代码台运行了下面这段代码并得到了实际结果，请帮我检验思路是否完整：");
+      parts.push(
+        tx(
+          "我在实时代码台运行了下面这段代码并得到了实际结果，请帮我检验思路是否完整：",
+          "I ran this in the live sandbox and got this result. Check whether my reasoning is complete:"
+        )
+      );
     } else {
-      parts.push("这是我在代码台写的代码草稿，请帮我做苏格拉底式点评与边界检查：");
+      parts.push(
+        tx(
+          "这是我在代码台写的代码草稿，请帮我做苏格拉底式点评与边界检查：",
+          "This is my code draft. Give a Socratic review and boundary check:"
+        )
+      );
     }
 
     parts.push(`\`\`\`${langTag}\n${trimmedCode}\n\`\`\``);
-    if (output) parts.push(`实际运行输出：\n${output}`);
-    if (error) parts.push(`运行报错：\n${error}`);
+    if (output) parts.push(tx(`实际运行输出：\n${output}`, `Actual output:\n${output}`));
+    if (error) parts.push(tx(`运行报错：\n${error}`, `Error:\n${error}`));
 
     return {
       draftPrompt: parts.join("\n\n"),
@@ -373,7 +416,7 @@ export function CodeSandboxPanel({
 
   return (
     <section
-      aria-label="实时代码练手台"
+      aria-label={tx("实时代码练手台", "Live code bench")}
       className={cn(
         "@container flex h-full min-h-0 min-w-0 flex-col overflow-hidden",
         className
@@ -388,9 +431,11 @@ export function CodeSandboxPanel({
           >
             <Code2 className="size-4" />
           </span>
-          <h2 className="shrink-0 whitespace-nowrap text-[15px] font-bold tracking-tight text-ink sm:text-base">代码台</h2>
+          <h2 className="shrink-0 whitespace-nowrap text-[15px] font-bold tracking-tight text-ink sm:text-base">
+            <T zh="代码台" en="Code bench" />
+          </h2>
           <Badge tone={badge.tone} className="min-w-0 shrink whitespace-nowrap">
-            {badge.label}
+            <T zh={badge.labelZh} en={badge.labelEn} />
           </Badge>
           <span className="hidden font-mono text-[11px] uppercase text-ink-subtle sm:inline @max-[520px]:hidden">
             {sandboxLanguage}
@@ -408,7 +453,10 @@ export function CodeSandboxPanel({
               })}
             >
               <Undo2 aria-hidden="true" className="size-3.5" />
-              撤销<span className="hidden sm:inline @max-[520px]:hidden">重置</span>
+              <T zh="撤销" en="Undo" />
+              <span className="hidden sm:inline @max-[520px]:hidden">
+                <T zh="重置" en=" reset" />
+              </span>
             </button>
           ) : (
             <button
@@ -422,14 +470,20 @@ export function CodeSandboxPanel({
               })}
             >
               <RotateCcw aria-hidden="true" className="size-3.5" />
-              重置<span className="hidden sm:inline @max-[520px]:hidden">模板</span>
+              <T zh="重置" en="Reset" />
+              <span className="hidden sm:inline @max-[520px]:hidden">
+                <T zh="模板" en=" template" />
+              </span>
             </button>
           )}
           <button
             type="button"
             onClick={() => void handleRun()}
             disabled={isRunning || !code.trim() || (sandboxMode === "ai-dry-run" && Boolean(activeRequest))}
-            title={sandboxMode === "ai-dry-run" ? "请 AI 推演" : "运行代码"}
+            title={tx(
+              sandboxMode === "ai-dry-run" ? "请 AI 推演" : "运行代码",
+              sandboxMode === "ai-dry-run" ? "Ask AI to reason" : "Run code"
+            )}
             className={buttonClass({ size: "sm", className: "min-h-9 whitespace-nowrap px-2.5 sm:px-3.5" })}
           >
             {isRunning ? (
@@ -442,12 +496,15 @@ export function CodeSandboxPanel({
             ) : sandboxMode === "ai-dry-run" ? (
               <>
                 <Sparkles aria-hidden="true" className="size-3.5" />
-                AI 推演
+                <T zh="AI 推演" en="AI reason" />
               </>
             ) : (
               <>
                 <Play aria-hidden="true" className="size-3.5" />
-                运行<span className="hidden sm:inline">代码</span>
+                <T zh="运行" en="Run" />
+              <span className="hidden sm:inline">
+                <T zh="代码" en=" code" />
+              </span>
               </>
             )}
           </button>
@@ -480,8 +537,10 @@ export function CodeSandboxPanel({
       {/* SQL 预设表结构提示条 */}
       {sqlPreset && (
         <div className="shrink-0 border-b border-line bg-surface-muted/60 px-4 py-2 text-[13px] break-words text-ink-muted">
-          <span className="font-semibold text-ink">当前内存表：</span>
-          <span className="font-mono text-xs">{sqlPreset.tableSummary}</span>
+          <span className="font-semibold text-ink">{tx("当前内存表：", "In-memory tables: ")}</span>
+          <span className="font-mono text-xs">
+            {localizeSqlTableSummary(sqlPreset.tableSummary, en)}
+          </span>
         </div>
       )}
 
@@ -515,12 +574,16 @@ export function CodeSandboxPanel({
                 {sqlResult.ok ? (
                   <>
                     <Table2 aria-hidden="true" className="size-3.5 text-success" />
-                    <span>查询结果（{sqlResult.rowCount} 行）</span>
+                    <span>
+                    {tx(`查询结果（${sqlResult.rowCount} 行）`, `Result (${sqlResult.rowCount} rows)`)}
+                  </span>
                   </>
                 ) : (
                   <>
                     <AlertCircle aria-hidden="true" className="size-3.5 text-danger" />
-                    <span className="text-danger">SQL 执行报错</span>
+                    <span className="text-danger">
+                    <T zh="SQL 执行报错" en="SQL error" />
+                  </span>
                   </>
                 )}
               </span>
@@ -583,7 +646,7 @@ export function CodeSandboxPanel({
             <div className="flex items-center justify-between text-xs">
               <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
                 <Terminal aria-hidden="true" className="size-3.5 text-brand-ink" />
-                {jsResult.ok ? "JS 隔离沙盒输出" : "JS 执行异常"}
+                {jsResult.ok ? tx("JS 隔离沙盒输出", "JS sandbox output") : tx("JS 执行异常", "JS execution error")}
               </span>
               <span className="num font-mono text-[11px] text-ink-subtle">
                 {jsResult.elapsedMs} ms
@@ -592,7 +655,11 @@ export function CodeSandboxPanel({
             <pre className="whitespace-pre-wrap rounded-control border border-code-line bg-code px-3 py-2.5 font-mono text-xs leading-relaxed text-code-ink">
               {jsResult.logs.length > 0 ? `${jsResult.logs.join("\n")}\n` : ""}
               {jsResult.returnValue !== undefined ? `=> ${jsResult.returnValue}\n` : ""}
-              {jsResult.error ? `[Error] ${jsResult.error}` : jsResult.logs.length === 0 && jsResult.returnValue === undefined ? "(执行成功，无输出)" : ""}
+              {jsResult.error
+                        ? `[Error] ${jsResult.error}`
+                        : jsResult.logs.length === 0 && jsResult.returnValue === undefined
+                          ? tx("(执行成功，无输出)", "(succeeded, no output)")
+                          : ""}
             </pre>
           </div>
         )}
@@ -602,7 +669,7 @@ export function CodeSandboxPanel({
             <div className="flex items-center justify-between text-xs">
               <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
                 <Terminal aria-hidden="true" className="size-3.5 text-brand-ink" />
-                {pyResult.ok ? "Python WASM 终端输出" : "Python Traceback"}
+                {pyResult.ok ? tx("Python WASM 终端输出", "Python WASM output") : "Python Traceback"}
               </span>
               <span className="num font-mono text-[11px] text-ink-subtle">
                 {pyResult.elapsedMs} ms
@@ -610,7 +677,11 @@ export function CodeSandboxPanel({
             </div>
             <pre className="whitespace-pre-wrap rounded-control border border-code-line bg-code px-3 py-2.5 font-mono text-xs leading-relaxed text-code-ink">
               {pyResult.stdout}
-              {pyResult.error ? `\n${pyResult.error}` : !pyResult.stdout ? "(执行成功，无 stdout 输出)" : ""}
+              {pyResult.error
+                        ? `\n${pyResult.error}`
+                        : !pyResult.stdout
+                          ? tx("(执行成功，无 stdout 输出)", "(succeeded, no stdout)")
+                          : ""}
             </pre>
           </div>
         )}
@@ -628,22 +699,72 @@ export function CodeSandboxPanel({
             <div>
               {sandboxMode === "sql" && (
                 <p>
-                  点击 <strong>运行代码</strong> 在浏览器 SQLite WASM 中毫秒级验证，结果显式高亮 <code className="rounded bg-warning-soft px-1 font-mono text-warning">NULL</code>。
+                  <T
+                zh={
+                  <>
+                    点击 <strong>运行代码</strong> 在浏览器 SQLite WASM 中毫秒级验证，结果显式高亮{" "}
+                    <code className="rounded bg-warning-soft px-1 font-mono text-warning">NULL</code>。
+                  </>
+                }
+                en={
+                  <>
+                    Click <strong>Run</strong> to verify instantly in browser SQLite WASM;{" "}
+                    <code className="rounded bg-warning-soft px-1 font-mono text-warning">NULL</code>{" "}
+                    values are highlighted.
+                  </>
+                }
+              />
                 </p>
               )}
               {sandboxMode === "js" && (
                 <p>
-                  代码在独立 <code className="font-mono">Worker</code> 线程中隔离运行（2 秒超时强停，不含页面 DOM），点击 <strong>运行代码</strong> 查看 <code className="font-mono">console.log</code>。
+                  <T
+                zh={
+                  <>
+                    代码在独立 <code className="font-mono">Worker</code> 线程中隔离运行（2 秒超时强停，不含页面 DOM），点击{" "}
+                    <strong>运行代码</strong> 查看 <code className="font-mono">console.log</code>。
+                  </>
+                }
+                en={
+                  <>
+                    Code runs in an isolated <code className="font-mono">Worker</code> (2s timeout, no DOM access). Click{" "}
+                    <strong>Run</strong> to see <code className="font-mono">console.log</code>.
+                  </>
+                }
+              />
                 </p>
               )}
               {sandboxMode === "python" && (
                 <p>
-                  点击 <strong>运行代码</strong> 联网按需加载 Pyodide WASM，在隔离线程中真实执行 Python（15 秒超时保护）。
+                  <T
+                zh={
+                  <>
+                    点击 <strong>运行代码</strong> 联网按需加载 Pyodide WASM，在隔离线程中真实执行 Python（15 秒超时保护）。
+                  </>
+                }
+                en={
+                  <>
+                    Click <strong>Run</strong> to load Pyodide WASM on demand and execute real Python in an isolated thread (15s timeout).
+                  </>
+                }
+              />
                 </p>
               )}
               {sandboxMode === "ai-dry-run" && (
                 <p>
-                  当前领域采用 <strong>代码编辑 + AI 导师逐行推演模式</strong>：写好片段后点击 <strong>AI 推演</strong> 请导师诊断追问。
+                  <T
+                zh={
+                  <>
+                    当前领域采用 <strong>代码编辑 + AI 导师逐行推演模式</strong>：写好片段后点击 <strong>AI 推演</strong> 请导师诊断追问。
+                  </>
+                }
+                en={
+                  <>
+                    This domain uses <strong>code editing + AI reasoning</strong>: write a snippet and click{" "}
+                    <strong>AI reason</strong> for diagnosis and questions.
+                  </>
+                }
+              />
                 </p>
               )}
             </div>
@@ -660,7 +781,9 @@ export function CodeSandboxPanel({
           className={buttonClass({ size: "sm", className: "min-h-10 whitespace-nowrap lg:min-h-8" })}
         >
           <Send aria-hidden="true" className="size-3.5" />
-          {sandboxMode === "ai-dry-run" ? "请导师推演并追问" : "把代码和结果发给导师"}
+          {sandboxMode === "ai-dry-run"
+            ? tx("请导师推演并追问", "Ask the tutor to reason it through")
+            : tx("把代码和结果发给导师", "Send code and results to the tutor")}
         </button>
         <button
           type="button"
@@ -672,7 +795,7 @@ export function CodeSandboxPanel({
             className: "min-h-10 whitespace-nowrap lg:min-h-8",
           })}
         >
-          填入对话输入框
+          {tx("填入对话输入框", "Insert into chat input")}
         </button>
       </div>
     </section>

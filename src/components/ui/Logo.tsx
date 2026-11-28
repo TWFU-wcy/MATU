@@ -1,5 +1,6 @@
 import type { MouseEventHandler } from "react";
 import Link from "next/link";
+import { T } from "@/components/ui/T";
 import { cn } from "@/lib/utils";
 
 export function LogoMark({ className }: { className?: string }) {
@@ -32,8 +33,10 @@ export function Logo({
       prefetch={false}
       onClick={onClick}
       className={cn("group inline-flex items-center gap-2.5", className)}
-      aria-label="码途 MATU 首页"
     >
+      <span className="sr-only">
+        <T zh="码途 MATU 首页" en="MATU home" />
+      </span>
       <LogoMark className="h-9 w-9 transition-transform duration-150 group-hover:-translate-y-px" />
       <span className="flex items-center gap-2">
         <span className="font-display text-[19px] font-bold tracking-[-0.025em] text-ink">码途</span>

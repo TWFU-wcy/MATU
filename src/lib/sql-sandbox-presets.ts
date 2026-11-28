@@ -449,3 +449,24 @@ export function resolveRunnableSqlStarter(
 
   return trimmed;
 }
+
+const STARTER_COMMENT_EN: Record<string, string> = {
+  SQL01: "-- Watch how the primary key student_no uniquely separates same-name students",
+  SQL02: "-- Try it: without parentheses, which MATH course does AND/OR precedence return?",
+  SQL03: "-- Run the wrong form below and count the rows; then switch to IS NULL and compare!",
+  SQL04: "-- See where NULL lands by default with ORDER BY score ASC in SQLite, then try NULLS LAST",
+  SQL05: "-- Compare COUNT(*) with COUNT(bonus), then group sales by region and aggregate",
+  SQL06: "-- Compare o.status = 'paid' in WHERE vs ON — does Bob still appear?",
+  SQL07: "-- Verify the NOT IN “all-null trap” when the subquery contains NULL, then switch to NOT EXISTS!",
+  SQL08: "-- Experiment with transaction atomicity: BEGIN ... UPDATE ... ROLLBACK, then query the balance",
+};
+
+export function localizeSqlStarterSql(starterSql: string, nodeCode: string, en: boolean): string {
+  if (!en) return starterSql;
+  const comment = STARTER_COMMENT_EN[nodeCode];
+  return comment ? starterSql.replace(/^--[^\r\n]*/, comment) : starterSql;
+}
+
+export function localizeSqlTableSummary(summary: string, en: boolean): string {
+  return en ? summary.replaceAll("、", ", ") : summary;
+}

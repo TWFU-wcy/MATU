@@ -23,10 +23,17 @@ import {
 } from "lucide-react";
 import type { SendCodeToTutorPayload } from "@/components/learn/CodeSandboxPanel";
 import { Alert } from "@/components/ui/Alert";
+import { T } from "@/components/ui/T";
 import { buttonClass } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { QuestionText } from "@/components/ui/QuestionText";
 import { Tabs } from "@/components/ui/Tabs";
+import {
+  localizeCoreObjectives,
+  localizeNodeTitle,
+  localizeQuestion,
+} from "@/lib/curriculum-en";
+import { useLocale } from "@/lib/i18n/locale";
 import { formatModelName } from "@/lib/model-display";
 import { useIsHydrated, useLearnState } from "@/lib/state/hooks";
 import { MESSAGE_STATUS } from "@/lib/status-presentation";
@@ -38,12 +45,19 @@ import type {
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const CHECK_LABELS = ["概念", "边界", "应用", "变式"];
+const CHECK_LABELS_ZH = ["概念", "边界", "应用", "变式"];
+const CHECK_LABELS_EN = ["Concept", "Boundary", "Apply", "Variant"];
 
-const CHECK_TYPE_LABEL: Record<string, string> = {
+const CHECK_TYPE_LABEL_ZH: Record<string, string> = {
   concept: "概念",
   boundary: "边界",
   application: "应用",
+};
+
+const CHECK_TYPE_LABEL_EN: Record<string, string> = {
+  concept: "Concept",
+  boundary: "Boundary",
+  application: "Apply",
 };
 
 const CHECK_TONE_CLASS: Record<string, string> = {
@@ -58,16 +72,25 @@ const CHECK_ACTIVE_TAB_CLASS: Record<string, string> = {
   application: "text-violet",
 };
 
-const HINT_LEVEL_LABEL: Record<number, string> = {
-  1: "概念轻提示",
-  2: "思路拆解",
-  3: "核心解析",
+const HINT_LEVEL_LABEL: Record<number, { zh: string; en: string }> = {
+  1: { zh: "概念轻提示", en: "light concept hint" },
+  2: { zh: "思路拆解", en: "reasoning breakdown" },
+  3: { zh: "核心解析", en: "worked explanation" },
 };
 
-const NON_PENALTY_SCAFFOLD: Record<string, string> = {
-  concept: "先写清核心机制或定义，再说明它和相近概念最容易混淆的区别。",
-  boundary: "重点检查空值（NULL/None）、0/空集或顺序冲突下会发生什么，别只写正常路径。",
-  application: "先明确写出关键条件或写法，再用 1 句话解释为什么它能满足题设约束（推荐去代码台跑一遍）。",
+const NON_PENALTY_SCAFFOLD: Record<string, { zh: string; en: string }> = {
+  concept: {
+    zh: "先写清核心机制或定义，再说明它和相近概念最容易混淆的区别。",
+    en: "State the core mechanism or definition, then explain the distinction from the closest related concept.",
+  },
+  boundary: {
+    zh: "重点检查空值（NULL/None）、0/空集或顺序冲突下会发生什么，别只写正常路径。",
+    en: "Focus on NULL/None, zero or empty sets, and ordering conflicts — do not describe only the happy path.",
+  },
+  application: {
+    zh: "先明确写出关键条件或写法，再用 1 句话解释为什么它能满足题设约束（推荐去代码台跑一遍）。",
+    en: "Write the key condition or statement, then explain in one sentence why it satisfies the constraints (better yet, run it in the code pane).",
+  },
 };
 
 export interface SocraticChatPaneHandle {
@@ -117,6 +140,9 @@ export function SocraticChatPane({
     selectNode,
   } = useLearnState();
 
+  const locale = useLocale();
+  const en = locale === "en";
+  const tx = (zh: string, enText: string) => (en ? enText : zh);
   const [input, setInput] = useState("");
   const [attachedCodeContext, setAttachedCodeContext] = useState<CodeSandboxPayload | undefined>(
     undefined
@@ -135,7 +161,13 @@ export function SocraticChatPane({
   const isAtBottomRef = useRef(true);
 
   const node = nodes.find((item) => item.code === activeNodeCode);
-  const questions = questionsByNode[activeNodeCode] ?? [];
+  const nodeTitle = node ? localizeNodeTitle(node.code, node.title, en) : "";
+  const coreObjectives = node
+    ? localizeCoreObjectives(node.code, node.coreObjectives, en)
+    : [];
+  const questions = (questionsByNode[activeNodeCode] ?? []).map((q) =>
+    localizeQuestion(q, en)
+  );
   const currentQuestion = questions[activeQuestionIndex] ?? questions[0];
   const currentProgress = nodeProgress[activeNodeCode];
   const needsIndependentCheck = currentProgress?.needsIndependentCheck;
@@ -158,17 +190,32 @@ export function SocraticChatPane({
 
   const thinkingPlaceholder = (() => {
     if (isNodeMastered) {
-      return "本节已掌握，可点击上方「下一关」，或继续输入向导师追问…";
+      return tx(
+        "本节已掌握，可点击上方「下一关」，或继续输入向导师追问…",
+        "Node mastered — click “Next” above, or keep asking the tutor…"
+      );
     }
     switch (currentQuestion?.checkType) {
       case "concept":
-        return "写下你的判断结论，并用 1~2 句话说明背后的核心原理…";
+        return tx(
+          "写下你的判断结论，并用 1~2 句话说明背后的核心原理…",
+          "State your conclusion and explain the core principle in 1–2 sentences…"
+        );
       case "boundary":
-        return "分析空值、极值或边界输入下会发生什么，以及如何规避…";
+        return tx(
+          "分析空值、极值或边界输入下会发生什么，以及如何规避…",
+          "Explain what happens with NULLs, extremes or boundary inputs, and how to avoid it…"
+        );
       case "application":
-        return "写出针对本题场景的方案或语句，说明关键条件如何满足约束…";
+        return tx(
+          "写出针对本题场景的方案或语句，说明关键条件如何满足约束…",
+          "Write the statement or approach for this scenario and explain how it satisfies the constraints…"
+        );
       default:
-        return "写下你的判断依据与边界分析，或在代码台运行验证后发送给导师…";
+        return tx(
+          "写下你的判断依据与边界分析，或在代码台运行验证后发送给导师…",
+          "Explain your reasoning and boundary analysis, or run it in the code pane and send the result…"
+        );
     }
   })();
 
@@ -192,7 +239,7 @@ export function SocraticChatPane({
         setIsAtBottom(true);
         void sendLearnMessage(draftPrompt, { codeContext }).then((result) => {
           if (!result.ok && result.code !== 499) {
-            setLocalError({ code: result.code, text: result.message ?? "发送失败，请重试。" });
+            setLocalError({ code: result.code, text: result.message ?? tx("发送失败，请重试。", "Send failed, please try again.") });
             if (result.code === 402 || result.code === 429 || result.code === 503) {
               setByokOpen(true);
             }
@@ -258,7 +305,7 @@ export function SocraticChatPane({
 
     const result = await sendLearnMessage(textToSend, { codeContext: codeCtxToSend });
     if (!result.ok && result.code !== 499) {
-      setLocalError({ code: result.code, text: result.message ?? "发送失败，请重试。" });
+      setLocalError({ code: result.code, text: result.message ?? tx("发送失败，请重试。", "Send failed, please try again.") });
       if (result.code === 402 || result.code === 429 || result.code === 503) {
         setByokOpen(true);
       }
@@ -299,7 +346,7 @@ export function SocraticChatPane({
 
   return (
     <section
-      aria-label="习题与对话"
+      aria-label={tx("习题与对话", "Questions and conversation")}
       className="@container flex h-full min-h-0 min-w-0 flex-col overflow-hidden"
     >
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-3.5 py-2.5 sm:px-5 lg:min-h-14 lg:py-0 lg:@max-[600px]:py-2">
@@ -317,7 +364,9 @@ export function SocraticChatPane({
               })}
             >
               <PanelLeft aria-hidden="true" className="size-3.5" />
-              <span>目录</span>
+              <span>
+                <T zh="目录" en="Contents" />
+              </span>
             </button>
           )}
           <span
@@ -328,24 +377,27 @@ export function SocraticChatPane({
           </span>
           <span className="shrink-0 font-mono text-xs font-semibold text-brand-ink">{activeNodeCode}</span>
           <h2 className="truncate text-[15px] font-bold tracking-tight text-ink sm:text-base">
-            {node?.title}
+            {nodeTitle}
           </h2>
         </div>
         <div className="flex w-full flex-nowrap items-center justify-between gap-2 lg:w-auto lg:justify-start lg:@max-[600px]:w-full lg:@max-[600px]:justify-between">
           <fieldset disabled={Boolean(activeRequest)} className="min-w-0 shrink disabled:opacity-70">
             <Tabs
-              label="题型"
+              label={tx("题型", "Question type")}
               size="sm"
               value={String(activeQuestionIndex)}
               onChange={(next) => setActiveQuestionIndex(Number(next))}
               items={questions.map((question, index) => {
                 const passed = isDimensionPassed(index);
-                const baseLabel = CHECK_LABELS[index] ?? CHECK_TYPE_LABEL[question.checkType] ?? question.checkType;
+                const baseLabel =
+                  (en ? CHECK_LABELS_EN[index] : CHECK_LABELS_ZH[index]) ??
+                  (en ? CHECK_TYPE_LABEL_EN[question.checkType] : CHECK_TYPE_LABEL_ZH[question.checkType]) ??
+                  question.checkType;
                 return {
                   value: String(index),
                   id: `question-tab-${activeNodeCode}-${index}`,
                   controlsId: tabPanelId,
-                  hint: `${baseLabel}${passed ? "（已通过）" : ""}`,
+                  hint: `${baseLabel}${passed ? tx("（已通过）", " (passed)") : ""}`,
                   activeClassName: CHECK_ACTIVE_TAB_CLASS[question.checkType],
                   label: (
                     <span className="inline-flex items-center gap-1">
@@ -362,8 +414,14 @@ export function SocraticChatPane({
               type="button"
               onClick={onToggleSandboxDesktop}
               aria-pressed={showSandboxDesktop}
-              title={showSandboxDesktop ? "收起代码台以拓宽对话区" : "展开右侧代码台"}
-              aria-label={showSandboxDesktop ? "收起代码台以拓宽对话区" : "展开右侧代码台"}
+              title={tx(
+                showSandboxDesktop ? "收起代码台以拓宽对话区" : "展开右侧代码台",
+                showSandboxDesktop ? "Hide the code pane to widen chat" : "Show the code pane"
+              )}
+              aria-label={tx(
+                showSandboxDesktop ? "收起代码台以拓宽对话区" : "展开右侧代码台",
+                showSandboxDesktop ? "Hide the code pane to widen chat" : "Show the code pane"
+              )}
               className={buttonClass({
                 variant: "secondary",
                 size: "sm",
@@ -383,7 +441,7 @@ export function SocraticChatPane({
                 className: "min-h-9 whitespace-nowrap",
               })}
             >
-              路线总览
+              <T zh="路线总览" en="Path overview" />
               <ArrowRight aria-hidden="true" className="size-3.5" />
             </Link>
           ) : (
@@ -392,10 +450,19 @@ export function SocraticChatPane({
               disabled={!canGoNextNode}
               title={
                 canGoNextNode && nextUnlockedNode
-                  ? `进入下一节：${nextUnlockedNode.code} ${nextUnlockedNode.title}`
+                  ? tx(
+                      `进入下一节：${nextUnlockedNode.code} ${nextUnlockedNode.title}`,
+                      `Go to next node: ${nextUnlockedNode.code} ${nextUnlockedNode.title}`
+                    )
                   : isLastNode
-                    ? "当前为路线最后一节，掌握本节即完成整条路线"
-                    : "完成本节掌握（100/100）后解锁下一关"
+                    ? tx(
+                        "当前为路线最后一节，掌握本节即完成整条路线",
+                        "This is the last node; mastering it completes the path"
+                      )
+                    : tx(
+                        "完成本节掌握（100/100）后解锁下一关",
+                        "Reach 100/100 to unlock the next node"
+                      )
               }
               onClick={() => {
                 if (nextUnlockedNode) selectNode(nextUnlockedNode.code);
@@ -406,7 +473,7 @@ export function SocraticChatPane({
                 className: "min-h-9 whitespace-nowrap",
               })}
             >
-              下一关
+              <T zh="下一关" en="Next" />
               <ArrowRight aria-hidden="true" className="size-3.5" />
             </button>
           )}
@@ -435,11 +502,16 @@ export function SocraticChatPane({
                     id="current-question-heading"
                     className="font-mono text-[10px] font-semibold tracking-[0.16em] uppercase"
                   >
-                    当前题目 · {CHECK_TYPE_LABEL[currentQuestion?.checkType ?? ""] ?? "练习"}
+                    {tx("当前题目", "Current question")} ·{" "}
+                    {(en
+                      ? CHECK_TYPE_LABEL_EN[currentQuestion?.checkType ?? ""]
+                      : CHECK_TYPE_LABEL_ZH[currentQuestion?.checkType ?? ""]) ?? tx("练习", "Practice")}
                   </h3>
                   {currentHintTier > 0 && (
                     <span className="rounded-pill border border-line/80 bg-surface/80 px-2 py-0.5 text-[11px] font-medium text-ink-muted">
-                      {HINT_LEVEL_LABEL[currentHintTier] ?? `提示层级 ${currentHintTier}`}
+                      {en
+                        ? (HINT_LEVEL_LABEL[currentHintTier]?.en ?? `hint level ${currentHintTier}`)
+                        : (HINT_LEVEL_LABEL[currentHintTier]?.zh ?? `提示层级 ${currentHintTier}`)}
                     </span>
                   )}
                 </div>
@@ -450,7 +522,9 @@ export function SocraticChatPane({
                   onClick={() => setStemCollapsedMobile((prev) => !prev)}
                   className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-control px-2 text-xs font-medium text-ink-muted hover:bg-surface/80 hover:text-ink lg:hidden"
                 >
-                  <span>{stemCollapsedMobile ? "展开题干" : "收起题干"}</span>
+                  <span>
+                    {stemCollapsedMobile ? <T zh="展开题干" en="Show prompt" /> : <T zh="收起题干" en="Hide prompt" />}
+                  </span>
                   <ChevronDown
                     aria-hidden="true"
                     className={cn("size-3.5 transition-transform", !stemCollapsedMobile && "rotate-180")}
@@ -475,7 +549,10 @@ export function SocraticChatPane({
 
               {needsIndependentCheck && (
                 <p className="mt-2.5 text-xs leading-relaxed text-warning sm:text-[13px]">
-                  由于刚才查看过核心解析，需独立完成一道变式题（不使用重度提示）才能恢复掌握认证。
+                  <T
+                    zh="由于刚才查看过核心解析，需独立完成一道变式题（不使用重度提示）才能恢复掌握认证。"
+                    en="You viewed the full explanation, so solve one independent variant without heavy hints to restore mastery."
+                  />
                 </p>
               )}
             </section>
@@ -483,7 +560,7 @@ export function SocraticChatPane({
             <div
               role="log"
               aria-relevant="additions text"
-              aria-label="对话记录"
+              aria-label={tx("对话记录", "Conversation log")}
               className="space-y-3 px-0.5 pt-4 pb-8 sm:space-y-4 sm:pt-5 sm:pb-10"
             >
               {messages.map((message) => {
@@ -494,7 +571,9 @@ export function SocraticChatPane({
                   Boolean(currentQuestion?.questionId) &&
                   message.questionId !== currentQuestion?.questionId;
                 const checkLabel = message.checkType
-                  ? (CHECK_TYPE_LABEL[message.checkType] ?? message.checkType)
+                  ? ((en
+                      ? CHECK_TYPE_LABEL_EN[message.checkType]
+                      : CHECK_TYPE_LABEL_ZH[message.checkType]) ?? message.checkType)
                   : null;
 
                 return (
@@ -515,7 +594,7 @@ export function SocraticChatPane({
                           isUser ? "text-brand-ink" : "font-display text-[13px] text-ink"
                         )}
                       >
-                        {isUser ? "我的回答" : "码途导师"}
+                        {isUser ? tx("我的回答", "My answer") : tx("码途导师", "MATU tutor")}
                       </span>
                       {checkLabel && (
                         <span
@@ -529,7 +608,11 @@ export function SocraticChatPane({
                       )}
                       {message.status !== "completed" && (
                         <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
-                          <span>{MESSAGE_STATUS[message.status].label}</span>
+                          <span>
+                            {locale === "en"
+                              ? MESSAGE_STATUS[message.status].labelEn
+                              : MESSAGE_STATUS[message.status].labelZh}
+                          </span>
                           {isDraft && (
                             <span className="matu-typing-dots inline-flex items-center gap-0.5" aria-hidden="true">
                               <span className="size-1 rounded-full bg-brand" />
@@ -557,7 +640,11 @@ export function SocraticChatPane({
             {isNodeMastered && (
               <section
                 role="status"
-                aria-label={isLastNode || allNodesMastered ? "路线完成提示" : "本节完成反馈"}
+                aria-label={
+                  isLastNode || allNodesMastered
+                    ? tx("路线完成提示", "Path completed")
+                    : tx("本节完成反馈", "Node completion feedback")
+                }
                 className="matu-enter mb-4 rounded-2xl border border-success-line bg-success-soft/75 p-4 sm:p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -569,8 +656,11 @@ export function SocraticChatPane({
                     )}
                     <h3 className="text-sm font-semibold sm:text-base">
                       {isLastNode || allNodesMastered
-                        ? "恭喜完成整条学习路线！"
-                        : `恭喜掌握本节：${node?.code ?? activeNodeCode} ${node?.title ?? ""}`}
+                        ? tx("恭喜完成整条学习路线！", "You completed the whole learning path!")
+                        : tx(
+                            `恭喜掌握本节：${node?.code ?? activeNodeCode} ${node?.title ?? ""}`,
+                            `Node mastered: ${node?.code ?? activeNodeCode} ${nodeTitle}`
+                          )}
                     </h3>
                   </div>
                   <span className="num rounded-pill border border-success-line bg-surface px-2.5 py-0.5 font-mono text-xs font-semibold text-success">
@@ -579,22 +669,30 @@ export function SocraticChatPane({
                 </div>
 
                 <div className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-ink sm:text-sm">
-                  {node?.coreObjectives && node.coreObjectives.length > 0 ? (
+                  {coreObjectives.length > 0 ? (
                     <>
-                      <p className="font-medium text-ink">本节已掌握要点：</p>
+                      <p className="font-medium text-ink">
+                        <T zh="本节已掌握要点：" en="What you mastered here:" />
+                      </p>
                       <ul className="list-disc space-y-1 pl-5 text-ink-muted">
-                        {node.coreObjectives.map((objective) => (
+                        {coreObjectives.map((objective) => (
                           <li key={objective}>{objective}</li>
                         ))}
                       </ul>
                     </>
                   ) : (
                     <p className="text-ink-muted">
-                      你已独立通过本节的概念、边界与应用三维掌握验证。
+                      <T
+                        zh="你已独立通过本节的概念、边界与应用三维掌握验证。"
+                        en="You independently passed the concept, boundary and application checks for this node."
+                      />
                     </p>
                   )}
                   <p className="pt-1 text-xs text-ink-subtle">
-                    本节已通关，导师不会继续自动追问；如有延伸问题，仍可在下方主动输入提问。
+                    <T
+                      zh="本节已通关，导师不会继续自动追问；如有延伸问题，仍可在下方主动输入提问。"
+                      en="This node is complete, so the tutor will not auto-prompt further; you can still ask follow-up questions below."
+                    />
                   </p>
                 </div>
 
@@ -606,7 +704,8 @@ export function SocraticChatPane({
                       onClick={() => selectNode(nextUnlockedNode.code)}
                       className={buttonClass({ variant: "primary", size: "sm" })}
                     >
-                      进入下一节：{nextUnlockedNode.code} {nextUnlockedNode.title}
+                      {tx("进入下一节：", "Next node: ")}
+                      {nextUnlockedNode.code} {nextUnlockedNode.title}
                       <ArrowRight aria-hidden="true" className="size-4" />
                     </button>
                   ) : (
@@ -616,7 +715,7 @@ export function SocraticChatPane({
                         prefetch={false}
                         className={buttonClass({ variant: "primary", size: "sm" })}
                       >
-                        回到路线总览
+                        <T zh="回到路线总览" en="Back to path overview" />
                         <ArrowRight aria-hidden="true" className="size-4" />
                       </Link>
                       <Link
@@ -624,7 +723,7 @@ export function SocraticChatPane({
                         prefetch={false}
                         className={buttonClass({ variant: "secondary", size: "sm" })}
                       >
-                        去盲区复习
+                        <T zh="去盲区复习" en="Review blind spots" />
                       </Link>
                     </>
                   )}
@@ -650,7 +749,9 @@ export function SocraticChatPane({
           )}
         >
           <ArrowDown aria-hidden="true" className="size-3.5" />
-          <span>回到底部</span>
+          <span>
+            <T zh="回到底部" en="Jump to latest" />
+          </span>
         </button>
       </div>
 
@@ -666,14 +767,19 @@ export function SocraticChatPane({
             <div className="matu-enter flex flex-wrap items-center justify-between gap-2 rounded-control border border-info-line bg-info-soft px-3 py-2 text-xs text-info">
               <span role="status" className="flex items-center gap-2">
                 <Loader2 aria-hidden="true" className="size-3.5 shrink-0 animate-spin" />
-                <span>正在评估思路并流式生成苏格拉底追问（完成确认前暂不推进进度）</span>
+                <span>
+                  <T
+                    zh="正在评估思路并流式生成苏格拉底追问（完成确认前暂不推进进度）"
+                    en="Evaluating your reasoning and streaming a Socratic follow-up (progress advances after confirmation)"
+                  />
+                </span>
               </span>
               <button
                 type="button"
                 onClick={cancelInFlightRequest}
                 className="font-medium text-brand-ink hover:underline"
               >
-                取消请求
+                <T zh="取消请求" en="Cancel request" />
               </button>
             </div>
           )}
@@ -684,7 +790,7 @@ export function SocraticChatPane({
               {displayedError.code === 402 && (
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-xs">
                   <Link href="/review" prefetch={false} className="font-medium underline underline-offset-4">
-                    去盲区复习中心
+                    <T zh="去盲区复习中心" en="Open review center" />
                   </Link>
                 </div>
               )}
@@ -695,21 +801,29 @@ export function SocraticChatPane({
           {showLightHint && (
             <div className="matu-enter flex items-start justify-between gap-3 rounded-2xl border border-teal-line bg-teal-soft/55 px-3.5 py-2.5 text-xs text-ink">
               <div className="space-y-1">
-                <p className="font-semibold text-teal">答题思路支架（不消耗轮次 · 不影响掌握认证）</p>
-                <p className="text-ink-muted">
-                  {NON_PENALTY_SCAFFOLD[currentQuestion?.checkType ?? "concept"] ??
-                    NON_PENALTY_SCAFFOLD.concept}
+                <p className="font-semibold text-teal">
+                  <T
+                    zh="答题思路支架（不消耗轮次 · 不影响掌握认证）"
+                    en="Answer scaffold (no turn cost · no effect on mastery)"
+                  />
                 </p>
-                {node?.coreObjectives && node.coreObjectives.length > 0 && (
+                <p className="text-ink-muted">
+                  {(en
+                    ? NON_PENALTY_SCAFFOLD[currentQuestion?.checkType ?? "concept"]?.en
+                    : NON_PENALTY_SCAFFOLD[currentQuestion?.checkType ?? "concept"]?.zh) ??
+                    (en ? NON_PENALTY_SCAFFOLD.concept.en : NON_PENALTY_SCAFFOLD.concept.zh)}
+                </p>
+                {coreObjectives.length > 0 && (
                   <p className="text-ink-subtle">
-                    本节核心要点：{node.coreObjectives.slice(0, 2).join("；")}
+                    {tx("本节核心要点：", "Key points: ")}
+                    {coreObjectives.slice(0, 2).join(en ? "; " : "；")}
                   </p>
                 )}
               </div>
               <button
                 type="button"
                 onClick={() => setShowLightHint(false)}
-                aria-label="收起小提示"
+                aria-label={tx("收起小提示", "Hide tip")}
                 className="rounded p-1 text-ink-subtle hover:bg-surface hover:text-ink"
               >
                 <X aria-hidden="true" className="size-3.5" />
@@ -723,13 +837,17 @@ export function SocraticChatPane({
               <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-medium">
                 <Paperclip aria-hidden="true" className="size-3.5 shrink-0" />
                 <span className="truncate">
-                  已附带 {attachedCodeContext.language} 代码
-                  {attachedCodeContext.output || attachedCodeContext.error ? "与运行结果" : ""}
+                  {tx("已附带", "Attached ")}
+                  {attachedCodeContext.language}
+                  {tx(" 代码", " code")}
+                  {attachedCodeContext.output || attachedCodeContext.error
+                    ? tx("与运行结果", " and output")
+                    : ""}
                 </span>
               </span>
               <button
                 type="button"
-                aria-label="移除附带的代码上下文"
+                aria-label={tx("移除附带的代码上下文", "Remove attached code context")}
                 onClick={() => setAttachedCodeContext(undefined)}
                 className="shrink-0 rounded p-0.5 text-brand-ink hover:bg-surface"
               >
@@ -741,7 +859,7 @@ export function SocraticChatPane({
           <div className="rounded-2xl border border-line bg-surface shadow-card transition-colors duration-150 focus-within:border-brand">
             <textarea
               id="chat-input"
-              aria-label="我的回答"
+              aria-label={tx("我的回答", "My answer")}
               rows={2}
               value={input}
               maxLength={4000}
@@ -787,8 +905,12 @@ export function SocraticChatPane({
                   })}
                 >
                   <Lightbulb aria-hidden="true" className="size-3.5 shrink-0" />
-                  <span className="sm:hidden">提示</span>
-                  <span className="hidden sm:inline">给点小提示</span>
+                  <span className="sm:hidden">
+                    <T zh="提示" en="Hint" />
+                  </span>
+                  <span className="hidden sm:inline">
+                    <T zh="给点小提示" en="Small hint" />
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -797,8 +919,12 @@ export function SocraticChatPane({
                   className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-9 px-2 sm:px-3" })}
                 >
                   <Eye aria-hidden="true" className="size-3.5 shrink-0" />
-                  <span className="sm:hidden">解析</span>
-                  <span className="hidden sm:inline">查看解析</span>
+                  <span className="sm:hidden">
+                    <T zh="解析" en="Explain" />
+                  </span>
+                  <span className="hidden sm:inline">
+                    <T zh="查看解析" en="View explanation" />
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -815,7 +941,13 @@ export function SocraticChatPane({
                 >
                   <KeyRound aria-hidden="true" className="size-3.5 shrink-0" />
                   <span className="sm:hidden">{hasUserApiKey ? "Key✓" : "Key"}</span>
-                  <span className="hidden sm:inline">{hasUserApiKey ? "自备 Key 已启用" : "自备 Key"}</span>
+                  <span className="hidden sm:inline">
+                    {hasUserApiKey ? (
+                      <T zh="自备 Key 已启用" en="Own key active" />
+                    ) : (
+                      <T zh="自备 Key" en="Own key" />
+                    )}
+                  </span>
                 </button>
               </div>
 
@@ -828,7 +960,7 @@ export function SocraticChatPane({
                   disabled={!canSend}
                   className={buttonClass({ size: "sm", className: "min-h-9 shrink-0 whitespace-nowrap px-3 sm:px-3.5" })}
                 >
-                  发送回答
+                  <T zh="发送回答" en="Send answer" />
                   <ArrowUp aria-hidden="true" className="size-4" />
                 </button>
               </div>
@@ -838,20 +970,22 @@ export function SocraticChatPane({
             {isByokExpanded && (
               <div className="matu-enter mx-2 mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface-muted/85 p-2.5">
                 <select
-                  aria-label="模型服务商"
+                  aria-label={tx("模型服务商", "Model provider")}
                   value={byokProvider}
                   onChange={(e) => setByokProvider(e.target.value as UserLlmProvider)}
                   className="h-9 rounded-control border border-line bg-surface px-2.5 text-xs text-ink"
                 >
-                  <option value="dashscope">阿里云百炼</option>
+                  <option value="dashscope">
+                    {tx("阿里云百炼", "Alibaba Cloud Bailian")}
+                  </option>
                   <option value="deepseek">DeepSeek</option>
                 </select>
                 <input
                   type="password"
-                  aria-label="自备 API Key"
+                  aria-label={tx("自备 API Key", "Your API key")}
                   value={byokInput}
                   onChange={(e) => setByokInput(e.target.value)}
-                  placeholder="sk-...（仅存内存，刷新即失效）"
+                  placeholder={tx("sk-...（仅存内存，刷新即失效）", "sk-... (memory only, gone on refresh)")}
                   className="h-9 w-full min-w-0 rounded-control border border-line bg-surface px-3 font-mono text-xs text-ink sm:w-auto sm:min-w-[12rem] sm:flex-1"
                 />
                 <button
@@ -860,7 +994,7 @@ export function SocraticChatPane({
                   disabled={!byokInput.trim()}
                   className={buttonClass({ size: "sm", className: "min-h-9" })}
                 >
-                  启用
+                  <T zh="启用" en="Apply" />
                 </button>
                 {hasUserApiKey && (
                   <button
@@ -868,7 +1002,7 @@ export function SocraticChatPane({
                     onClick={clearUserApiKey}
                     className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-9" })}
                   >
-                    清除
+                    <T zh="清除" en="Clear" />
                   </button>
                 )}
               </div>
@@ -877,7 +1011,10 @@ export function SocraticChatPane({
 
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-1 text-[11px] text-ink-subtle">
             <span className="min-w-0 break-words">
-              写出自己的分析思路，导师会结合你的判断逐步追问引导
+              <T
+                zh="写出自己的分析思路，导师会结合你的判断逐步追问引导"
+                en="Write your reasoning; the tutor follows your thinking with step-by-step questions"
+              />
             </span>
             <span className="flex shrink-0 items-center gap-1.5">
               {modelLabel && (
@@ -900,15 +1037,18 @@ export function SocraticChatPane({
                     />
                   )}
                   <span className="truncate font-mono">
-                    {hasUserApiKey ? "自备 Key · " : "当前模型 · "}
+                    {hasUserApiKey ? tx("自备 Key · ", "Own key · ") : tx("当前模型 · ", "Model · ")}
                     {modelLabel}
                   </span>
                 </span>
               )}
               <span className="num font-mono">
                 {isHydrated && hasUserApiKey
-                  ? "自备 Key"
-                  : `余 ${isHydrated ? remainingTurns : "—"}/${guestMaxTurns} 轮`}
+                  ? tx("自备 Key", "Own key")
+                  : tx(
+                      `余 ${isHydrated ? remainingTurns : "—"}/${guestMaxTurns} 轮`,
+                      `${isHydrated ? remainingTurns : "—"}/${guestMaxTurns} turns left`
+                    )}
               </span>
             </span>
           </div>
@@ -919,8 +1059,11 @@ export function SocraticChatPane({
         <Dialog
           open
           onClose={() => setShowTier3Modal(false)}
-          title="查看核心思路与解析？"
-          description="确认后将请求 AI 拆解本题核心结论，同时清除当前题型通过证据；需在不使用重度提示的情况下独立通过一道变式题才能恢复掌握认证。"
+          title={tx("查看核心思路与解析？", "View the core explanation?")}
+          description={tx(
+            "确认后将请求 AI 拆解本题核心结论，同时清除当前题型通过证据；需在不使用重度提示的情况下独立通过一道变式题才能恢复掌握认证。",
+            "This asks AI to break down the key idea and clears this dimension's evidence. Solve one independent variant without heavy hints to restore mastery."
+          )}
           footer={
             <>
               <button
@@ -928,7 +1071,7 @@ export function SocraticChatPane({
                 onClick={() => setShowTier3Modal(false)}
                 className={buttonClass({ variant: "secondary" })}
               >
-                再想一想
+                <T zh="再想一想" en="Think again" />
               </button>
               <button
                 type="button"
@@ -938,7 +1081,7 @@ export function SocraticChatPane({
                 }}
                 className={buttonClass()}
               >
-                确认查看解析
+                <T zh="确认查看解析" en="Show explanation" />
               </button>
             </>
           }

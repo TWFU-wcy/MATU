@@ -348,6 +348,20 @@
 }
 
 @layer components {
+  /* 双语切换：中英两版静态文案同时存在于 DOM，由 <html data-locale> 决定显示哪一版。
+     display:contents 让外层 span 不参与布局，隐藏分支用 display:none 从无障碍树移除。 */
+  [data-i18n] {
+    display: contents;
+  }
+
+  html[data-locale="en"] [data-i18n="zh"] {
+    display: none;
+  }
+
+  html:not([data-locale="en"]) [data-i18n="en"] {
+    display: none;
+  }
+
   /* 细滚动条：工作台双栏与账本流水 */
   .slim-scroll {
     scrollbar-width: thin;
@@ -409,14 +423,13 @@
     background-color: color-mix(in srgb, var(--matu-surface-muted) 92%, transparent);
   }
 
-  /* 顶部吸顶导航 & 悬浮操作条：小面积保留毛玻璃；blur 半径 20→12px，软件 raster 下成本约减半。
-     -webkit-backdrop-filter 必须写在标准 backdrop-filter 之前，避免 Tailwind v4 / LightningCSS 压缩时剔除标准属性 */
+  /* 顶部吸顶导航 & 悬浮操作条：正文卡片已改为实色，导航下方只剩底色，毛玻璃几乎不可见；
+     而 backdrop-filter 会让桌面浏览器在滚动时每帧重新模糊（实测 Edge 帧间距 16.8ms→33.3ms），
+     因此直接使用 96% 不透明实色底，滚动可稳定 60fps。 */
   .matu-navbar-glass {
     isolation: isolate;
-    background-color: rgba(255, 255, 255, 0.80);
-    background-color: color-mix(in srgb, var(--matu-surface) 80%, transparent);
-    -webkit-backdrop-filter: blur(12px) saturate(160%);
-    backdrop-filter: blur(12px) saturate(160%);
+    background-color: rgba(255, 255, 255, 0.96);
+    background-color: color-mix(in srgb, var(--matu-surface) 96%, transparent);
     box-shadow: 0 4px 20px -12px rgba(15, 23, 42, 0.18);
   }
 
@@ -447,8 +460,8 @@
   }
 
   [data-theme="dark"] .matu-navbar-glass {
-    background-color: rgba(21, 30, 46, 0.86);
-    background-color: color-mix(in srgb, var(--matu-surface-sunken) 86%, transparent);
+    background-color: rgba(21, 30, 46, 0.94);
+    background-color: color-mix(in srgb, var(--matu-surface-sunken) 94%, transparent);
     box-shadow: 0 6px 24px -12px rgba(3, 7, 18, 0.55);
   }
 
@@ -773,11 +786,10 @@
     }
   }
 
-  /* 首屏右侧大卡轻量景深微视差（去掉 CSS scroll-snap 强回弹，动画完全与滚轮解耦） */
+  /* 首屏右侧大卡轻量景深微视差：直接跟随滚动写入，不加过渡，避免 350ms 缓动造成的「滚动跟不上手」拖影感 */
   @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
     .matu-hero-parallax {
       transform: translate3d(0, calc(var(--stage-p, 0) * 18px), 0);
-      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
       will-change: transform;
     }
   }
