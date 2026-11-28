@@ -1815,7 +1815,8 @@ export function LearningSetupWizard({
                   </Badge>
                   <Badge tone="neutral">
                     <Code2 aria-hidden="true" className="mr-1 inline size-3" />
-                    {sandboxLabel(generatedRoadmap.sandboxMode, en)}（{generatedRoadmap.sandboxLanguage}）
+                    {sandboxLabel(generatedRoadmap.sandboxMode, en)}
+                    {en ? ` (${generatedRoadmap.sandboxLanguage})` : `（${generatedRoadmap.sandboxLanguage}）`}
                   </Badge>
                 </div>
                 <span className="rounded-pill border border-brand-line bg-brand-soft px-3 py-1 text-xs font-semibold text-brand-ink">

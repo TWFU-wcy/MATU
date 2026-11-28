@@ -81,7 +81,7 @@ export function EvidenceTriad({
         const passed = values[segment.key];
         return (
           <div key={segment.key} className="flex items-center gap-2">
-            <span className="w-8 text-[12px] text-ink-subtle">
+            <span className="w-[3.75rem] shrink-0 whitespace-nowrap text-[12px] leading-none text-ink-subtle">
               <T zh={segment.labelZh} en={segment.labelEn} />
             </span>
             <span
