@@ -6,7 +6,7 @@ import { useIsHydrated, useLearnState, useReviewState } from "@/lib/state/hooks"
 
 /**
  * 首页底部收口 CTA：
- * - 无套娃白框，与大舞台共用同源玻璃材质与细分割线，维持克制优雅的建筑感排布；
+ * - 与左侧信息区同高拉伸（justify-between），顶部眉标与底部保障条与左侧完全水平对齐；
  * - 根据本地学习与盲区状态动态决定次级入口，避免将无盲区的新访客引导至空复习页。
  */
 export function HomeFinalCta() {
@@ -24,17 +24,17 @@ export function HomeFinalCta() {
         : "免登录即赠 15 轮真实 AI 对话";
 
   return (
-    <div className="flex w-full shrink-0 flex-col justify-center lg:w-auto lg:min-w-[23rem] lg:border-l lg:border-line/75 lg:py-2 lg:pl-12 xl:min-w-[26rem] xl:pl-16">
-      <p className="font-display text-sm font-semibold tracking-wide text-brand-ink sm:text-[15px]">
+    <div className="flex w-full shrink-0 flex-col justify-between lg:border-l lg:border-line/75 lg:pl-12 xl:pl-16">
+      <p className="font-display text-sm font-semibold tracking-wide text-brand-ink uppercase sm:text-[15px]">
         {headlineHint}
       </p>
 
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row lg:flex-col">
+      <div className="my-auto flex flex-col gap-3.5 py-5 sm:flex-row lg:flex-col lg:py-4">
         <ButtonLink
           href="/setup"
           variant="primary"
           size="lg"
-          className="min-h-14 justify-between rounded-2xl px-7 font-display text-base font-bold shadow-pop motion-safe:hover:-translate-y-px sm:flex-1 lg:flex-none lg:px-7"
+          className="min-h-14.5 justify-between rounded-2xl px-7 font-display text-base font-bold shadow-pop motion-safe:hover:-translate-y-px sm:flex-1 sm:text-[17px] lg:flex-none"
         >
           <span className="inline-flex items-center gap-2.5">
             <Sparkles aria-hidden="true" className="size-4.5 shrink-0" />
@@ -48,10 +48,10 @@ export function HomeFinalCta() {
             href="/review"
             variant="secondary"
             size="lg"
-            className="min-h-13 justify-between rounded-2xl px-6 text-[15px] sm:flex-1 lg:flex-none"
+            className="min-h-13.5 justify-between rounded-2xl px-6 text-[15px] sm:flex-1 sm:text-base lg:flex-none"
           >
             <span className="inline-flex items-center gap-2">
-              <RotateCcw aria-hidden="true" className="size-4 shrink-0 text-danger" />
+              <RotateCcw aria-hidden="true" className="size-4.5 shrink-0 text-danger" />
               <span>处理 {dueCount} 条到期盲区</span>
             </span>
             <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-ink-subtle" />
@@ -61,10 +61,10 @@ export function HomeFinalCta() {
             href="/learn"
             variant="secondary"
             size="lg"
-            className="min-h-13 justify-between rounded-2xl px-6 text-[15px] sm:flex-1 lg:flex-none"
+            className="min-h-13.5 justify-between rounded-2xl px-6 text-[15px] sm:flex-1 sm:text-base lg:flex-none"
           >
             <span className="inline-flex items-center gap-2">
-              <Terminal aria-hidden="true" className="size-4 shrink-0 text-brand-ink" />
+              <Terminal aria-hidden="true" className="size-4.5 shrink-0 text-brand-ink" />
               <span>回到学习工作台</span>
             </span>
             <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-ink-subtle" />
@@ -75,11 +75,11 @@ export function HomeFinalCta() {
             className={buttonClass({
               variant: "secondary",
               size: "lg",
-              className: "min-h-13 justify-between rounded-2xl px-6 text-[15px] sm:flex-1 lg:flex-none",
+              className: "min-h-13.5 justify-between rounded-2xl px-6 text-[15px] sm:flex-1 sm:text-base lg:flex-none",
             })}
           >
             <span className="inline-flex items-center gap-2">
-              <ArrowUp aria-hidden="true" className="size-4 shrink-0 text-ink-subtle" />
+              <ArrowUp aria-hidden="true" className="size-4.5 shrink-0 text-ink-subtle" />
               <span>再试 10 秒追问</span>
             </span>
             <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-ink-subtle" />
@@ -87,7 +87,7 @@ export function HomeFinalCta() {
         )}
       </div>
 
-      <ul className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] font-medium text-ink-muted sm:text-sm">
+      <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 py-1.5 text-sm font-medium text-ink-muted">
         <li className="inline-flex items-center gap-1.5">
           <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-success" />
           <span>定级摸底 0 消耗</span>

@@ -580,22 +580,24 @@ export default function HomePage() {
                 aria-hidden="true"
                 className="pointer-events-none absolute -top-36 -right-24 aspect-square w-[38rem] rounded-full border border-brand/12 shadow-[0_0_0_64px_color-mix(in_oklab,var(--matu-brand)_4%,transparent),0_0_0_128px_color-mix(in_oklab,var(--matu-accent-teal)_3%,transparent)] max-md:hidden"
               />
-              <div className="relative flex flex-col items-start justify-between gap-10 lg:flex-row lg:items-center lg:gap-12 xl:gap-16">
-                <div className="min-w-0 flex-1">
-                  <p className="font-mono text-sm font-semibold tracking-[0.16em] text-brand-ink uppercase">
-                    READY TO START
-                  </p>
-                  <h2
-                    id="start-heading"
-                    className="mt-3 font-display text-[clamp(2.15rem,3.6vw,3.55rem)] leading-[1.15] font-bold tracking-[-0.032em] text-ink"
-                  >
-                    <span className="block">准备好开启你的</span>
-                    <span className="mt-1.5 block text-brand-ink">专属学习路线了吗？</span>
-                  </h2>
-                  <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-muted sm:text-xl">
-                    3 题摸底立即生成本阶段知识树与浏览器真跑沙盒，写完即查、查完即悟。
-                  </p>
-                  <div className="mt-6 flex flex-wrap gap-3 text-sm font-semibold text-ink-muted">
+              <div className="relative grid items-stretch gap-10 lg:grid-cols-[minmax(0,1.18fr)_minmax(23rem,0.82fr)] lg:gap-12 xl:gap-16">
+                <div className="flex min-w-0 flex-col justify-between">
+                  <div>
+                    <p className="font-mono text-sm font-semibold tracking-[0.16em] text-brand-ink uppercase">
+                      READY TO START
+                    </p>
+                    <h2
+                      id="start-heading"
+                      className="mt-4 font-display text-[clamp(2.15rem,3.6vw,3.55rem)] leading-[1.15] font-bold tracking-[-0.032em] text-ink"
+                    >
+                      <span className="block">准备好开启你的</span>
+                      <span className="mt-1.5 block text-brand-ink">专属学习路线了吗？</span>
+                    </h2>
+                    <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-muted sm:text-xl">
+                      3 题摸底立即生成本阶段知识树与浏览器真跑沙盒，写完即查、查完即悟。
+                    </p>
+                  </div>
+                  <div className="mt-7 flex flex-wrap gap-3 text-sm font-semibold text-ink-muted">
                     {["3 题定级 · 0 轮次消耗", "不剧透代码式反问", "浏览器真跑沙盒", "1→3→7→14 天变式复查"].map(
                       (item) => (
                         <span
