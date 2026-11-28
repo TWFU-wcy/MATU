@@ -77,12 +77,12 @@ export function HeroInteractiveTrial({ className }: { className?: string }) {
         className
       )}
     >
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line bg-surface-muted/55 px-5 py-4 sm:px-7">
-        <h3 id="trial-heading" className="inline-flex items-center gap-2 font-display text-base font-bold text-ink">
-          <MessageCircleQuestion aria-hidden="true" className="size-4.5 text-brand-ink" />
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line bg-surface-muted/55 px-6 py-4.5 sm:px-8">
+        <h3 id="trial-heading" className="inline-flex items-center gap-2.5 font-display text-lg font-bold text-ink">
+          <MessageCircleQuestion aria-hidden="true" className="size-5 text-brand-ink" />
           苏格拉底追问 · 10 秒现场体验
         </h3>
-        <span className="inline-flex items-center gap-1 rounded-pill border border-brand-line bg-brand-soft px-3 py-0.5 text-xs font-semibold text-brand-ink">
+        <span className="inline-flex items-center gap-1.5 rounded-pill border border-brand-line bg-brand-soft px-3.5 py-1 text-xs font-semibold text-brand-ink">
           <Sparkles aria-hidden="true" className="size-3.5" />
           绝不直接剧透答案
         </span>
@@ -90,23 +90,29 @@ export function HeroInteractiveTrial({ className }: { className?: string }) {
 
       {/* 在宽栏舞台中 1280px+ 采用左右均衡双栏并纵向撑满容器高度 */}
       <div className="grid flex-1 divide-y divide-line/80 xl:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] xl:divide-x xl:divide-y-0">
-        <div className="flex flex-col justify-between space-y-5 p-6 sm:p-8 xl:p-9">
+        <div className="flex flex-col justify-between space-y-6 p-6 sm:p-8 xl:p-10">
           <div>
-            <span className="text-xs font-semibold tracking-wide text-ink-subtle">
+            <span className="text-xs font-semibold tracking-wide text-brand-ink">
               SQL 高频易错 · LEFT JOIN 与筛选时机
             </span>
-            <p className="mt-1.5 text-base leading-relaxed font-semibold text-ink sm:text-lg">
+            <p className="mt-2 font-display text-lg leading-snug font-bold text-ink sm:text-[22px]">
               想统计所有用户的已支付订单数（含 0 单用户），这样写对吗？
             </p>
           </div>
 
-          <pre className="rounded-control border border-code-line bg-code px-4 py-3.5 font-mono text-[13px] leading-relaxed break-words whitespace-pre-wrap text-code-ink sm:text-sm">
-            <code>
-              {"SELECT u.name, COUNT(o.id)\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id\nWHERE o.status = 'paid'\nGROUP BY u.id;"}
-            </code>
-          </pre>
+          <div className="overflow-hidden rounded-2xl border border-code-line bg-code shadow-xs">
+            <div className="flex items-center justify-between border-b border-code-line/70 px-4 py-2 text-[11px] font-mono text-code-ink/70">
+              <span>query.sql</span>
+              <span>SQLite 执行序排查</span>
+            </div>
+            <pre className="px-5 py-4 font-mono text-[13.5px] leading-relaxed break-words whitespace-pre-wrap text-code-ink sm:text-[14.5px]">
+              <code>
+                {"SELECT u.name, COUNT(o.id)\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id\nWHERE o.status = 'paid'\nGROUP BY u.id;"}
+              </code>
+            </pre>
+          </div>
 
-          <div role="group" aria-label="选择你的判断" className="grid gap-2.5 sm:grid-cols-2">
+          <div role="group" aria-label="选择你的判断" className="grid gap-3 sm:grid-cols-2">
             {OPTIONS.map(({ id, label }) => {
               const isSelected = selected === id;
               return (
@@ -116,7 +122,7 @@ export function HeroInteractiveTrial({ className }: { className?: string }) {
                   aria-pressed={isSelected}
                   onClick={() => handleSelect(id)}
                   className={cn(
-                    "flex min-h-12 w-full items-center gap-2.5 rounded-control border px-3.5 py-2.5 text-left text-sm transition-[background-color,border-color,color,box-shadow,transform] duration-150 motion-safe:active:scale-[0.99]",
+                    "flex min-h-14 w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm leading-snug transition-[background-color,border-color,color,box-shadow,transform] duration-150 motion-safe:active:scale-[0.99] sm:text-[14.5px]",
                     isSelected
                       ? "border-brand bg-brand-soft font-semibold text-brand-ink shadow-xs ring-1 ring-brand/25"
                       : "border-line bg-surface-muted/45 text-ink hover:border-line-strong hover:bg-surface"
@@ -136,18 +142,41 @@ export function HeroInteractiveTrial({ className }: { className?: string }) {
           </div>
         </div>
 
-        <div aria-live="polite" className="flex flex-col justify-center bg-surface-muted/25 p-6 sm:p-8 xl:p-9">
+        <div aria-live="polite" className="flex flex-col justify-center bg-surface-muted/25 p-6 sm:p-8 xl:p-10">
           {!active ? (
-            <div className="flex flex-col items-center justify-center py-6 text-center">
-              <span className="inline-flex size-10 items-center justify-center rounded-full border border-brand-line bg-brand-soft text-brand-ink">
-                <MessageCircleQuestion aria-hidden="true" className="size-5" />
-              </span>
-              <p className="mt-3 font-display text-sm font-semibold text-ink">
-                等待你的第一反应判断
-              </p>
-              <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-ink-muted">
-                点击左侧任一选项，立即体验码途导师如何先定位认知盲区，再用追问带你亲手推导出结论。
-              </p>
+            <div className="flex h-full flex-col justify-between gap-6 py-2">
+              <div>
+                <span className="inline-flex size-12 items-center justify-center rounded-2xl border border-brand-line bg-brand-soft text-brand-ink">
+                  <MessageCircleQuestion aria-hidden="true" className="size-6" />
+                </span>
+                <h4 className="mt-5 font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">
+                  等待你的第一反应判断
+                </h4>
+                <p className="mt-2.5 text-sm leading-relaxed text-ink-muted sm:text-[15px]">
+                  点击左侧任一选项，立即触发码途导师的启发式反问演示，看看系统如何顺着你的思路定位盲区。
+                </p>
+              </div>
+
+              <ol className="space-y-3 border-t border-line/80 pt-5 text-sm text-ink-muted">
+                <li className="flex items-center gap-3">
+                  <span className="num flex size-6 shrink-0 items-center justify-center rounded-full border border-brand-line bg-brand-soft font-mono text-xs font-bold text-brand-ink">
+                    1
+                  </span>
+                  <span>先作出你的直觉选择，不设标准答案遮掩</span>
+                </li>
+                <li className="flex items-center gap-3">
+                  <span className="num flex size-6 shrink-0 items-center justify-center rounded-full border border-teal-line bg-teal-soft font-mono text-xs font-bold text-teal">
+                    2
+                  </span>
+                  <span>识别是「概念理解偏差」还是「边界漏判」</span>
+                </li>
+                <li className="flex items-center gap-3">
+                  <span className="num flex size-6 shrink-0 items-center justify-center rounded-full border border-violet-line bg-violet-soft font-mono text-xs font-bold text-violet">
+                    3
+                  </span>
+                  <span>只给关键追问提示，引导你自己说出修正写法</span>
+                </li>
+              </ol>
             </div>
           ) : (
             <div key={active.id} className="matu-enter flex h-full flex-col justify-between space-y-4">

@@ -80,7 +80,8 @@ export function HomeScrollOrchestrator({
 
     const fromRest = Math.abs(startVel) < 0.02;
     const duration = fromRest ? GLIDE_FROM_REST_MS : GLIDE_RETARGET_MS;
-    const m0 = Math.max(-distance * 2.2, Math.min(distance * 2.2, startVel * duration));
+    const maxSlope = Math.abs(distance) * 2.2;
+    const m0 = Math.max(-maxSlope, Math.min(maxSlope, startVel * duration));
     let startTime: number | null = null;
 
     const step = (now: number) => {
@@ -103,10 +104,8 @@ export function HomeScrollOrchestrator({
         const h01 = -2 * u3 + 3 * u2;
         nextY = h00 * startY + h10 * m0 + h01 * targetY;
 
-        const dh00 = 6 * u2 - 6 * u;
         const dh10 = 3 * u2 - 4 * u + 1;
-        const dh01 = -6 * u2 + 6 * u;
-        nextVel = (dh00 * startY + dh10 * m0 + dh01 * targetY) / duration;
+        nextVel = (6 * u * (1 - u) * distance + dh10 * m0) / duration;
       }
 
       currentVelRef.current = nextVel;

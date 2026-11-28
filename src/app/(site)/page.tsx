@@ -30,25 +30,34 @@ const HOME_STAGES: readonly HomeStageMeta[] = [
 
 const SOCRATIC_PILLARS = [
   {
+    code: "01",
     badge: "绝不剧透代码",
     title: "先定级，再引导你自己想通",
-    description: "顺着真实作答定位卡点，逐层反问带你亲手推导出关键边界。",
+    description: "顺着真实作答定位卡点，逐层反问带你亲手推导出核心边界。",
+    footer: "把“被动抄代码”改成“自己推通原理”",
     icon: MessageCircleQuestion,
     toneClass: "bg-brand-soft text-brand-ink border-brand-line",
+    glowClass: "from-brand/10 via-transparent to-transparent",
   },
   {
+    code: "02",
     badge: "三维验证过关",
     title: "概念 + 边界 + 实战全过才解锁",
     description: "原理口述、反例辨析与沙盒实操三项验证通过，方能进阶下一关口。",
+    footer: "30% 概念 · 30% 边界 · 40% 沙盒实操",
     icon: ShieldCheck,
     toneClass: "bg-teal-soft text-teal border-teal-line",
+    glowClass: "from-teal/10 via-transparent to-transparent",
   },
   {
+    code: "03",
     badge: "1 → 3 → 7 → 14 天",
     title: "误区自动入库，按节奏复查清零",
     description: "卡点自动生成变式抽查题并排入复习日程，换道新题依然能做对。",
+    footer: "独立变式过关才算真正掌握",
     icon: Brain,
     toneClass: "bg-violet-soft text-violet border-violet-line",
+    glowClass: "from-violet/10 via-transparent to-transparent",
   },
 ];
 
@@ -57,29 +66,35 @@ const LEARNING_STEPS = [
     step: "01",
     tag: "0 轮次诊断",
     title: "选领域 · 3 题秒测摸底",
-    description: "覆盖 14 大主流学科并支持自定义学习方向，快速测出真实薄弱点与合适起点。",
+    description: "覆盖 14 大主流学科并支持自定义学习方向，3 题精准定位薄弱点与合适起点。",
+    footer: "14 学科本地秒出题 · 自定义主题 AI 生成",
     icon: Compass,
+    glowClass: "from-brand/12 via-brand/4 to-transparent",
   },
   {
     step: "02",
     tag: "5～6 核心关口",
     title: "AI 编排当前阶段知识树",
-    description: "跳过已掌握基础概念，聚焦当下最关键的前置依赖关口与在线代码台模板。",
+    description: "自动跳过已掌握基础概念，聚焦当下最关键的前置依赖关口与在线代码台模板。",
+    footer: "严格前置图谱 · 杜绝跳级瞎猜",
     icon: GitBranch,
+    glowClass: "from-teal/12 via-teal/4 to-transparent",
   },
   {
     step: "03",
     tag: "间隔变式复查",
     title: "追问带练 · 沙盒实操 · 盲区清零",
     description: "对话推演与浏览器真跑验证同步推进，暴露出的误区自动沉淀为复习队列。",
+    footer: "SQL / Python / JS 真跑 + 1→14 天复查",
     icon: MessageCircleQuestion,
+    glowClass: "from-violet/12 via-violet/4 to-transparent",
   },
 ];
 
 const SANDBOX_RUNTIMES = [
-  { name: "SQLite WASM", note: "本地建表与 NULL 边界真跑" },
-  { name: "Pyodide Python", note: "浏览器端直跑原生解释器" },
-  { name: "JS 隔离沙盒", note: "多学科实时代码验证执行" },
+  { name: "SQLite WASM", tag: "真建表", note: "本地建表与 NULL 边界真跑" },
+  { name: "Pyodide Python", tag: "真解释器", note: "浏览器端直跑原生解释器" },
+  { name: "JS 隔离沙盒", tag: "全学科", note: "前端/系统/网络实时推演验证" },
 ] as const;
 
 const DISCIPLINE_TAGS = [
@@ -101,16 +116,22 @@ const DISCIPLINE_TAGS = [
 
 const TRUST_GUARANTEES = [
   {
+    code: "01",
+    tag: "零门槛启程",
     icon: Sparkles,
     title: "免登录赠 15 轮真实 AI 对话",
     description: "打开网页即可测水平定制路线，摸底与本地沙盒运行均不消耗体验轮次。",
   },
   {
+    code: "02",
+    tag: "安全与隐私",
     icon: Code2,
     title: "浏览器真跑 · 密钥零落盘",
     description: "代码在本地沙盒直接执行出结果；自备 API Key 仅存当前浏览器内存。",
   },
   {
+    code: "03",
+    tag: "迁移掌握",
     icon: KeyRound,
     title: "盲区沉淀 · 独立变式抽查",
     description: "历史卡点隔日换题反问复查，确保从“看懂代码”真正走向独立迁移。",
@@ -120,7 +141,7 @@ const TRUST_GUARANTEES = [
 export default function HomePage() {
   return (
     <HomeScrollOrchestrator stages={HOME_STAGES}>
-      {/* 第 1 屏：全宽全高叙事舞台 + 漂浮互动计算机元素背景 */}
+      {/* 第 1 屏：全宽全高叙事舞台 + 放大右侧苏格拉底对话矩阵 */}
       <section
         id="stage-hero"
         data-home-stage="0"
@@ -141,7 +162,7 @@ export default function HomePage() {
           width="fluid"
           className="flex flex-1 flex-col justify-between gap-8 py-10 sm:py-14 lg:py-12 xl:py-14"
         >
-          <div className="grid flex-1 items-stretch gap-10 lg:grid-cols-[minmax(0,0.94fr)_minmax(0,1.06fr)] lg:gap-14 xl:gap-20 2xl:gap-28">
+          <div className="grid flex-1 items-stretch gap-10 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-14 xl:gap-20 2xl:gap-24">
             <div className="matu-hero-stagger flex min-w-0 flex-col justify-between gap-8 py-2">
               <div>
                 <div className="mb-6 inline-flex max-w-full items-center gap-2 rounded-pill border border-hero-line/80 bg-hero-panel/85 px-4 py-1.5 text-xs font-semibold tracking-wide text-hero-ink-accent shadow-xs">
@@ -151,7 +172,7 @@ export default function HomePage() {
 
                 <h1
                   id="home-heading"
-                  className="font-display text-[clamp(2.45rem,6vw,3.4rem)] leading-[1.1] font-bold tracking-[-0.038em] lg:text-[clamp(3.15rem,4.4vw,4.95rem)]"
+                  className="font-display text-[clamp(2.5rem,6vw,3.5rem)] leading-[1.09] font-bold tracking-[-0.038em] lg:text-[clamp(3.25rem,4.5vw,5.15rem)]"
                 >
                   <span className="block">码途</span>
                   <span className="mt-3 block text-hero-ink-accent">
@@ -159,7 +180,7 @@ export default function HomePage() {
                   </span>
                 </h1>
 
-                <p className="mt-7 max-w-[40rem] text-base leading-[1.82] text-pretty text-hero-ink-soft sm:text-[18.5px]">
+                <p className="mt-7 max-w-[40rem] text-base leading-[1.82] text-pretty text-hero-ink-soft sm:text-[19px]">
                   3 题测水平定制专属知识树，再用{" "}
                   <strong className="font-semibold text-hero-ink">不直接贴答案的苏格拉底追问</strong>{" "}
                   与在线代码台带你亲手跑通原理，写完即查、查完即悟。
@@ -170,7 +191,7 @@ export default function HomePage() {
                     href="/setup"
                     variant="primary"
                     size="lg"
-                    className="min-h-13.5 bg-hero-btn-bg px-7.5 font-display text-base font-bold text-hero-btn-ink shadow-pop hover:bg-hero-btn-hover motion-safe:hover:-translate-y-px"
+                    className="min-h-14 bg-hero-btn-bg px-8 font-display text-base font-bold text-hero-btn-ink shadow-pop hover:bg-hero-btn-hover motion-safe:hover:-translate-y-px"
                   >
                     <Sparkles aria-hidden="true" className="size-4.5" />
                     定制我的学习路线
@@ -178,7 +199,7 @@ export default function HomePage() {
                   </ButtonLink>
                   <a
                     href="#try-socratic"
-                    className="inline-flex min-h-13.5 items-center gap-2 rounded-control border border-hero-line bg-hero-panel/75 px-5.5 py-3 text-sm font-semibold text-hero-ink transition-colors hover:border-hero-ink-accent hover:bg-hero-quote"
+                    className="inline-flex min-h-14 items-center gap-2 rounded-control border border-hero-line bg-hero-panel/75 px-6 py-3 text-sm font-semibold text-hero-ink transition-colors hover:border-hero-ink-accent hover:bg-hero-quote sm:text-[15px]"
                   >
                     10 秒体验启发式追问 <ArrowDown aria-hidden="true" className="size-4" />
                   </a>
@@ -190,92 +211,122 @@ export default function HomePage() {
                   <dt className="text-xs font-medium text-hero-ink-caption sm:text-[13px]">
                     学科与真跑沙盒
                   </dt>
-                  <dd className="num mt-2 font-display text-2xl font-bold text-hero-ink sm:text-3xl">
-                    14+ <span className="text-xs font-medium text-hero-ink-accent">方向</span>
+                  <dd className="num mt-2 font-display text-2xl font-bold text-hero-ink sm:text-3xl xl:text-4xl">
+                    14+ <span className="text-sm font-semibold text-hero-ink-accent">方向</span>
                   </dd>
+                  <p className="mt-1 hidden text-xs text-hero-ink-muted sm:block">
+                    SQL · Python · JS 免装运行
+                  </p>
                 </div>
                 <div>
                   <dt className="text-xs font-medium text-hero-ink-caption sm:text-[13px]">
                     三维掌握检验
                   </dt>
-                  <dd className="num mt-2 font-display text-2xl font-bold text-hero-ink sm:text-3xl">
+                  <dd className="num mt-2 font-display text-2xl font-bold text-hero-ink sm:text-3xl xl:text-4xl">
                     30·30·40
                   </dd>
+                  <p className="mt-1 hidden text-xs text-hero-ink-muted sm:block">
+                    概念 · 边界 · 实操逐关过关
+                  </p>
                 </div>
                 <div>
                   <dt className="text-xs font-medium text-hero-ink-caption sm:text-[13px]">
                     免登录即刻开跑
                   </dt>
-                  <dd className="num mt-2 font-display text-2xl font-bold text-hero-ink sm:text-3xl">
-                    15 轮 <span className="text-xs font-medium text-hero-dot-2">真 AI</span>
+                  <dd className="num mt-2 font-display text-2xl font-bold text-hero-ink sm:text-3xl xl:text-4xl">
+                    15 轮 <span className="text-sm font-semibold text-hero-dot-2">真 AI</span>
                   </dd>
+                  <p className="mt-1 hidden text-xs text-hero-ink-muted sm:block">
+                    定级测验与沙盒零消耗
+                  </p>
                 </div>
               </dl>
             </div>
 
+            {/* 右侧：大胆放大字号与艺术排布的「普通 AI vs 码途启发式追问」对比矩阵 */}
             <figure className="matu-enter matu-hero-parallax flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-hero-line bg-hero-panel/95 shadow-elevated transition-[border-color] duration-300 hover:border-hero-ink-accent/60 dark:shadow-[0_28px_68px_-22px_#060c1a]">
-              <figcaption className="flex items-center justify-between gap-3 border-b border-hero-line-soft bg-hero-bg/55 px-6 py-5 sm:px-8 sm:py-6">
-                <span className="inline-flex items-center gap-2.5 font-display text-base font-bold text-hero-ink sm:text-lg">
-                  <MessageCircleQuestion aria-hidden="true" className="size-5 shrink-0 text-hero-dot-1" />
+              <figcaption className="flex items-center justify-between gap-3 border-b border-hero-line-soft bg-hero-bg/60 px-7 py-5 sm:px-9 sm:py-6">
+                <span className="inline-flex items-center gap-3 font-display text-lg font-bold text-hero-ink sm:text-xl">
+                  <MessageCircleQuestion aria-hidden="true" className="size-5.5 shrink-0 text-hero-dot-1" />
                   为什么不像普通 AI 直接贴代码？
                 </span>
-                <span className="shrink-0 rounded-pill border border-hero-line bg-hero-quote px-3.5 py-1 text-xs font-semibold text-hero-ink-accent">
+                <span className="shrink-0 rounded-pill border border-hero-line bg-hero-quote px-4 py-1 text-xs font-semibold text-hero-ink-accent">
                   苏格拉底启发
                 </span>
               </figcaption>
 
               <div className="matu-hero-rows grid flex-1 divide-y divide-hero-line-soft/80">
-                <div className="flex items-center gap-3.5 bg-hero-bg/40 px-6 py-5 text-sm leading-[1.75] text-hero-ink-detail sm:px-8 sm:py-6 sm:text-[15.5px]">
-                  <Ban aria-hidden="true" className="size-5 shrink-0 text-[#ff85a6]" />
-                  <div className="min-w-0">
-                    <span className="font-semibold text-hero-ink">普通 AI：</span>
-                    直接贴{" "}
-                    <code className="rounded bg-hero-quote px-2 py-0.5 font-mono text-[13px] text-hero-ink-accent">
-                      WHERE email IS NULL
-                    </code>
-                    ，看懂就忘，换题仍错。
+                <div className="flex items-center justify-between gap-4 bg-hero-bg/45 px-7 py-5 sm:px-9 sm:py-6">
+                  <div className="flex items-start gap-3.5">
+                    <Ban aria-hidden="true" className="mt-1 size-5.5 shrink-0 text-[#ff85a6]" />
+                    <div className="min-w-0 text-base leading-[1.7] text-hero-ink-detail sm:text-[17.5px]">
+                      <span className="font-bold text-hero-ink">普通 AI：</span>
+                      直接贴出{" "}
+                      <code className="rounded-md bg-hero-quote px-2.5 py-0.5 font-mono text-sm font-semibold text-hero-ink-accent sm:text-[15px]">
+                        WHERE email IS NULL
+                      </code>
+                      ，看懂就忘，换题仍错。
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex flex-col justify-center px-6 py-5 sm:px-8 sm:py-6">
-                  <span className="text-xs font-semibold tracking-wide text-hero-ink-muted">
+                <div className="relative flex flex-col justify-center px-7 py-5 sm:px-9 sm:py-6">
+                  <span
+                    aria-hidden="true"
+                    className="num pointer-events-none absolute right-7 font-display text-5xl font-bold text-hero-ink/[0.06] select-none sm:text-6xl"
+                  >
+                    01
+                  </span>
+                  <span className="text-xs font-semibold tracking-wider text-hero-ink-muted uppercase">
                     ① 你的第一反应
                   </span>
-                  <p className="mt-2 text-[15px] leading-[1.75] text-hero-ink sm:text-base">
+                  <p className="mt-2 font-display text-base leading-[1.7] font-medium text-hero-ink sm:text-[18.5px]">
                     “写{" "}
-                    <code className="rounded bg-hero-quote px-2 py-0.5 font-mono text-[13px] text-hero-ink-accent">
+                    <code className="rounded-md bg-hero-quote px-2.5 py-0.5 font-mono text-sm font-semibold text-hero-ink-accent sm:text-[15.5px]">
                       WHERE email = NULL
                     </code>{" "}
                     就能查出空邮箱吧？”
                   </p>
                 </div>
 
-                <div className="flex flex-col justify-center bg-hero-quote/90 px-6 py-5 sm:px-8 sm:py-6">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-hero-ink-accent">
-                    <Sparkles aria-hidden="true" className="size-3.5 shrink-0" />
-                    ② 码途反问（不剧透代码）
+                <div className="relative flex flex-col justify-center border-l-4 border-l-hero-ink-accent bg-hero-quote/92 px-7 py-6 sm:px-9 sm:py-7">
+                  <span
+                    aria-hidden="true"
+                    className="num pointer-events-none absolute right-7 font-display text-5xl font-bold text-hero-ink-accent/15 select-none sm:text-6xl"
+                  >
+                    02
                   </span>
-                  <p className="mt-2 text-[15px] leading-[1.8] text-hero-ink sm:text-base">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-hero-ink-accent uppercase">
+                    <Sparkles aria-hidden="true" className="size-4 shrink-0" />
+                    ② 码途反问（绝不剧透代码）
+                  </span>
+                  <p className="mt-2.5 font-display text-[17px] leading-[1.75] font-semibold text-hero-ink sm:text-[20px]">
                     “先别急着改——当{" "}
-                    <code className="rounded bg-hero-bg/70 px-1.5 py-0.5 font-mono text-[13px] text-hero-ink-accent">
+                    <code className="rounded-md bg-hero-bg/75 px-2 py-0.5 font-mono text-[15px] font-bold text-hero-ink-accent sm:text-base">
                       email
                     </code>{" "}
                     代表‘未知’的 NULL 时，两个未知用{" "}
-                    <code className="rounded bg-hero-bg/70 px-1.5 py-0.5 font-mono text-[13px]">
+                    <code className="rounded-md bg-hero-bg/75 px-2 py-0.5 font-mono text-[15px] font-bold sm:text-base">
                       =
                     </code>{" "}
                     比较是 TRUE，还是第三种状态？”
                   </p>
                 </div>
 
-                <div className="flex flex-col justify-center px-6 py-5 sm:px-8 sm:py-6">
-                  <div className="flex items-center justify-between gap-2 text-xs font-semibold tracking-wide text-hero-dot-2">
+                <div className="relative flex flex-col justify-center px-7 py-5 sm:px-9 sm:py-6">
+                  <span
+                    aria-hidden="true"
+                    className="num pointer-events-none absolute right-7 font-display text-5xl font-bold text-hero-dot-2/12 select-none sm:text-6xl"
+                  >
+                    03
+                  </span>
+                  <div className="flex items-center justify-between gap-2 text-xs font-bold tracking-wider text-hero-dot-2 uppercase">
                     <span>③ 自己推导顿悟 · 盲区自动入库</span>
                     <CheckCircle2 aria-hidden="true" className="size-4.5 shrink-0" />
                   </div>
-                  <p className="mt-2 text-[15px] leading-[1.75] text-hero-ink-soft sm:text-base">
+                  <p className="mt-2 font-display text-base leading-[1.7] font-medium text-hero-ink-soft sm:text-[18.5px]">
                     “原来得到 UNKNOWN 会被 WHERE 过滤，必须用{" "}
-                    <code className="rounded bg-hero-quote px-2 py-0.5 font-mono text-[13px] text-hero-ink">
+                    <code className="rounded-md bg-hero-quote px-2.5 py-0.5 font-mono text-sm font-semibold text-hero-ink sm:text-[15.5px]">
                       IS NULL
                     </code>
                     ！”
@@ -287,7 +338,7 @@ export default function HomePage() {
         </PageContainer>
       </section>
 
-      {/* 第 2 屏：全宽全高布局（左三核心支柱纵向铺满 + 右 66% 宽展苏格拉底体验台等高呼应） */}
+      {/* 第 2 屏：全宽全高布局（左三支柱融合大字水印序号与高辨识标题 + 右 66% 宽展互动台） */}
       <section
         id="stage-try"
         data-home-stage="1"
@@ -321,34 +372,52 @@ export default function HomePage() {
             </div>
           </Reveal>
 
-          <div className="grid flex-1 items-stretch gap-7 lg:grid-cols-[minmax(0,0.34fr)_minmax(0,0.66fr)] lg:gap-10 xl:gap-14">
+          <div className="grid flex-1 items-stretch gap-7 lg:grid-cols-[minmax(0,0.36fr)_minmax(0,0.64fr)] lg:gap-10 xl:gap-14">
             <ul className="flex flex-col justify-between gap-4 xl:gap-5">
-              {SOCRATIC_PILLARS.map(({ badge, title, description, icon: Icon, toneClass }, idx) => (
-                <li key={title} className="flex flex-1 flex-col">
-                  <Reveal delayMs={120 + idx * 120} variant="left" className="flex flex-1 flex-col">
-                    <div className="matu-glass-strong flex flex-1 items-center gap-4 rounded-3xl border border-line/90 p-6 shadow-card transition-[border-color,box-shadow,transform] duration-300 hover:border-brand-line hover:shadow-elevated motion-safe:hover:translate-x-1 xl:p-8">
-                      <span
-                        className={`flex size-12 shrink-0 items-center justify-center rounded-2xl border ${toneClass}`}
-                      >
-                        <Icon aria-hidden="true" className="size-5.5" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h3 className="font-display text-base font-bold text-ink sm:text-[17px]">
-                            {title}
-                          </h3>
-                          <span className="num shrink-0 rounded-pill border border-line/85 bg-surface-muted/75 px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted">
+              {SOCRATIC_PILLARS.map(
+                ({ code, badge, title, description, footer, icon: Icon, toneClass, glowClass }, idx) => (
+                  <li key={title} className="flex flex-1 flex-col">
+                    <Reveal delayMs={120 + idx * 120} variant="left" className="flex flex-1 flex-col">
+                      <div className="matu-glass-strong relative flex flex-1 flex-col justify-between overflow-hidden rounded-3xl border border-line/90 p-6 shadow-card transition-[border-color,box-shadow,transform] duration-300 hover:border-brand-line hover:shadow-elevated motion-safe:hover:translate-x-1 xl:p-7">
+                        <div
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br ${glowClass}`}
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="num pointer-events-none absolute right-5 bottom-2 font-display text-7xl leading-none font-bold tracking-tighter text-ink/[0.045] select-none xl:text-8xl"
+                        >
+                          {code}
+                        </span>
+
+                        <div className="flex items-center justify-between gap-3">
+                          <span
+                            className={`flex size-11 shrink-0 items-center justify-center rounded-2xl border ${toneClass}`}
+                          >
+                            <Icon aria-hidden="true" className="size-5.5" />
+                          </span>
+                          <span className="num rounded-pill border border-line/85 bg-surface-muted/80 px-3 py-1 text-xs font-semibold text-ink-muted">
                             {badge}
                           </span>
                         </div>
-                        <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                          {description}
+
+                        <div className="mt-4">
+                          <h3 className="font-display text-lg font-bold tracking-tight text-ink sm:text-xl xl:text-[22px]">
+                            {title}
+                          </h3>
+                          <p className="mt-2 text-sm leading-relaxed text-ink-muted sm:text-[15px]">
+                            {description}
+                          </p>
+                        </div>
+
+                        <p className="mt-4 border-t border-line/70 pt-3 text-xs font-medium text-brand-ink/90">
+                          {footer}
                         </p>
                       </div>
-                    </div>
-                  </Reveal>
-                </li>
-              ))}
+                    </Reveal>
+                  </li>
+                )
+              )}
             </ul>
 
             <div id="try-socratic" className="flex min-w-0 scroll-mt-nav flex-col">
@@ -360,7 +429,7 @@ export default function HomePage() {
         </PageContainer>
       </section>
 
-      {/* 第 3 屏：全宽全高建筑感网格舞台（三步方法弹性铺展 + 底部沙盒/学科双核展台） */}
+      {/* 第 3 屏：大胆放大艺术数字 + 融合超大标题 + 沙盒与学科双核面板 */}
       <section
         id="method"
         data-home-stage="2"
@@ -395,49 +464,60 @@ export default function HomePage() {
           </Reveal>
 
           <ol className="grid flex-1 items-stretch gap-5 md:grid-cols-3 md:gap-6 xl:gap-8">
-            {LEARNING_STEPS.map(({ step, tag, title, description, icon: Icon }, index) => (
-              <li key={title} className="flex flex-col">
-                <Reveal
-                  delayMs={100 + index * 120}
-                  variant={index === 0 ? "left" : index === 2 ? "right" : "up"}
-                  className="flex flex-1 flex-col"
-                >
-                  <div className="matu-glass-strong group/card relative flex flex-1 flex-col justify-between overflow-hidden rounded-3xl border border-line/90 p-7 shadow-card transition-[border-color,box-shadow,transform] duration-300 hover:border-brand/45 hover:shadow-elevated motion-safe:hover:-translate-y-0.5 sm:p-8 xl:p-10">
-                    <span
-                      aria-hidden="true"
-                      className="num pointer-events-none absolute top-5 right-7 font-display text-6xl font-bold tracking-tighter text-ink/[0.05] select-none xl:text-8xl"
-                    >
-                      {step}
-                    </span>
-
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="flex size-13 items-center justify-center rounded-2xl border border-line bg-surface-muted/85 text-ink-muted transition-colors duration-200 group-hover/card:border-brand-line group-hover/card:bg-brand-soft group-hover/card:text-brand-ink">
-                        <Icon aria-hidden="true" className="size-6" />
+            {LEARNING_STEPS.map(
+              ({ step, tag, title, description, footer, icon: Icon, glowClass }, index) => (
+                <li key={title} className="flex flex-col">
+                  <Reveal
+                    delayMs={100 + index * 120}
+                    variant={index === 0 ? "left" : index === 2 ? "right" : "up"}
+                    className="flex flex-1 flex-col"
+                  >
+                    <div className="matu-glass-strong group/card relative flex flex-1 flex-col justify-between overflow-hidden rounded-3xl border border-line/90 p-7 shadow-card transition-[border-color,box-shadow,transform] duration-300 hover:border-brand/45 hover:shadow-elevated motion-safe:hover:-translate-y-0.5 sm:p-8 xl:p-10">
+                      <div
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute inset-0 -z-10 bg-gradient-to-bl ${glowClass}`}
+                      />
+                      {/* 大胆超尺度渐变艺术编号：真正填满右上角空白与视觉重心 */}
+                      <span
+                        aria-hidden="true"
+                        className="num pointer-events-none absolute -top-2 right-5 bg-gradient-to-b from-brand/24 via-ink/10 to-transparent bg-clip-text font-display text-[7.5rem] leading-[0.88] font-bold tracking-tighter text-transparent select-none sm:text-[8.5rem] xl:text-[10.5rem]"
+                      >
+                        {step}
                       </span>
-                    </div>
 
-                    <div className="mt-8">
-                      <span className="inline-flex rounded-pill border border-line/85 bg-surface-muted/70 px-3 py-0.5 font-mono text-[11px] font-semibold text-brand-ink">
-                        {tag}
-                      </span>
-                      <h3 className="mt-4 font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">
-                        {title}
-                      </h3>
-                      <p className="mt-3 text-sm leading-[1.8] text-ink-muted sm:text-[15.5px]">
-                        {description}
-                      </p>
+                      <div className="relative flex items-center gap-3">
+                        <span className="flex size-13 items-center justify-center rounded-2xl border border-line bg-surface-muted/85 text-ink-muted transition-colors duration-200 group-hover/card:border-brand-line group-hover/card:bg-brand-soft group-hover/card:text-brand-ink">
+                          <Icon aria-hidden="true" className="size-6" />
+                        </span>
+                        <span className="inline-flex rounded-pill border border-line/85 bg-surface/80 px-3 py-1 font-mono text-xs font-semibold text-brand-ink">
+                          {tag}
+                        </span>
+                      </div>
+
+                      <div className="relative mt-10 xl:mt-12">
+                        <h3 className="font-display text-2xl leading-[1.2] font-bold tracking-tight text-ink sm:text-[26px] xl:text-[30px]">
+                          {title}
+                        </h3>
+                        <p className="mt-3.5 text-[15px] leading-[1.8] text-ink-muted sm:text-base">
+                          {description}
+                        </p>
+                        <div className="mt-6 flex items-center gap-2 border-t border-line/70 pt-4 text-xs font-semibold text-brand-ink">
+                          <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-success" />
+                          <span>{footer}</span>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </Reveal>
-              </li>
-            ))}
+                  </Reveal>
+                </li>
+              )
+            )}
           </ol>
 
           <div className="grid gap-5 lg:grid-cols-[minmax(0,0.42fr)_minmax(0,0.58fr)] xl:gap-8">
             <Reveal delayMs={320} variant="left" className="flex flex-col">
               <div className="matu-glass-soft flex flex-1 flex-col justify-between rounded-3xl border border-line/85 p-6 sm:p-7 xl:p-8">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-display text-base font-bold text-ink">浏览器原生沙盒引擎</h3>
+                  <h3 className="font-display text-lg font-bold text-ink">浏览器原生沙盒引擎</h3>
                   <span className="rounded-pill border border-teal-line bg-teal-soft px-3 py-0.5 text-xs font-semibold text-teal">
                     免装即跑
                   </span>
@@ -448,7 +528,10 @@ export default function HomePage() {
                       key={rt.name}
                       className="rounded-2xl border border-line/80 bg-surface/85 px-4 py-4"
                     >
-                      <p className="font-mono text-xs font-bold text-brand-ink">{rt.name}</p>
+                      <div className="flex items-center justify-between gap-1">
+                        <p className="font-mono text-[13px] font-bold text-brand-ink">{rt.name}</p>
+                        <span className="text-[10.5px] font-semibold text-teal">{rt.tag}</span>
+                      </div>
                       <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">{rt.note}</p>
                     </div>
                   ))}
@@ -459,7 +542,7 @@ export default function HomePage() {
             <Reveal delayMs={390} variant="right" className="flex flex-col">
               <div className="matu-glass-strong flex flex-1 flex-col justify-between rounded-3xl border border-line/90 p-6 sm:p-7 xl:p-8">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-display text-base font-bold text-ink">
+                  <h3 className="font-display text-lg font-bold text-ink">
                     14 大学科全覆盖（+ 自定义任意方向）
                   </h3>
                   <Link
@@ -488,7 +571,7 @@ export default function HomePage() {
         </PageContainer>
       </section>
 
-      {/* 第 4 屏：全高收口聚光主台 + 底部三保障矩阵 */}
+      {/* 第 4 屏：聚光艺术光环舞台 + 高识别标题保障卡 */}
       <section
         id="stage-start"
         data-home-stage="3"
@@ -505,9 +588,10 @@ export default function HomePage() {
         >
           <Reveal variant="scale" delayMs={50} className="flex flex-1 flex-col">
             <div className="matu-glass-strong relative flex flex-1 flex-col justify-center overflow-hidden rounded-[2rem] border border-line/90 p-8 shadow-elevated sm:p-12 xl:p-16">
+              {/* 简约同心轨道光环艺术背景 */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-24 -right-24 size-96 rounded-full bg-brand/8 blur-3xl"
+                className="pointer-events-none absolute -top-36 -right-24 aspect-square w-[38rem] rounded-full border border-brand/12 shadow-[0_0_0_64px_color-mix(in_oklab,var(--matu-brand)_4%,transparent),0_0_0_128px_color-mix(in_oklab,var(--matu-accent-teal)_3%,transparent)] max-md:hidden"
               />
               <div className="relative flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
                 <div className="max-w-3xl">
@@ -516,13 +600,25 @@ export default function HomePage() {
                   </p>
                   <h2
                     id="start-heading"
-                    className="mt-3 font-display text-[clamp(2rem,3.6vw,3.35rem)] leading-[1.15] font-bold tracking-[-0.03em] text-ink"
+                    className="mt-3 font-display text-[clamp(2.1rem,3.8vw,3.65rem)] leading-[1.12] font-bold tracking-[-0.032em] text-ink"
                   >
                     准备好开启你的专属学习路线了吗？
                   </h2>
                   <p className="mt-4 text-sm leading-relaxed text-ink-muted sm:text-lg">
                     3 题摸底立即生成本阶段知识树与浏览器真跑沙盒，写完即查、查完即悟。
                   </p>
+                  <div className="mt-6 flex flex-wrap gap-2.5 text-xs font-semibold text-ink-muted">
+                    {["3 题定级 · 0 轮次消耗", "不剧透代码式反问", "浏览器真跑沙盒", "1→3→7→14 天变式复查"].map(
+                      (item) => (
+                        <span
+                          key={item}
+                          className="rounded-pill border border-line/85 bg-surface/80 px-3.5 py-1"
+                        >
+                          {item}
+                        </span>
+                      )
+                    )}
+                  </div>
                 </div>
                 <HomeFinalCta />
               </div>
@@ -530,15 +626,26 @@ export default function HomePage() {
           </Reveal>
 
           <ul className="grid gap-5 md:grid-cols-3 md:gap-6 xl:gap-8">
-            {TRUST_GUARANTEES.map(({ icon: Icon, title, description }, idx) => (
+            {TRUST_GUARANTEES.map(({ code, tag, icon: Icon, title, description }, idx) => (
               <li key={title} className="flex flex-col">
                 <Reveal delayMs={150 + idx * 120} variant="up" className="flex flex-1 flex-col">
-                  <div className="matu-glass-soft flex flex-1 items-start gap-4 rounded-3xl border border-line/85 p-6 shadow-card xl:p-8">
-                    <span className="mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-2xl border border-brand-line bg-brand-soft text-brand-ink">
-                      <Icon aria-hidden="true" className="size-5" />
+                  <div className="matu-glass-soft relative flex flex-1 flex-col justify-between overflow-hidden rounded-3xl border border-line/85 p-6 shadow-card xl:p-8">
+                    <span
+                      aria-hidden="true"
+                      className="num pointer-events-none absolute right-5 bottom-1 font-display text-7xl leading-none font-bold tracking-tighter text-ink/[0.04] select-none"
+                    >
+                      {code}
                     </span>
-                    <div className="min-w-0">
-                      <h3 className="font-display text-base font-bold text-ink sm:text-[17px]">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-brand-line bg-brand-soft text-brand-ink">
+                        <Icon aria-hidden="true" className="size-5" />
+                      </span>
+                      <span className="rounded-pill border border-line/85 bg-surface/80 px-3 py-0.5 text-xs font-semibold text-ink-muted">
+                        {tag}
+                      </span>
+                    </div>
+                    <div className="mt-5">
+                      <h3 className="font-display text-lg font-bold text-ink sm:text-xl">
                         {title}
                       </h3>
                       <p className="mt-2 text-sm leading-relaxed text-ink-muted">{description}</p>
