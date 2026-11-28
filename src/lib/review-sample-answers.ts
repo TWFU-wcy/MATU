@@ -3,6 +3,35 @@ export interface ReviewSampleAnswerResult {
   isExactMatch: boolean;
 }
 
+const DEMO_SQL03_SUMMARY = {
+  zh: "曾误以为 NULL = NULL 结果为 TRUE，导致 WHERE status <> 'online' 漏掉 status 为 NULL 的记录",
+  en: "I once treated NULL = NULL as TRUE, so WHERE status <> 'online' silently dropped rows whose status was NULL",
+};
+
+const DEMO_SQL03_PROMPT = {
+  zh: "【变式应用】表 `devices(id, owner, status)` 数据如下：\n- (1, 'u1', 'offline')\n- (2, 'u2', 'online')\n- (3, 'u3', NULL)\n- (4, NULL, 'offline')\n请写出查询“状态明确不是 `'online'`（含状态尚未上报即 `NULL` 的设备）”的 SQL，并推导出返回哪些设备 `id`。",
+  en: "[Variant]Table `devices(id, owner, status)`:\n- (1, 'u1', 'offline')\n- (2, 'u2', 'online')\n- (3, 'u3', NULL)\n- (4, NULL, 'offline')\nWrite SQL for “devices whose status is definitely not `'online'` (including devices that have not reported, i.e. status `NULL`)”, and derive the returned device `id`s.",
+};
+
+/**
+ * 内置「NULL = NULL」演示盲区的文案由前端内置，可在切换语言时即时切换；
+ * 真实 AI 记录的盲区摘要仍保留生成时语言。
+ */
+export function localizeDemoMisconception<
+  T extends { nodeCode: string; mistakeKey: string; summary: string; questionPrompt?: string },
+>(item: T, en: boolean): T {
+  if (item.nodeCode !== "SQL03" || item.mistakeKey !== "null_equals_null") return item;
+  const isDemo =
+    (item.summary === DEMO_SQL03_SUMMARY.zh || item.summary === DEMO_SQL03_SUMMARY.en) &&
+    /devices/i.test(item.questionPrompt ?? "");
+  if (!isDemo) return item;
+  return {
+    ...item,
+    summary: en ? DEMO_SQL03_SUMMARY.en : DEMO_SQL03_SUMMARY.zh,
+    questionPrompt: en ? DEMO_SQL03_PROMPT.en : DEMO_SQL03_PROMPT.zh,
+  };
+}
+
 /**
  * 按盲区复查题干精确生成完整正确的示例回答；
  * 仅在题干完全命中已知场景且覆盖全部条件时返回 isExactMatch = true，

@@ -193,6 +193,7 @@ export function CodeSandboxPanel({
   } | null>(null);
   const undoTimerRef = useRef<number | null>(null);
   const codeRestoredForKeyRef = useRef<string | null>(null);
+  const prevEnRef = useRef(en);
 
   const scopeKey = `${activeNodeCode}:${sandboxMode}`;
   const [runOutput, setRunOutput] = useState<{
@@ -241,6 +242,25 @@ export function CodeSandboxPanel({
     }, 350);
     return () => window.clearTimeout(timer);
   }, [codeByNode, storageKey]);
+
+  // 切换界面语言时，若当前 SQL 代码仍是另一语言的原始模板（未编辑），同步替换注释文案
+  useEffect(() => {
+    const wasEn = prevEnRef.current;
+    prevEnRef.current = en;
+    if (wasEn === en || sandboxMode !== "sql" || !sqlPreset) return;
+    setCodeByNode((prev) => {
+      const current = prev[activeNodeCode];
+      if (!current) return prev;
+      const dynamic = starterCodeByNode[activeNodeCode]?.trim();
+      const resolved = resolveRunnableSqlStarter(dynamic, sqlPreset);
+      const previousTemplate = localizeSqlStarterSql(resolved, activeNodeCode, wasEn);
+      if (current.trim() !== previousTemplate.trim()) return prev;
+      return {
+        ...prev,
+        [activeNodeCode]: localizeSqlStarterSql(resolved, activeNodeCode, en),
+      };
+    });
+  }, [activeNodeCode, en, sandboxMode, sqlPreset, starterCodeByNode]);
 
   useEffect(() => {
     return () => {

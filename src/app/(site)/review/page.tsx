@@ -32,6 +32,7 @@ import {
   buildReviewHintScaffold,
   buildReviewSampleAnswer,
   getMistakeLabel,
+  localizeDemoMisconception,
 } from "@/lib/review-sample-answers";
 import type { ActiveReviewState } from "@/lib/state/client-adapter";
 import { localizeNodeTitle } from "@/lib/curriculum-en";
@@ -199,14 +200,18 @@ export default function ReviewPage() {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [byokOpen]);
 
+  const localizedMisconceptions = useMemo(
+    () => misconceptions.map((m) => localizeDemoMisconception(m, en)),
+    [misconceptions, en]
+  );
   const remainingTurns = Math.max(0, guestMaxTurns - guestTurnsUsed);
   const visibleList = useMemo(
-    () => misconceptions.filter((m) => m.isDueToday || retryingIds.includes(m.id)),
-    [misconceptions, retryingIds]
+    () => localizedMisconceptions.filter((m) => m.isDueToday || retryingIds.includes(m.id)),
+    [localizedMisconceptions, retryingIds]
   );
   const scheduledList = useMemo(
-    () => misconceptions.filter((m) => !m.isDueToday && !retryingIds.includes(m.id)),
-    [misconceptions, retryingIds]
+    () => localizedMisconceptions.filter((m) => !m.isDueToday && !retryingIds.includes(m.id)),
+    [localizedMisconceptions, retryingIds]
   );
 
   const helperCache = useMemo(() => {

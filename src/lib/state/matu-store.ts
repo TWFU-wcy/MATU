@@ -98,6 +98,10 @@ function sanitizeInterruptedMessages(messages: ChatMessageItem[]): ChatMessageIt
             "【已中断】页面刷新导致回复中断，预占额度已退还，请重新发送。",
             "[Interrupted] The reply stopped because the page refreshed. The reserved turn was refunded; please send again."
           ),
+          bilingual: {
+            zh: "【已中断】页面刷新导致回复中断，预占额度已退还，请重新发送。",
+            en: "[Interrupted] The reply stopped because the page refreshed. The reserved turn was refunded; please send again.",
+          },
         }
       : m
   );
@@ -156,6 +160,10 @@ function createInitialSnapshot(curriculum: PublicSqlCurriculum): MatuStoreSnapsh
             "先写下你的判断，再用题目中的一个具体细节说明理由。",
             "Write down your judgment first, then justify it with one concrete detail from the question."
           ),
+          bilingual: {
+            zh: "先写下你的判断，再用题目中的一个具体细节说明理由。",
+            en: "Write down your judgment first, then justify it with one concrete detail from the question.",
+          },
           status: "completed",
           hintTier: 0,
           questionId: firstQuestion?.questionId,
@@ -389,7 +397,18 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
         ...prev.learn,
         messages: prev.learn.messages.map((m) =>
           m.status === "streaming_draft"
-            ? { ...m, status: "cancelled", content: "【已取消】请求已中止并退回预占额度。" }
+            ? {
+                ...m,
+                status: "cancelled",
+                content: uiMsg(
+                  "【已取消】请求已中止并退回预占额度。",
+                  "[Cancelled] The request was stopped and the reserved turn refunded."
+                ),
+                bilingual: {
+                  zh: "【已取消】请求已中止并退回预占额度。",
+                  en: "[Cancelled] The request was stopped and the reserved turn refunded.",
+                },
+              }
             : m
         ),
         activeRequest: null,
@@ -521,6 +540,10 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
                           `已切换到节点 **${code}**。先写下你的判断，并用题目中的关键边界说明理由；你也可以直接在代码台先实验再发给我。`,
                           `Switched to node **${code}**. Write down your judgment first and justify it with a key boundary from the question; you can also experiment in the sandbox before sending.`
                         ),
+                        bilingual: {
+                          zh: `已切换到节点 **${code}**。先写下你的判断，并用题目中的关键边界说明理由；你也可以直接在代码台先实验再发给我。`,
+                          en: `Switched to node **${code}**. Write down your judgment first and justify it with a key boundary from the question; you can also experiment in the sandbox before sending.`,
+                        },
                         status: "completed",
                         hintTier: 0,
                         questionId: nextQuestion?.questionId,
@@ -1354,6 +1377,10 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
                   "【已记录查看核心解析】当前剩余体验轮次为 0，暂无法调用模型生成详细解析。填入自备 API Key 后即可继续请求解析，且需独立通过一道变式题恢复掌握认证。",
                   "[Core explanation recorded] Your trial turns are used up, so the model can't generate a detailed explanation right now. Add your own API key to request explanations again; mastery still requires passing an independent variant question."
                 ),
+                bilingual: {
+                  zh: "【已记录查看核心解析】当前剩余体验轮次为 0，暂无法调用模型生成详细解析。填入自备 API Key 后即可继续请求解析，且需独立通过一道变式题恢复掌握认证。",
+                  en: "[Core explanation recorded] Your trial turns are used up, so the model can't generate a detailed explanation right now. Add your own API key to request explanations again; mastery still requires passing an independent variant question.",
+                },
               },
             ],
           },

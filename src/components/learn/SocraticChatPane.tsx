@@ -38,12 +38,55 @@ import { formatModelName } from "@/lib/model-display";
 import { useIsHydrated, useLearnState } from "@/lib/state/hooks";
 import { MESSAGE_STATUS } from "@/lib/status-presentation";
 import type {
+  ChatMessageItem,
   CodeSandboxPayload,
   NodeQuestionPrompt,
   PublicCourseNode,
   UserLlmProvider,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+const WELCOME_TEXT = {
+  zh: "先写下你的判断，再用题目中的一个具体细节说明理由。",
+  en: "Write down your judgment first, then justify it with one concrete detail from the question.",
+};
+
+const TIER3_NOTICE_TEXT = {
+  zh: "【已记录查看核心解析】当前剩余体验轮次为 0，暂无法调用模型生成详细解析。填入自备 API Key 后即可继续请求解析，且需独立通过一道变式题恢复掌握认证。",
+  en: "[Core explanation recorded] Your trial turns are used up, so the model can't generate a detailed explanation right now. Add your own API key to request explanations again; mastery still requires passing an independent variant question.",
+};
+
+const SWITCH_NOTICE_TEXT = {
+  zh: (code: string) =>
+    `已切换到节点 **${code}**。先写下你的判断，并用题目中的关键边界说明理由；你也可以直接在代码台先实验再发给我。`,
+  en: (code: string) =>
+    `Switched to node **${code}**. Write down your judgment first and justify it with a key boundary from the question; you can also experiment in the sandbox before sending.`,
+};
+
+/**
+ * 应用自产消息按当前界面语言渲染；旧快照没有 bilingual 字段时按已知 id/文案兜底。
+ * AI 导师回复仍保留生成时语言，无法无损迁移。
+ */
+function resolveAssistantText(message: ChatMessageItem, en: boolean): string {
+  if (message.bilingual) return en ? message.bilingual.en : message.bilingual.zh;
+  if (message.id === "msg-welcome") return en ? WELCOME_TEXT.en : WELCOME_TEXT.zh;
+  if (message.id.startsWith("msg-switch")) {
+    const code = message.content.match(/\*\*([^*]+)\*\*/)?.[1];
+    if (code) return en ? SWITCH_NOTICE_TEXT.en(code) : SWITCH_NOTICE_TEXT.zh(code);
+  }
+  if (message.id.startsWith("tier3")) return en ? TIER3_NOTICE_TEXT.en : TIER3_NOTICE_TEXT.zh;
+  if (message.status === "cancelled" && /已取消|Cancelled/.test(message.content)) {
+    return en
+      ? "[Cancelled] The request was stopped and the reserved turn refunded."
+      : "【已取消】请求已中止并退回预占额度。";
+  }
+  if (message.status === "cancelled" && /已中断|Interrupted/.test(message.content)) {
+    return en
+      ? "[Interrupted] The reply stopped because the page refreshed. The reserved turn was refunded; please send again."
+      : "【已中断】页面刷新导致回复中断，预占额度已退还，请重新发送。";
+  }
+  return message.content;
+}
 
 const CHECK_LABELS_ZH = ["概念", "边界", "应用", "变式"];
 const CHECK_LABELS_EN = ["Concept", "Boundary", "Apply", "Variant"];
@@ -629,7 +672,13 @@ export function SocraticChatPane({
                         isUser ? "text-sm leading-[1.7]" : "text-sm leading-[1.65] sm:text-[15px] sm:leading-[1.7]"
                       )}
                     >
-                      <QuestionText text={isUser ? message.content : message.content.replace(/\n{3,}/g, "\n\n")} />
+                      <QuestionText
+                        text={
+                          isUser
+                            ? message.content
+                            : resolveAssistantText(message, en).replace(/\n{3,}/g, "\n\n")
+                        }
+                      />
                       {isDraft && <span className="stream-caret" aria-hidden="true" />}
                     </div>
                   </div>

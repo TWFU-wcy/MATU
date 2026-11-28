@@ -73,6 +73,8 @@ export interface ChatMessageItem {
   id: string;
   role: "user" | "assistant" | "system";
   content: string;
+  /** App-authored copy rendered in the active UI language; AI replies keep their original language. */
+  bilingual?: { zh: string; en: string };
   status: "streaming_draft" | "completed" | "failed" | "cancelled";
   hintTier?: HintTier;
   questionId?: string;
