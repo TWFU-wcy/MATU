@@ -24,17 +24,17 @@ export function HomeFinalCta() {
         : "免登录即赠 15 轮真实 AI 对话";
 
   return (
-    <div className="flex w-full shrink-0 flex-col justify-between lg:border-l lg:border-line/75 lg:pl-12 xl:pl-16">
+    <div className="flex w-full shrink-0 flex-col justify-center lg:border-l lg:border-line/75 lg:pl-12 xl:pl-16">
       <p className="font-display text-sm font-semibold tracking-wide text-brand-ink uppercase sm:text-[15px]">
         {headlineHint}
       </p>
 
-      <div className="my-auto flex flex-col gap-3.5 py-5 sm:flex-row lg:flex-col lg:py-4">
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row lg:flex-col">
         <ButtonLink
           href="/setup"
           variant="primary"
           size="lg"
-          className="min-h-14.5 justify-between rounded-2xl px-7 font-display text-base font-bold shadow-pop motion-safe:hover:-translate-y-px sm:flex-1 sm:text-[17px] lg:flex-none"
+          className="min-h-14 justify-between rounded-2xl px-7 font-display text-base font-bold shadow-pop motion-safe:hover:-translate-y-px sm:flex-1 sm:text-[17px] lg:flex-none"
         >
           <span className="inline-flex items-center gap-2.5">
             <Sparkles aria-hidden="true" className="size-4.5 shrink-0" />
@@ -48,7 +48,7 @@ export function HomeFinalCta() {
             href="/review"
             variant="secondary"
             size="lg"
-            className="min-h-13.5 justify-between rounded-2xl px-6 text-[15px] sm:flex-1 sm:text-base lg:flex-none"
+            className="min-h-13 justify-between rounded-2xl px-6 text-[15px] sm:flex-1 sm:text-base lg:flex-none"
           >
             <span className="inline-flex items-center gap-2">
               <RotateCcw aria-hidden="true" className="size-4.5 shrink-0 text-danger" />
@@ -61,7 +61,7 @@ export function HomeFinalCta() {
             href="/learn"
             variant="secondary"
             size="lg"
-            className="min-h-13.5 justify-between rounded-2xl px-6 text-[15px] sm:flex-1 sm:text-base lg:flex-none"
+            className="min-h-13 justify-between rounded-2xl px-6 text-[15px] sm:flex-1 sm:text-base lg:flex-none"
           >
             <span className="inline-flex items-center gap-2">
               <Terminal aria-hidden="true" className="size-4.5 shrink-0 text-brand-ink" />
@@ -75,7 +75,7 @@ export function HomeFinalCta() {
             className={buttonClass({
               variant: "secondary",
               size: "lg",
-              className: "min-h-13.5 justify-between rounded-2xl px-6 text-[15px] sm:flex-1 sm:text-base lg:flex-none",
+              className: "min-h-13 justify-between rounded-2xl px-6 text-[15px] sm:flex-1 sm:text-base lg:flex-none",
             })}
           >
             <span className="inline-flex items-center gap-2">
@@ -87,7 +87,7 @@ export function HomeFinalCta() {
         )}
       </div>
 
-      <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 py-1.5 text-sm font-medium text-ink-muted">
+      <ul className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-medium text-ink-muted">
         <li className="inline-flex items-center gap-1.5">
           <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-success" />
           <span>定级摸底 0 消耗</span>
