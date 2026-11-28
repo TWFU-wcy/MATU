@@ -224,7 +224,7 @@ export function LearnWorkbenchClient({
       {/* 移动端视图切换与可关闭体验提示条（桌面端关闭提示后整行释放给工作台高度） */}
       <header
         className={cn(
-          "mb-2 flex w-full shrink-0 flex-wrap items-center justify-between gap-2 xl:col-start-2 xl:row-start-1 xl:mb-0",
+          "mb-2 flex w-full shrink-0 flex-wrap items-center justify-between gap-2 xl:col-span-2 xl:row-start-1 xl:mb-0",
           guideDismissed && "lg:hidden"
         )}
       >
@@ -263,8 +263,8 @@ export function LearnWorkbenchClient({
           lgDrawerOpen
             ? "fixed top-[var(--nav-h)] bottom-2 left-2 z-50 block w-72 shadow-modal lg:block xl:static xl:z-auto xl:w-auto xl:shadow-none"
             : mobilePane === "tree"
-              ? "flex min-h-0 flex-1 flex-col lg:hidden xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:flex"
-              : "hidden xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:flex"
+              ? "flex min-h-0 flex-1 flex-col lg:hidden xl:col-start-1 xl:row-start-2 xl:flex"
+              : "hidden xl:col-start-1 xl:row-start-2 xl:flex"
         )}
       >
         <KnowledgeTreePane
