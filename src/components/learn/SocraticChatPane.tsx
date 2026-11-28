@@ -281,8 +281,8 @@ export function SocraticChatPane({
       aria-label="习题与对话"
       className="matu-glass-strong flex h-full min-h-0 flex-col overflow-hidden rounded-panel border border-line/90 shadow-card lg:rounded-none lg:border-0 lg:bg-surface/80 lg:shadow-none"
     >
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-4 py-2.5 sm:px-5 lg:h-14 lg:flex-nowrap lg:py-0">
-        <div className="flex min-w-0 flex-1 items-center gap-x-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-3.5 py-2.5 sm:px-5 lg:h-14 lg:flex-nowrap lg:py-0">
+        <div className="flex w-full min-w-0 items-center gap-x-2 lg:w-auto lg:flex-1">
           {onToggleLgDrawer && (
             <button
               id="lg-drawer-trigger"
@@ -299,11 +299,11 @@ export function SocraticChatPane({
               <span>目录</span>
             </button>
           )}
-          <span className="font-mono text-xs font-medium text-brand-ink">{activeNodeCode}</span>
-          <h2 className="truncate text-base font-semibold tracking-tight text-ink">{node?.title}</h2>
+          <span className="shrink-0 font-mono text-xs font-medium text-brand-ink">{activeNodeCode}</span>
+          <h2 className="truncate text-[15px] font-semibold tracking-tight text-ink sm:text-base">{node?.title}</h2>
         </div>
-        <div className="flex w-full flex-wrap items-center justify-between gap-2 lg:w-auto lg:justify-start">
-          <fieldset disabled={Boolean(activeRequest)} className="min-w-0 disabled:opacity-70">
+        <div className="flex w-full flex-nowrap items-center justify-between gap-2 lg:w-auto lg:justify-start">
+          <fieldset disabled={Boolean(activeRequest)} className="min-w-0 shrink disabled:opacity-70">
             <Tabs
               label="题型"
               size="sm"
@@ -715,8 +715,8 @@ export function SocraticChatPane({
             className="matu-autogrow block w-full resize-y rounded-control border border-line bg-canvas px-3.5 py-2 text-sm leading-relaxed text-ink placeholder:text-ink-subtle transition-colors duration-150 focus:border-brand focus:outline-none sm:text-base"
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2">
+            <div className="flex min-w-0 items-center gap-0.5 sm:gap-1.5">
               <button
                 type="button"
                 onClick={() => setShowLightHint((prev) => !prev)}
@@ -724,20 +724,22 @@ export function SocraticChatPane({
                 className={buttonClass({
                   variant: "ghost",
                   size: "sm",
-                  className: "min-h-9 -ml-2 text-teal hover:bg-teal-soft/50",
+                  className: "min-h-9 -ml-1.5 px-2 text-teal hover:bg-teal-soft/50 sm:ml-0 sm:px-3",
                 })}
               >
-                <Lightbulb aria-hidden="true" className="size-3.5" />
-                给点小提示
+                <Lightbulb aria-hidden="true" className="size-3.5 shrink-0" />
+                <span className="sm:hidden">提示</span>
+                <span className="hidden sm:inline">给点小提示</span>
               </button>
               <button
                 type="button"
                 disabled={Boolean(activeRequest)}
                 onClick={() => setShowTier3Modal(true)}
-                className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-9" })}
+                className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-9 px-2 sm:px-3" })}
               >
-                <Eye aria-hidden="true" className="size-3.5" />
-                查看解析
+                <Eye aria-hidden="true" className="size-3.5 shrink-0" />
+                <span className="sm:hidden">解析</span>
+                <span className="hidden sm:inline">查看解析</span>
               </button>
               <button
                 type="button"
@@ -747,17 +749,18 @@ export function SocraticChatPane({
                   variant: "ghost",
                   size: "sm",
                   className: cn(
-                    "min-h-9",
+                    "min-h-9 px-2 sm:px-3",
                     hasUserApiKey ? "text-success" : "text-ink-muted"
                   ),
                 })}
               >
-                <KeyRound aria-hidden="true" className="size-3.5" />
-                {hasUserApiKey ? "自备 Key 已启用" : "自备 Key"}
+                <KeyRound aria-hidden="true" className="size-3.5 shrink-0" />
+                <span className="sm:hidden">{hasUserApiKey ? "Key✓" : "Key"}</span>
+                <span className="hidden sm:inline">{hasUserApiKey ? "自备 Key 已启用" : "自备 Key"}</span>
               </button>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               {input.length >= 3800 && (
                 <span className="num font-mono text-xs text-ink-muted">{input.length} / 4000</span>
               )}
@@ -767,7 +770,7 @@ export function SocraticChatPane({
               <button
                 type="submit"
                 disabled={!canSend}
-                className={buttonClass({ size: "sm", className: "min-h-10 px-3.5 sm:min-h-9" })}
+                className={buttonClass({ size: "sm", className: "min-h-10 shrink-0 whitespace-nowrap px-3 sm:min-h-9 sm:px-3.5" })}
               >
                 发送回答
                 <ArrowUp aria-hidden="true" className="size-4" />

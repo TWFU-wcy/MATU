@@ -174,22 +174,23 @@ export default function HomePage() {
                   与在线代码台带你亲手跑通原理，写完即查、查完即悟。
                 </p>
 
-                <div className="mt-9 flex flex-wrap items-center gap-4">
+                <div className="mt-9 flex flex-col gap-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
                   <ButtonLink
                     href="/setup"
                     variant="primary"
                     size="lg"
-                    className="min-h-14 bg-hero-btn-bg px-8 font-display text-base font-bold text-hero-btn-ink shadow-pop hover:bg-hero-btn-hover motion-safe:hover:-translate-y-px sm:text-[17px]"
+                    className="h-14 w-full justify-center gap-2 rounded-control border border-transparent bg-hero-btn-bg px-7 font-display text-[15.5px] font-bold text-hero-btn-ink shadow-pop hover:bg-hero-btn-hover motion-safe:hover:-translate-y-px sm:w-auto sm:min-w-[15rem] sm:text-base"
                   >
-                    <Sparkles aria-hidden="true" className="size-4.5" />
-                    定制我的学习路线
-                    <ArrowRight aria-hidden="true" className="size-4.5" />
+                    <Sparkles aria-hidden="true" className="size-4.5 shrink-0" />
+                    <span>定制我的学习路线</span>
+                    <ArrowRight aria-hidden="true" className="size-4.5 shrink-0" />
                   </ButtonLink>
                   <a
                     href="#stage-try"
-                    className="inline-flex min-h-14 items-center gap-2 rounded-control border border-hero-line bg-hero-panel/75 px-6 py-3 text-[15px] font-semibold text-hero-ink transition-colors hover:border-hero-ink-accent hover:bg-hero-quote sm:text-base"
+                    className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-control border border-hero-line bg-hero-panel/75 px-7 font-display text-[15.5px] font-bold text-hero-ink transition-colors hover:border-hero-ink-accent hover:bg-hero-quote sm:w-auto sm:min-w-[15rem] sm:text-base"
                   >
-                    10 秒体验启发式追问 <ArrowDown aria-hidden="true" className="size-4.5" />
+                    <span>10 秒体验启发式追问</span>
+                    <ArrowDown aria-hidden="true" className="size-4.5 shrink-0" />
                   </a>
                 </div>
               </div>
@@ -572,7 +573,7 @@ export default function HomePage() {
         />
         <PageContainer
           width="fluid"
-          className="flex flex-1 flex-col justify-between gap-7 py-12 sm:py-16 lg:py-12 xl:py-14"
+          className="flex flex-1 flex-col justify-between gap-7 py-8 sm:py-14 lg:py-12 xl:py-14"
         >
           <Reveal variant="scale" delayMs={50} className="flex flex-1 flex-col">
             <div className="matu-glass-strong relative flex flex-1 flex-col justify-center overflow-hidden rounded-[2rem] border border-line/90 p-8 shadow-elevated sm:p-12 xl:p-16">

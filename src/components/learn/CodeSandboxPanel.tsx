@@ -380,18 +380,18 @@ export function CodeSandboxPanel({
       )}
     >
       {/* 顶部模式徽标与运行控制栏 */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2.5 sm:px-4 lg:h-14 lg:flex-nowrap lg:py-0">
+      <div className="flex shrink-0 flex-nowrap items-center justify-between gap-2 border-b border-line px-3 py-2.5 sm:px-4 lg:h-14 lg:py-0">
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
           <Code2 aria-hidden="true" className="size-4 shrink-0 text-brand-ink" />
-          <h2 className="whitespace-nowrap text-sm font-semibold text-ink">代码台</h2>
-          <Badge tone={badge.tone} className="whitespace-nowrap">
+          <h2 className="truncate whitespace-nowrap text-sm font-semibold text-ink">代码台</h2>
+          <Badge tone={badge.tone} className="shrink-0 whitespace-nowrap">
             {badge.label}
           </Badge>
           <span className="hidden font-mono text-[11px] uppercase text-ink-subtle sm:inline">
             {sandboxLanguage}
           </span>
         </div>
-        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           {undoSnapshot && undoSnapshot.nodeCode === activeNodeCode ? (
             <button
               type="button"
@@ -403,7 +403,7 @@ export function CodeSandboxPanel({
               })}
             >
               <Undo2 aria-hidden="true" className="size-3.5" />
-              撤销重置
+              撤销<span className="hidden sm:inline">重置</span>
             </button>
           ) : (
             <button
@@ -413,11 +413,11 @@ export function CodeSandboxPanel({
               className={buttonClass({
                 variant: "ghost",
                 size: "sm",
-                className: "min-h-9 whitespace-nowrap px-2.5 sm:px-3",
+                className: "min-h-9 whitespace-nowrap px-2 sm:px-3",
               })}
             >
               <RotateCcw aria-hidden="true" className="size-3.5" />
-              重置模板
+              重置<span className="hidden sm:inline">模板</span>
             </button>
           )}
           <button
@@ -425,7 +425,7 @@ export function CodeSandboxPanel({
             onClick={() => void handleRun()}
             disabled={isRunning || !code.trim() || (sandboxMode === "ai-dry-run" && Boolean(activeRequest))}
             title={sandboxMode === "ai-dry-run" ? "请 AI 推演 (Ctrl/⌘ + Enter)" : "运行代码 (Ctrl/⌘ + Enter)"}
-            className={buttonClass({ size: "sm", className: "min-h-9 whitespace-nowrap px-3 sm:px-3.5" })}
+            className={buttonClass({ size: "sm", className: "min-h-9 whitespace-nowrap px-2.5 sm:px-3.5" })}
           >
             {isRunning ? (
               <>
@@ -442,7 +442,7 @@ export function CodeSandboxPanel({
             ) : (
               <>
                 <Play aria-hidden="true" className="size-3.5" />
-                运行代码
+                运行<span className="hidden sm:inline">代码</span>
               </>
             )}
           </button>

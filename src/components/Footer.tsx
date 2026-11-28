@@ -10,12 +10,12 @@ const FOOTER_LINKS = [
 export function Footer() {
   return (
     <footer className="matu-glass-strong relative z-10 border-t border-line/90">
-      <div className="mx-auto flex max-w-[96rem] flex-col gap-2.5 px-4 pt-4 pb-8 sm:gap-3 sm:px-6 sm:pt-5 sm:pb-8 lg:flex-row lg:items-center lg:justify-between lg:px-10 lg:py-5 xl:px-12">
-        <div className="flex items-center justify-between gap-3 lg:justify-start lg:gap-4">
+      <div className="mx-auto flex max-w-[96rem] flex-col gap-2 px-4 py-4 sm:gap-2.5 sm:px-6 sm:py-5 lg:flex-row lg:items-center lg:justify-between lg:px-10 xl:px-12">
+        <div className="flex items-center justify-between gap-2 lg:justify-start lg:gap-4">
           <Logo className="shrink-0" />
 
           {/* 移动端与 Logo 同行展示精简导航链接，避免多行换行占屏；桌面端隐藏由右侧完整导航接管 */}
-          <nav aria-label="移动端页脚导航" className="flex shrink-0 items-center gap-3 text-[13.5px] lg:hidden">
+          <nav aria-label="移动端页脚导航" className="flex shrink-0 items-center gap-2.5 text-[13px] sm:gap-3.5 sm:text-[13.5px] lg:hidden">
             {FOOTER_LINKS.map(({ href, mobileLabel }) => (
               <Link
                 key={href}
