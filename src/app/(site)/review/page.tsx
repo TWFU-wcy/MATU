@@ -25,7 +25,7 @@ import { buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Textarea } from "@/components/ui/Field";
-import { PageContainer, PageHeader } from "@/components/ui/PageContainer";
+import { PageContainer } from "@/components/ui/PageContainer";
 import { QuestionText } from "@/components/ui/QuestionText";
 import {
   buildReviewHintScaffold,
@@ -329,72 +329,74 @@ export default function ReviewPage() {
   };
 
   return (
-    <PageContainer width="narrow" className="space-y-6">
-      <PageHeader
-        title="盲区复习中心"
-        description="写出修正后的判断，AI 复查通过后自动按 1 → 3 → 7 → 14 天推进复习节奏。"
-        actions={
-          IS_DEMO_MODE && (
-            <button
-              type="button"
-              onClick={toggleSampleDueMisconception}
-              className={buttonClass({ variant: "ghost", size: "md" })}
-              title="演示用：切换到期盲区样本"
-            >
-              <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
-              <span>{misconceptions.length > 0 ? "清空盲区（测空态）" : "注入 1 条到期盲区"}</span>
-              <span className="rounded-chip border border-line px-1 font-mono text-[12px] text-ink-subtle">
-                DEMO
-              </span>
-            </button>
-          )
-        }
-        meta={
+    <div className="w-full">
+      {/* 顶部置顶通栏页头：左上标题 + 右上自备 Key，单条聚焦注释合并重复节奏栏 */}
+      <header className="relative isolate border-b border-hero-line/75 bg-hero-bg/80 backdrop-blur-md">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_15%,var(--matu-hero-glow)_0%,transparent_58%),linear-gradient(135deg,var(--matu-hero-bg)_45%,var(--matu-hero-bg-end)_100%)] opacity-80"
+        />
+        <PageContainer width="narrow" className="py-5 sm:py-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-              <span id="review-schedule-label" className="font-medium text-ink-muted">
-                复习节奏：
-              </span>
-              <ol
-                aria-labelledby="review-schedule-label"
-                className="flex flex-wrap items-center gap-1.5"
-              >
-                {REVIEW_STAGES.map((stage, idx) => (
-                  <li key={stage.days} className="flex items-center gap-1.5">
-                    <span className="num rounded-pill border border-line-strong/55 bg-surface px-2.5 py-0.5 font-sans text-xs font-medium text-ink shadow-xs">
-                      {stage.fullLabel}
-                    </span>
-                    {idx < REVIEW_STAGES.length - 1 && (
-                      <span aria-hidden="true" className="font-medium text-ink-muted">
-                        →
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            </div>
+            <h1 className="font-display text-2xl font-bold tracking-tight text-hero-ink sm:text-[28px]">
+              盲区复习中心
+            </h1>
 
-            <button
-              ref={byokTriggerRef}
-              type="button"
-              aria-expanded={byokOpen}
-              aria-controls="review-byok-panel"
-              onClick={() => setByokOpen((prev) => !prev)}
-              className={cn(
-                "inline-flex min-h-11 items-center gap-1.5 rounded-control px-2.5 text-xs font-medium transition-colors sm:min-h-9",
-                shouldHighlightByok
-                  ? "text-warning"
-                  : hasUserApiKey
-                    ? "text-success"
-                    : "text-ink-muted hover:bg-surface-muted hover:text-brand-ink"
+            <div className="flex flex-wrap items-center gap-2">
+              {IS_DEMO_MODE && (
+                <button
+                  type="button"
+                  onClick={toggleSampleDueMisconception}
+                  className={buttonClass({ variant: "ghost", size: "md" })}
+                  title="演示用：切换到期盲区样本"
+                >
+                  <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
+                  <span>{misconceptions.length > 0 ? "清空盲区（测空态）" : "注入 1 条到期盲区"}</span>
+                  <span className="rounded-chip border border-line px-1 font-mono text-[12px] text-ink-subtle">
+                    DEMO
+                  </span>
+                </button>
               )}
-            >
-              <KeyRound aria-hidden="true" className="h-3.5 w-3.5" />
-              <span>{hasUserApiKey ? "自备 Key 已启用" : "自备 API Key"}</span>
-            </button>
+
+              <button
+                ref={byokTriggerRef}
+                type="button"
+                aria-expanded={byokOpen}
+                aria-controls="review-byok-panel"
+                onClick={() => setByokOpen((prev) => !prev)}
+                className={buttonClass({
+                  variant: "secondary",
+                  size: "sm",
+                  className: cn(
+                    "min-h-10 gap-1.5 sm:min-h-9",
+                    shouldHighlightByok
+                      ? "border-warning-line bg-warning-soft text-warning hover:border-warning"
+                      : hasUserApiKey
+                        ? "border-success-line bg-success-soft text-success hover:border-success"
+                        : "text-ink-muted hover:text-brand-ink"
+                  ),
+                })}
+              >
+                <KeyRound aria-hidden="true" className="h-3.5 w-3.5" />
+                <span>{hasUserApiKey ? "自备 Key 已启用" : "自备 API Key"}</span>
+              </button>
+            </div>
           </div>
-        }
-      />
+
+          <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13.5px] leading-relaxed text-hero-ink-soft sm:text-sm">
+            <span>
+              写出<strong className="font-semibold text-hero-ink">修正后的判断与依据</strong>，经{" "}
+              <strong className="font-semibold text-hero-ink">AI 复查通过</strong>即按
+            </span>
+            <span className="num inline-flex items-center rounded-pill border border-brand-line bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-ink">
+              次日 → 3 天 → 7 天 → 14 天
+            </span>
+            <span>节奏推进；未通过则次日继续巩固。</span>
+          </p>
+        </PageContainer>
+      </header>
+
+      <PageContainer width="narrow" className="space-y-6 py-6 sm:py-8">
 
       {feedback && (
         <Alert
@@ -909,6 +911,7 @@ export default function ReviewPage() {
           })}
         </ul>
       )}
-    </PageContainer>
+      </PageContainer>
+    </div>
   );
 }

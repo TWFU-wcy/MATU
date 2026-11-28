@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { LearningSetupWizard } from "@/components/onboarding/LearningSetupWizard";
-import { PageContainer } from "@/components/ui/PageContainer";
 
 export const metadata: Metadata = {
   title: "定制学习路线 — 码途 MATU",
@@ -8,9 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function SetupPage() {
-  return (
-    <PageContainer width="wide" className="py-8 sm:py-12">
-      <LearningSetupWizard />
-    </PageContainer>
-  );
+  return <LearningSetupWizard />;
 }
