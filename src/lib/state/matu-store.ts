@@ -158,6 +158,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
   const messagesByNode = new Map<string, ChatMessageItem[]>();
   let inFlightAbortController: AbortController | null = null;
   let reviewInFlightAbortController: AbortController | null = null;
+  let activeReviewSourceKind: ReturnType<typeof allocateQuotaSource> = null;
   const listeners = new Set<() => void>();
 
   const abortInFlight = () => {
@@ -169,6 +170,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
       reviewInFlightAbortController.abort();
       reviewInFlightAbortController = null;
     }
+    activeReviewSourceKind = null;
   };
 
   const persist = () => {
@@ -1391,6 +1393,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
         const guestTokenSnapshot = state.learn.guestQuotaToken;
         const clientReqId = makeId("cli");
         const resolvedSourceKind = sourceKind;
+        activeReviewSourceKind = resolvedSourceKind;
 
         commit((prev) => ({
           ...prev,
@@ -1419,10 +1422,12 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
               nodeTitle,
               status: "running",
               draftText: "",
+              submittedAnswer: trimmed,
               verdict: null,
               rationale: null,
               error: null,
               nextReviewDate: null,
+              previousStage: target.reviewStage,
             },
           },
           learn: { ...prev.learn, lastApiError: null },
@@ -1466,6 +1471,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
           apiError: { code?: number; errorCode?: string; message: string },
           serverRemainingTurns?: number
         ) => {
+          activeReviewSourceKind = null;
           commit((prev) => ({
             ...prev,
             wallet: resolvedSourceKind
@@ -1683,10 +1689,13 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
                       nodeTitle,
                       status: "completed",
                       draftText: replyText,
+                      submittedAnswer: trimmed,
                       verdict,
                       rationale,
                       error: null,
                       nextReviewDate: nextDateLabel,
+                      previousStage: target.reviewStage,
+                      nextStage,
                     },
                   },
                   learn: {
@@ -1783,8 +1792,47 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
         } finally {
           if (reviewInFlightAbortController === controller) {
             reviewInFlightAbortController = null;
+            activeReviewSourceKind = null;
           }
         }
+      },
+
+      cancelReview: () => {
+        ensureLoaded();
+        const active = state.review.activeReview;
+        if (!active || active.status !== "running") return;
+
+        const sourceToRelease = activeReviewSourceKind;
+        if (reviewInFlightAbortController) {
+          reviewInFlightAbortController.abort();
+          reviewInFlightAbortController = null;
+        }
+        activeReviewSourceKind = null;
+
+        commit((prev) => ({
+          ...prev,
+          wallet: sourceToRelease
+            ? {
+                ...prev.wallet,
+                balances: prev.wallet.balances.map((b) =>
+                  b.kind === sourceToRelease
+                    ? { ...b, available: b.available + 1, reserved: Math.max(0, b.reserved - 1) }
+                    : b
+                ),
+                ledger: prependLedger(prev.wallet.ledger, {
+                  grantKind: sourceToRelease,
+                  event: "release",
+                  deltaAvailable: 1,
+                  deltaReserved: -1,
+                  summary: `用户停止盲区复查（${active.nodeCode}），释放预占 1 轮`,
+                }),
+              }
+            : prev.wallet,
+          review: {
+            ...prev.review,
+            activeReview: null,
+          },
+        }));
       },
     },
 

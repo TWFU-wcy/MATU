@@ -196,3 +196,46 @@ export function buildReviewSampleAnswer(item: {
     ].join("\n"),
   };
 }
+
+const MISTAKE_LABEL_MAP: Record<string, string> = {
+  null_equals_null: "NULL 等值比较误区",
+  null_not_in_trap: "NOT IN 空值陷阱",
+  pk_not_unique: "主键唯一性误区",
+  pk_nullable: "主键非空约束误区",
+  and_or_precedence: "AND / OR 优先级混淆",
+  left_join_where_filter: "LEFT JOIN 过滤时机误区",
+  where_with_aggregate: "WHERE 与聚合函数混用",
+  count_star_vs_col: "COUNT(*) 与 COUNT(列) 混淆",
+  having_vs_where: "HAVING 与 WHERE 混淆",
+};
+
+/**
+ * 将内部 mistakeKey 映射为面向学生的中文短标签，避免暴露下划线英文标识符。
+ */
+export function getMistakeLabel(mistakeKey: string): string {
+  const normalized = mistakeKey.trim().toLowerCase();
+  if (MISTAKE_LABEL_MAP[normalized]) return MISTAKE_LABEL_MAP[normalized];
+  if (/null/i.test(normalized)) return "空值（NULL）边界误区";
+  if (/join/i.test(normalized)) return "连接条件与过滤误区";
+  if (/pk|primary/i.test(normalized)) return "主键约束误区";
+  if (/group|having|agg|count/i.test(normalized)) return "分组与聚合误区";
+  return "待巩固盲区";
+}
+
+/**
+ * 生成不剧透完整答案的思路骨架，帮助学习者按步骤组织回答。
+ */
+export function buildReviewHintScaffold(item: {
+  mistakeKey: string;
+  summary: string;
+  questionPrompt?: string;
+}): string {
+  const isNull = /null/i.test(item.mistakeKey) || /\bNULL\b/i.test(item.questionPrompt ?? "");
+  return [
+    `【思路步骤 1 · 拆解误区】用一句话点明为什么不能沿用此前思路（${item.summary}）。`,
+    isNull
+      ? "【思路步骤 2 · 边界求值】结合三值逻辑（TRUE / FALSE / UNKNOWN），说明涉及空值的条件为什么会得到 UNKNOWN 并被过滤或保留。"
+      : "【思路步骤 2 · 关键边界】逐一列出本题涉及的边界输入、执行顺序或约束条件。",
+    "【思路步骤 3 · 给出修正方案】写出修正后的关键代码或表达式，并逐条核对题目要求的结果。",
+  ].join("\n");
+}

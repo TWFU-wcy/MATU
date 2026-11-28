@@ -41,6 +41,8 @@ export function LearnWorkbenchClient({
     track: storeTrack,
     nodes: storeNodes,
     questionsByNode: storeQuestionsByNode,
+    nodeProgress,
+    selectNode,
     resetRoadmap,
   } = useLearnState();
 
@@ -51,6 +53,7 @@ export function LearnWorkbenchClient({
   const [guideDismissed, setGuideDismissed] = useState(false);
   const chatPaneRef = useRef<SocraticChatPaneHandle>(null);
   const drawerTriggerRef = useRef<HTMLButtonElement>(null);
+  const deepLinkedNodeAppliedRef = useRef(false);
 
   // 水合后经 rAF 读取引导条关闭状态（避免阻塞 effect 同步 setState）
   useEffect(() => {
@@ -65,6 +68,27 @@ export function LearnWorkbenchClient({
     });
     return () => window.cancelAnimationFrame(rafId);
   }, []);
+
+  useEffect(() => {
+    if (!isHydrated || !hasCompletedOnboarding || deepLinkedNodeAppliedRef.current) return;
+    deepLinkedNodeAppliedRef.current = true;
+    const rafId = window.requestAnimationFrame(() => {
+      try {
+        const param = new URLSearchParams(window.location.search).get("node")?.trim();
+        if (
+          param &&
+          param !== activeNodeCode &&
+          nodeProgress[param]?.status &&
+          nodeProgress[param].status !== "locked"
+        ) {
+          selectNode(param);
+        }
+      } catch {
+        /* ignore invalid query */
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [activeNodeCode, hasCompletedOnboarding, isHydrated, nodeProgress, selectNode]);
 
   useEffect(() => {
     if (!lgDrawerOpen) return;

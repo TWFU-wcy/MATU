@@ -1,7 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { getPublicSqlCurriculum } from "../src/lib/curriculum-server.ts";
-import { buildReviewSampleAnswer } from "../src/lib/review-sample-answers.ts";
+import {
+  buildReviewHintScaffold,
+  buildReviewSampleAnswer,
+  getMistakeLabel,
+} from "../src/lib/review-sample-answers.ts";
 import { createMatuMockStore } from "../src/lib/state/matu-store.ts";
 
 interface SseEvent {
@@ -134,6 +138,8 @@ describe("submitReviewWithAI SSE branches", () => {
         assert.equal(item.isDueToday, false);
         assert.equal(snap.review.activeReview?.status, "completed");
         assert.equal(snap.review.activeReview?.verdict, "pass");
+        assert.equal(snap.review.activeReview?.submittedAnswer, "我的复查作答");
+        assert.equal(snap.review.activeReview?.nextStage, step.stage);
         assert.equal(snap.review.activeReview?.nextReviewDate, step.date);
 
         const trial = trialBalance(store);
@@ -348,6 +354,58 @@ describe("buildReviewSampleAnswer completeness", () => {
       const selectRes = store.adapter.learn.selectNode("SQL02");
       assert.equal(selectRes.ok, true);
       assert.equal(store.getClientSnapshot().learn.activeNodeCode, "SQL02");
+    } finally {
+      restoreFetch(originalFetch);
+    }
+  });
+});
+
+describe("Stage 5 review scaffold, mistake labels, and cancelReview", () => {
+  it("maps internal mistakeKeys into readable Chinese labels and builds spoiler-free scaffolds", () => {
+    assert.equal(getMistakeLabel("null_equals_null"), "NULL 等值比较误区");
+    assert.equal(getMistakeLabel("unknown_custom_error"), "待巩固盲区");
+
+    const scaffold = buildReviewHintScaffold({
+      mistakeKey: "null_equals_null",
+      summary: "混淆了 = NULL 与 IS NULL",
+      questionPrompt: "表 users(id, email) 找出未填邮箱的用户",
+    });
+    assert.match(scaffold, /思路步骤 1/);
+    assert.match(scaffold, /思路步骤 3/);
+    assert.equal(/SELECT\s+id\s+FROM\s+users/i.test(scaffold), false);
+  });
+
+  it("cancels in-flight review via cancelReview, releases quota, and keeps schedule unchanged", async () => {
+    const originalFetch = globalThis.fetch;
+    const store = createMatuMockStore(getPublicSqlCurriculum());
+    const misconceptionId = seedSample(store);
+
+    globalThis.fetch = ((_url: string | URL | Request, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          reject(new DOMException("Aborted", "AbortError"));
+        });
+      })) as typeof fetch;
+
+    try {
+      const pending = store.adapter.review.submitReviewWithAI(misconceptionId, "我的测试作答");
+      assert.equal(store.getClientSnapshot().review.activeReview?.status, "running");
+      assert.equal(store.getClientSnapshot().review.activeReview?.submittedAnswer, "我的测试作答");
+      assert.equal(trialBalance(store).reserved, 1);
+      assert.equal(trialBalance(store).available, 14);
+
+      store.adapter.review.cancelReview();
+      const res = await pending;
+      assert.equal(res.ok, false);
+      assert.equal(res.code, 499);
+
+      const after = store.getClientSnapshot();
+      assert.equal(after.review.activeReview, null);
+      assert.equal(trialBalance(store).reserved, 0);
+      assert.equal(trialBalance(store).available, 15);
+      const item = after.review.misconceptions.find((m) => m.id === misconceptionId);
+      assert.equal(item?.isDueToday, true);
+      assert.equal(item?.reviewStage, 1);
     } finally {
       restoreFetch(originalFetch);
     }

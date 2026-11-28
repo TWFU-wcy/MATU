@@ -79,10 +79,13 @@ export interface ActiveReviewState {
   nodeTitle: string;
   status: "running" | "completed" | "failed";
   draftText: string;
+  submittedAnswer: string | null;
   verdict: ReviewVerdict | null;
   rationale: string | null;
   error: string | null;
   nextReviewDate: string | null;
+  previousStage?: number;
+  nextStage?: number;
 }
 
 export interface ReviewSlice {
@@ -157,6 +160,7 @@ export interface ReviewActions {
     misconceptionId: string,
     answerText: string
   ) => Promise<SubmitReviewResult>;
+  cancelReview: () => void;
 }
 
 export interface DemoActions {

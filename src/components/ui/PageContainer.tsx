@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 const WIDTH = {
+  compact: "max-w-3xl",
   narrow: "max-w-6xl",
   default: "max-w-[82rem]",
   wide: "max-w-[96rem]",
