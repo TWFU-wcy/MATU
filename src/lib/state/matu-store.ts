@@ -418,7 +418,10 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
         }
         const progress = state.learn.nodeProgress[code];
         if (!progress || progress.status === "locked") {
-          return { ok: false, error: "403 锁定拦截：请先独立掌握前置节点（mastered），再解锁此节点。" };
+          return {
+            ok: false,
+            error: "这一关需要先掌握前置知识点才能解锁，你可以先回到当前学习中的节点继续闯关。",
+          };
         }
         const questions = state.learn.questionsByNode[code] ?? [];
         const nextQIdx = !progress.conceptPassed
@@ -1295,7 +1298,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
                 checkType: currentQuestion.checkType,
                 createdAt: nowTimeLabel(),
                 content:
-                  "【已记录 Tier 3 查看标记】当前剩余体验轮次为 0，暂无法调用模型生成详细解析。填入自备 API Key 后即可继续请求解析，且需独立通过变式题恢复掌握度。",
+                  "【已记录查看核心解析】当前剩余体验轮次为 0，暂无法调用模型生成详细解析。填入自备 API Key 后即可继续请求解析，且需独立通过一道变式题恢复掌握认证。",
               },
             ],
           },

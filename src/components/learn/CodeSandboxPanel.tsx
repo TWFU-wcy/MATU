@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import CodeMirror, { EditorView, type Extension } from "@uiw/react-codemirror";
 import { cpp } from "@codemirror/lang-cpp";
 import { go } from "@codemirror/lang-go";
@@ -12,6 +12,7 @@ import { sql } from "@codemirror/lang-sql";
 import {
   AlertCircle,
   CheckCircle2,
+  ChevronDown,
   Code2,
   Loader2,
   Play,
@@ -20,9 +21,11 @@ import {
   Sparkles,
   Table2,
   Terminal,
+  Undo2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
+import { QuestionText } from "@/components/ui/QuestionText";
 import { runJsInSandbox, type JsExecutionResult } from "@/lib/sandbox/js-runner";
 import {
   runPythonInSandbox,
@@ -52,23 +55,32 @@ const SANDBOX_BADGE: Record<
   SandboxMode,
   { label: string; tone: "success" | "info" | "warning" }
 > = {
-  sql: { label: "SQLite WASM 本地实时运行", tone: "success" },
-  python: { label: "Python WASM 本地运行", tone: "info" },
-  js: { label: "JS 沙盒隔离运行", tone: "info" },
-  "ai-dry-run": { label: "AI 沙盒推演模式", tone: "warning" },
+  sql: { label: "SQLite 真跑", tone: "success" },
+  python: { label: "Python 真跑", tone: "info" },
+  js: { label: "JS 沙盒真跑", tone: "info" },
+  "ai-dry-run": { label: "AI 推演模式", tone: "warning" },
 };
 
-const CODE_EDITOR_TYPOGRAPHY = EditorView.theme({
+const CODE_EDITOR_THEME = EditorView.theme({
   "&": {
-    fontSize: "15px",
+    fontSize: "14.5px",
+    height: "100%",
+    minHeight: "176px",
+    backgroundColor: "transparent",
+  },
+  ".cm-scroller": {
+    overflow: "auto",
+    minHeight: "100%",
   },
   ".cm-content": {
     lineHeight: "1.65",
-    padding: "8px 0",
+    padding: "10px 0",
   },
   ".cm-gutters": {
-    fontSize: "13.5px",
+    fontSize: "13px",
     lineHeight: "1.65",
+    backgroundColor: "transparent",
+    borderRight: "1px solid var(--matu-line)",
   },
 });
 
@@ -92,7 +104,7 @@ function getCodeMirrorExtensions(language: string, mode: SandboxMode): Extension
                   : lang === "rust" || lang === "rs"
                     ? rust()
                     : javascript();
-  return [EditorView.lineWrapping, CODE_EDITOR_TYPOGRAPHY, langExt];
+  return [EditorView.lineWrapping, CODE_EDITOR_THEME, langExt];
 }
 
 function getFallbackStarterCode(
@@ -115,12 +127,15 @@ function getFallbackStarterCode(
 
 export function CodeSandboxPanel({
   onSendCodeToTutor,
+  currentQuestionPrompt,
   className,
 }: {
   onSendCodeToTutor: (payload: SendCodeToTutorPayload) => void;
+  currentQuestionPrompt?: string;
   className?: string;
 }) {
   const {
+    track,
     activeNodeCode,
     nodes,
     sandboxMode,
@@ -129,6 +144,7 @@ export function CodeSandboxPanel({
     activeRequest,
   } = useLearnState();
 
+  const storageKey = `matu.sandbox.code.v1:${track.slug || "default"}`;
   const currentNode = nodes.find((n) => n.code === activeNodeCode);
   const sqlPreset = sandboxMode === "sql" ? getSqlSandboxPreset(activeNodeCode) : null;
 
@@ -150,6 +166,14 @@ export function CodeSandboxPanel({
   const [isDarkTheme, setIsDarkTheme] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
   const [pyStatus, setPyStatus] = useState<PythonRunnerStatus>("idle");
+  const [mobileStemOpen, setMobileStemOpen] = useState(false);
+  const [undoSnapshot, setUndoSnapshot] = useState<{
+    nodeCode: string;
+    previousCode: string;
+  } | null>(null);
+  const undoTimerRef = useRef<number | null>(null);
+  const codeRestoredForKeyRef = useRef<string | null>(null);
+
   const scopeKey = `${activeNodeCode}:${sandboxMode}`;
   const [runOutput, setRunOutput] = useState<{
     scopeKey: string;
@@ -162,12 +186,57 @@ export function CodeSandboxPanel({
   const jsResult = runOutput?.scopeKey === scopeKey ? (runOutput.js ?? null) : null;
   const pyResult = runOutput?.scopeKey === scopeKey ? (runOutput.py ?? null) : null;
 
+  // 从 localStorage 恢复当前路线的代码草稿
+  useEffect(() => {
+    codeRestoredForKeyRef.current = null;
+    const rafId = window.requestAnimationFrame(() => {
+      try {
+        const raw = window.localStorage.getItem(storageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw) as Record<string, string>;
+          if (parsed && typeof parsed === "object") {
+            setCodeByNode(parsed);
+          }
+        } else {
+          setCodeByNode({});
+        }
+      } catch {
+        setCodeByNode({});
+      } finally {
+        codeRestoredForKeyRef.current = storageKey;
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [storageKey]);
+
+  // 节流保存当前路线的代码草稿
+  useEffect(() => {
+    if (codeRestoredForKeyRef.current !== storageKey) return;
+    const timer = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(codeByNode));
+      } catch {
+        /* 隐私模式忽略 */
+      }
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [codeByNode, storageKey]);
+
+  useEffect(() => {
+    return () => {
+      if (undoTimerRef.current !== null) {
+        window.clearTimeout(undoTimerRef.current);
+      }
+    };
+  }, []);
+
   const code = codeByNode[activeNodeCode] ?? initialTemplate;
+  const isDirty = code !== initialTemplate;
+
   const setCode = (next: string) => {
     setCodeByNode((prev) => ({ ...prev, [activeNodeCode]: next }));
   };
 
-  // Follow MATU data-theme="dark" / light mode automatically
   useEffect(() => {
     const syncTheme = () => {
       setIsDarkTheme(document.documentElement.getAttribute("data-theme") === "dark");
@@ -189,14 +258,36 @@ export function CodeSandboxPanel({
   const badge = SANDBOX_BADGE[sandboxMode];
 
   const handleReset = () => {
+    if (!isDirty) return;
+    setUndoSnapshot({ nodeCode: activeNodeCode, previousCode: code });
+    if (undoTimerRef.current !== null) {
+      window.clearTimeout(undoTimerRef.current);
+    }
+    undoTimerRef.current = window.setTimeout(() => {
+      setUndoSnapshot(null);
+      undoTimerRef.current = null;
+    }, 5000);
     setCode(initialTemplate);
     setRunOutput(null);
   };
 
+  const handleUndoReset = () => {
+    if (!undoSnapshot) return;
+    setCodeByNode((prev) => ({
+      ...prev,
+      [undoSnapshot.nodeCode]: undoSnapshot.previousCode,
+    }));
+    setUndoSnapshot(null);
+    if (undoTimerRef.current !== null) {
+      window.clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = null;
+    }
+  };
+
   const handleRun = async () => {
-    if (isRunning) return;
+    if (isRunning || !code.trim()) return;
     if (sandboxMode === "ai-dry-run") {
-      handleDispatchToTutor(true);
+      if (!activeRequest) handleDispatchToTutor(true);
       return;
     }
 
@@ -260,12 +351,8 @@ export function CodeSandboxPanel({
     }
 
     parts.push(`\`\`\`${langTag}\n${trimmedCode}\n\`\`\``);
-    if (output) {
-      parts.push(`实际运行输出：\n${output}`);
-    }
-    if (error) {
-      parts.push(`运行报错：\n${error}`);
-    }
+    if (output) parts.push(`实际运行输出：\n${output}`);
+    if (error) parts.push(`运行报错：\n${error}`);
 
     return {
       draftPrompt: parts.join("\n\n"),
@@ -294,27 +381,51 @@ export function CodeSandboxPanel({
     >
       {/* 顶部模式徽标与运行控制栏 */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <Code2 aria-hidden="true" className="size-4 shrink-0 text-brand-ink" />
-          <h2 className="whitespace-nowrap text-sm font-semibold text-ink">实时代码台</h2>
-          <Badge tone={badge.tone}>{badge.label}</Badge>
-          <span className="font-mono text-[11px] uppercase text-ink-subtle">{sandboxLanguage}</span>
+          <h2 className="whitespace-nowrap text-sm font-semibold text-ink">代码台</h2>
+          <Badge tone={badge.tone} className="whitespace-nowrap">
+            {badge.label}
+          </Badge>
+          <span className="hidden font-mono text-[11px] uppercase text-ink-subtle sm:inline">
+            {sandboxLanguage}
+          </span>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={handleReset}
-            disabled={isRunning}
-            className={buttonClass({ variant: "ghost", size: "sm", className: "whitespace-nowrap" })}
-          >
-            <RotateCcw aria-hidden="true" className="size-3.5" />
-            重置模板
-          </button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {undoSnapshot && undoSnapshot.nodeCode === activeNodeCode ? (
+            <button
+              type="button"
+              onClick={handleUndoReset}
+              className={buttonClass({
+                variant: "secondary",
+                size: "sm",
+                className: "min-h-9 whitespace-nowrap border-warning-line bg-warning-soft text-warning",
+              })}
+            >
+              <Undo2 aria-hidden="true" className="size-3.5" />
+              撤销重置
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleReset}
+              disabled={isRunning || !isDirty}
+              className={buttonClass({
+                variant: "ghost",
+                size: "sm",
+                className: "min-h-9 whitespace-nowrap",
+              })}
+            >
+              <RotateCcw aria-hidden="true" className="size-3.5" />
+              重置模板
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void handleRun()}
             disabled={isRunning || !code.trim() || (sandboxMode === "ai-dry-run" && Boolean(activeRequest))}
-            className={buttonClass({ size: "sm", className: "whitespace-nowrap" })}
+            title={sandboxMode === "ai-dry-run" ? "请 AI 推演 (Ctrl/⌘ + Enter)" : "运行代码 (Ctrl/⌘ + Enter)"}
+            className={buttonClass({ size: "sm", className: "min-h-9 whitespace-nowrap" })}
           >
             {isRunning ? (
               <>
@@ -326,7 +437,7 @@ export function CodeSandboxPanel({
             ) : sandboxMode === "ai-dry-run" ? (
               <>
                 <Sparkles aria-hidden="true" className="size-3.5" />
-                AI 推演运行
+                AI 推演
               </>
             ) : (
               <>
@@ -338,6 +449,29 @@ export function CodeSandboxPanel({
         </div>
       </div>
 
+      {/* 移动端顶部可折叠题干条，写代码时不必切回答题 Tab */}
+      {currentQuestionPrompt && (
+        <div className="shrink-0 border-b border-line bg-surface-muted/50 px-4 py-1.5 lg:hidden">
+          <button
+            type="button"
+            aria-expanded={mobileStemOpen}
+            onClick={() => setMobileStemOpen((prev) => !prev)}
+            className="flex min-h-8 w-full items-center justify-between gap-2 text-left text-xs font-medium text-brand-ink"
+          >
+            <span>查看本题题干</span>
+            <ChevronDown
+              aria-hidden="true"
+              className={cn("size-3.5 transition-transform", mobileStemOpen && "rotate-180")}
+            />
+          </button>
+          {mobileStemOpen && (
+            <div className="mt-1.5 max-h-32 overflow-y-auto border-t border-line/70 pt-2 text-xs leading-relaxed text-ink">
+              <QuestionText text={currentQuestionPrompt} />
+            </div>
+          )}
+        </div>
+      )}
+
       {/* SQL 预设表结构提示条 */}
       {sqlPreset && (
         <div className="shrink-0 border-b border-line bg-surface-muted/60 px-4 py-2 text-xs break-words text-ink-muted">
@@ -346,8 +480,22 @@ export function CodeSandboxPanel({
         </div>
       )}
 
-      {/* CodeMirror 6 编辑器 */}
-      <div className="min-h-[10rem] flex-1 overflow-auto border-b border-line bg-canvas text-[15px]">
+      {/* CodeMirror 6 编辑器（统一底色消除深色下半截断层 + Ctrl/Cmd+Enter 运行） */}
+      <div
+        className="min-h-[10rem] flex-1 overflow-auto border-b border-line bg-surface text-[14.5px] dark:bg-code"
+        onKeyDownCapture={(event) => {
+          if (
+            (event.metaKey || event.ctrlKey) &&
+            event.key === "Enter" &&
+            !event.nativeEvent.isComposing &&
+            event.keyCode !== 229
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+            void handleRun();
+          }
+        }}
+      >
         <CodeMirror
           value={code}
           height="100%"
@@ -368,7 +516,7 @@ export function CodeSandboxPanel({
       </div>
 
       {/* 表格 / 终端双态输出区 */}
-      <div className="slim-scroll max-h-56 min-h-[7.5rem] shrink-0 overflow-auto bg-surface-sunken/40 p-3.5">
+      <div className="slim-scroll max-h-48 min-h-[6.5rem] shrink-0 overflow-auto bg-surface-sunken/40 p-3.5">
         {sandboxMode === "sql" && sqlResult && (
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -489,22 +637,22 @@ export function CodeSandboxPanel({
             <div>
               {sandboxMode === "sql" && (
                 <p>
-                  点击右上角 <strong>运行代码</strong> 在浏览器 SQLite WASM 中毫秒级验证查询，结果会显式高亮 <code className="rounded bg-warning-soft px-1 font-mono text-warning">NULL</code>；验证后可一键发给导师追问。
+                  按 <kbd className="rounded border border-line bg-surface px-1 font-mono text-[10px]">Ctrl/⌘ + Enter</kbd> 或点击 <strong>运行代码</strong> 在浏览器 SQLite WASM 中毫秒级验证，结果显式高亮 <code className="rounded bg-warning-soft px-1 font-mono text-warning">NULL</code>。
                 </p>
               )}
               {sandboxMode === "js" && (
                 <p>
-                  代码在隔离的 <code className="font-mono">iframe sandbox</code> 中运行（2 秒超时强停保护），点击 <strong>运行代码</strong> 查看 <code className="font-mono">console.log</code> 与异常堆栈。
+                  代码在隔离的 <code className="font-mono">iframe sandbox</code> 中运行（2 秒超时保护），按 <kbd className="rounded border border-line bg-surface px-1 font-mono text-[10px]">Ctrl/⌘ + Enter</kbd> 查看 <code className="font-mono">console.log</code>。
                 </p>
               )}
               {sandboxMode === "python" && (
                 <p>
-                  点击 <strong>运行代码</strong> 按需加载 Pyodide WASM 真实执行 Python，捕获完整 <code className="font-mono">stdout</code> 与 Traceback。
+                  按 <kbd className="rounded border border-line bg-surface px-1 font-mono text-[10px]">Ctrl/⌘ + Enter</kbd> 或点击 <strong>运行代码</strong> 按需加载 Pyodide WASM 真实执行 Python。
                 </p>
               )}
               {sandboxMode === "ai-dry-run" && (
                 <p>
-                  当前领域采用 <strong>代码编辑 + AI 导师逐行推演模式</strong>：写好代码片段后点击下方按钮，AI 导师会模拟逐行执行状态并针对潜在 Bug 发起苏格拉底追问。
+                  当前领域采用 <strong>代码编辑 + AI 导师逐行推演模式</strong>：写好片段后按 <kbd className="rounded border border-line bg-surface px-1 font-mono text-[10px]">Ctrl/⌘ + Enter</kbd> 或点击下方按钮请导师诊断追问。
                 </p>
               )}
             </div>
@@ -512,22 +660,26 @@ export function CodeSandboxPanel({
         )}
       </div>
 
-      {/* 底部苏格拉底联动栏：主按钮靠左并预留右下角安全边距，避开平台右下角浮标 */}
-      <div className="flex shrink-0 flex-wrap items-center justify-start gap-2.5 border-t border-line bg-surface/95 px-4 pt-2.5 pb-14 lg:pb-3 lg:pr-36">
+      {/* 底部苏格拉底联动栏 */}
+      <div className="flex shrink-0 flex-wrap items-center justify-start gap-2 border-t border-line bg-surface/95 px-4 py-2.5 lg:py-3 lg:pr-36">
         <button
           type="button"
           disabled={!code.trim() || Boolean(activeRequest)}
           onClick={() => handleDispatchToTutor(true)}
-          className={buttonClass({ size: "sm", className: "whitespace-nowrap" })}
+          className={buttonClass({ size: "sm", className: "min-h-10 whitespace-nowrap lg:min-h-8" })}
         >
           <Send aria-hidden="true" className="size-3.5" />
-          {sandboxMode === "ai-dry-run" ? "请导师推演并追问" : "把代码和运行结果发给导师"}
+          {sandboxMode === "ai-dry-run" ? "请导师推演并追问" : "把代码和结果发给导师"}
         </button>
         <button
           type="button"
           disabled={!code.trim()}
           onClick={() => handleDispatchToTutor(false)}
-          className={buttonClass({ variant: "secondary", size: "sm", className: "whitespace-nowrap" })}
+          className={buttonClass({
+            variant: "secondary",
+            size: "sm",
+            className: "min-h-10 whitespace-nowrap lg:min-h-8",
+          })}
         >
           填入对话输入框
         </button>

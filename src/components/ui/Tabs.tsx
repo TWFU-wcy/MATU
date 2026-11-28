@@ -12,7 +12,7 @@ export function Tabs({
   className,
   size = "md",
 }: {
-  items: { value: string; label: ReactNode; hint?: string }[];
+  items: { value: string; label: ReactNode; hint?: string; id?: string; controlsId?: string }[];
   value: string;
   onChange: (next: string) => void;
   label: string;
@@ -93,6 +93,7 @@ export function Tabs({
         return (
           <button
             key={item.value}
+            id={item.id}
             ref={(el) => {
               refs.current[index] = el;
             }}
@@ -100,6 +101,7 @@ export function Tabs({
             role="tab"
             title={item.hint}
             aria-selected={active}
+            aria-controls={item.controlsId}
             tabIndex={active ? 0 : -1}
             onClick={(event) => {
               event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -107,8 +109,8 @@ export function Tabs({
             }}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              "relative z-10 shrink-0 rounded-chip font-medium transition-colors duration-150",
-              size === "sm" ? "px-2.5 py-1 text-[12px]" : "px-3 py-1.5 text-[13px]",
+              "relative z-10 inline-flex shrink-0 items-center justify-center gap-1 rounded-chip font-medium transition-colors duration-150",
+              size === "sm" ? "min-h-8 px-2.5 py-1 text-[12px]" : "min-h-9 px-3 py-1.5 text-[13px]",
               active
                 ? indicator
                   ? "text-ink"

@@ -120,7 +120,7 @@ export function Navbar() {
         className={cn(
           "relative flex h-[4.25rem] w-full items-center",
           isWorkbenchLayout
-            ? "px-3 sm:px-6 lg:px-0"
+            ? "px-3 sm:px-6 xl:px-0"
             : "px-3 sm:px-6 lg:pl-6 lg:pr-10 xl:pr-12 min-[1800px]:px-0"
         )}
       >
@@ -128,7 +128,7 @@ export function Navbar() {
           className={cn(
             "flex h-full w-full items-center justify-between gap-2 sm:gap-3",
             isWorkbenchLayout
-              ? "lg:pr-5 xl:pr-6"
+              ? "xl:pr-6"
               : "min-[1800px]:mx-auto min-[1800px]:max-w-[96rem] min-[1800px]:px-12"
           )}
         >
@@ -136,14 +136,14 @@ export function Navbar() {
             className={cn(
               "flex min-w-0 items-center gap-3 lg:gap-5 xl:gap-6",
               isWorkbenchLayout &&
-                "lg:pl-[calc(15rem+1.25rem)] xl:pl-[calc(16.5rem+1.5rem)] 2xl:pl-[calc(17.5rem+1.5rem)]"
+                "xl:pl-[calc(16.5rem+1.5rem)] 2xl:pl-[calc(17.5rem+1.5rem)]"
             )}
           >
             <Logo
               className={cn(
                 "shrink-0",
                 isWorkbenchLayout
-                  ? "lg:absolute lg:top-1/2 lg:left-5 lg:-translate-y-1/2 lg:z-10"
+                  ? "xl:absolute xl:top-1/2 xl:left-5 xl:-translate-y-1/2 xl:z-10"
                   : "min-[1800px]:absolute min-[1800px]:top-1/2 min-[1800px]:left-6 min-[1800px]:-translate-y-1/2 min-[1800px]:z-10"
               )}
             />
