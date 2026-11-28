@@ -1,13 +1,11 @@
 import Link from "next/link";
 import { Footer } from "@/components/Footer";
-import { Navbar } from "@/components/Navbar";
 import { buttonClass } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 
 export default function NotFound() {
   return (
     <>
-      <Navbar />
       <main id="main" className="flex-1">
         <div className="mx-auto w-full max-w-5xl px-4 py-16 sm:px-6 lg:px-8">
           <EmptyState
