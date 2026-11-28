@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 const WIDTH = {
   compact: "max-w-3xl",
   narrow: "max-w-6xl",
-  default: "max-w-[82rem]",
+  default: "max-w-[84rem]",
   wide: "max-w-[96rem]",
   workbench: "max-w-[100rem]",
 } as const;

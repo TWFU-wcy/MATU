@@ -106,7 +106,6 @@ export function Navbar() {
 
   const remainingTurns = Math.max(0, guestMaxTurns - guestTurnsUsed);
   const dueCount = isHydrated ? misconceptions.filter((m) => m.isDueToday).length : 0;
-  const isWorkbenchLayout = pathname === "/learn" && hasCompletedOnboarding;
 
   return (
     <header
@@ -116,36 +115,14 @@ export function Navbar() {
         mobileHidden && "-translate-y-full"
       )}
     >
-      <div
-        className={cn(
-          "relative flex h-[4.25rem] w-full items-center px-3 sm:px-6",
-          isWorkbenchLayout && "xl:px-0"
-        )}
-      >
-        <div
-          className={cn(
-            "flex h-full w-full items-center justify-between gap-2 sm:gap-3",
-            isWorkbenchLayout && "xl:pr-6"
-          )}
-        >
-          <div
-            className={cn(
-              "flex min-w-0 items-center gap-3 lg:gap-5 xl:gap-6",
-              isWorkbenchLayout &&
-                "xl:pl-[calc(16.5rem+1.5rem)] 2xl:pl-[calc(17.5rem+1.5rem)]"
-            )}
-          >
-            <Logo
-              className={cn(
-                "shrink-0",
-                isWorkbenchLayout &&
-                  "xl:absolute xl:top-1/2 xl:left-5 xl:-translate-y-1/2 xl:z-10"
-              )}
-            />
+      <div className="relative flex h-[4.25rem] w-full items-center px-3 sm:px-6">
+        <div className="flex h-full w-full items-center justify-between gap-2 sm:gap-3">
+          <div className="flex min-w-0 items-center">
+            <Logo className="shrink-0" />
 
             <nav
               aria-label="主导航"
-              className="hidden items-center gap-0.5 rounded-pill border border-line/85 bg-surface/80 p-1 shadow-card md:flex lg:gap-1"
+              className="hidden items-center gap-0.5 rounded-pill border border-line/85 bg-surface/80 p-1 shadow-card md:ml-6 md:flex lg:ml-10 lg:gap-1 xl:ml-16 2xl:ml-24"
             >
               {NAV_ITEMS.map((item) => {
                 const active = pathname === item.href;

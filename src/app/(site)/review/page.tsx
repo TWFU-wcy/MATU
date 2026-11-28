@@ -330,13 +330,16 @@ export default function ReviewPage() {
 
   return (
     <div className="w-full">
-      {/* 顶部通栏页头：与 Navbar 左右等距全宽展开，左标题+突出注释，右侧按钮垂直居中 */}
+      {/* 顶部通栏页头：全宽深靛底色 + 内部与下方卡片同宽（84rem）对齐 */}
       <header className="relative isolate overflow-hidden border-b border-hero-line bg-hero-bg text-hero-ink">
         <div
           aria-hidden="true"
           className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_15%,var(--matu-hero-glow)_0%,transparent_58%),linear-gradient(135deg,var(--matu-hero-bg)_45%,var(--matu-hero-bg-end)_100%)]"
         />
-        <div className="flex w-full flex-col gap-3.5 px-3 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-7 lg:py-8">
+        <PageContainer
+          width="default"
+          className="flex flex-col gap-3.5 py-6 sm:flex-row sm:items-center sm:justify-between sm:py-7 lg:py-8"
+        >
           <div className="min-w-0">
             <h1 className="font-display text-2xl font-bold tracking-tight text-hero-ink sm:text-[28px]">
               盲区复习中心
@@ -392,10 +395,10 @@ export default function ReviewPage() {
               <span>{hasUserApiKey ? "自备 Key 已启用" : "自备 API Key"}</span>
             </button>
           </div>
-        </div>
+        </PageContainer>
       </header>
 
-      <PageContainer width="narrow" className="space-y-6 py-6 sm:py-8">
+      <PageContainer width="default" className="space-y-6 py-6 sm:py-8">
 
       {feedback && (
         <Alert

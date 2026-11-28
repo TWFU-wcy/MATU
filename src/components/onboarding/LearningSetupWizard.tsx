@@ -786,14 +786,17 @@ export function LearningSetupWizard({
         }
       />
 
-      {/* 顶部通栏：与 Navbar 左右等距全宽展开，放开纵向呼吸高度 */}
+      {/* 顶部通栏：全宽深靛底色 + 内部文字严格对齐下方 84rem 正文列 */}
       <header className="relative isolate overflow-hidden border-b border-hero-line bg-hero-bg text-hero-ink">
         <div
           aria-hidden="true"
           className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_15%,var(--matu-hero-glow)_0%,transparent_58%),linear-gradient(135deg,var(--matu-hero-bg)_45%,var(--matu-hero-bg-end)_100%)]"
         />
 
-        <div className="flex w-full flex-col gap-3.5 px-3 py-5 sm:px-6 sm:py-6 lg:flex-row lg:items-center lg:justify-between lg:py-7">
+        <PageContainer
+          width="default"
+          className="flex flex-col gap-3.5 py-5 sm:py-6 lg:flex-row lg:items-center lg:justify-between lg:py-7"
+        >
           <div className="min-w-0">
             <h1 className="font-display text-2xl font-bold tracking-tight text-hero-ink sm:text-[28px]">
               定制你的专属学习路线
@@ -888,122 +891,10 @@ export function LearningSetupWizard({
               );
             })}
           </ol>
-        </div>
+        </PageContainer>
       </header>
 
-      {/* Step 2 合并全宽吸顶信息栏：与 Navbar 左右对齐，放开纵向呼吸高度 */}
-      {step === 2 && (
-        <div className="matu-navbar-glass sticky top-0 z-30 border-b border-line/85 md:top-[var(--nav-h)]">
-          <div className="flex w-full flex-col justify-between gap-3 px-3 py-3.5 sm:px-6 sm:py-4.5 lg:flex-row lg:items-center">
-            <div className="flex min-w-0 items-center gap-3.5">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand shadow-xs">
-                <Compass aria-hidden="true" className="size-4.5" />
-              </span>
-              <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-display text-base font-bold text-ink sm:text-lg">
-                    {selectedDomainTitle}
-                  </h2>
-                  <Badge tone="info">{SANDBOX_MODE_LABEL[selectedSandboxMode]}</Badge>
-                  <span className="hidden text-xs text-ink-subtle xl:inline">
-                    {isPresetDomain ? "本地摸底 0 消耗" : "AI 自定义题"} · 生成路线计 1 轮 AI
-                  </span>
-                </div>
-                <p className="truncate text-xs text-ink-muted sm:text-[13px]">{selectedDomainSummary}</p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
-              <span
-                className={cn(
-                  "num inline-flex min-h-9 items-center gap-1.5 rounded-pill border px-3 text-xs font-semibold",
-                  allQuestionsAnswered
-                    ? "border-success-line bg-success-soft text-success"
-                    : "border-warning-line bg-warning-soft text-warning"
-                )}
-              >
-                {allQuestionsAnswered && <CheckCircle2 aria-hidden="true" className="size-3.5" />}
-                已完成 {answeredCount} / {quizQuestions.length || 3} 题
-              </span>
-
-              <div ref={simMenuRef} className="relative">
-                <button
-                  ref={simTriggerRef}
-                  type="button"
-                  aria-expanded={simMenuOpen}
-                  aria-haspopup="menu"
-                  onClick={() => setSimMenuOpen((prev) => !prev)}
-                  className={buttonClass({
-                    variant: "secondary",
-                    size: "sm",
-                    className: "min-h-9 gap-1.5 text-[13px]",
-                  })}
-                >
-                  <Wand2 aria-hidden="true" className="size-3.5 text-warning" />
-                  <span>快捷体验</span>
-                  <ChevronDown
-                    aria-hidden="true"
-                    className={cn("size-3.5 text-ink-subtle transition-transform", simMenuOpen && "rotate-180")}
-                  />
-                </button>
-
-                {simMenuOpen && (
-                  <div
-                    role="menu"
-                    aria-label="快捷模拟作答菜单"
-                    className="matu-enter absolute top-full left-0 z-50 mt-2 w-max min-w-[14.5rem] max-w-[calc(100vw-2rem)] rounded-card border border-line bg-surface p-2.5 text-left shadow-pop md:right-0 md:left-auto"
-                  >
-                    <p className="px-1 pb-2 text-[11px] font-medium whitespace-nowrap text-ink-subtle">
-                      示范作答 · 保留已手写思路
-                    </p>
-                    <div className="space-y-1.5">
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => fillAllSampleAnswers("beginner")}
-                        className="flex min-h-9 w-full cursor-pointer items-center justify-between gap-3 whitespace-nowrap rounded-control border border-warning-line/85 bg-warning-soft/65 px-3 py-2 text-left text-xs font-semibold text-warning transition-[background-color,border-color,transform] duration-150 hover:border-warning hover:bg-warning-soft active:scale-[0.99]"
-                      >
-                        <span className="inline-flex items-center gap-1.5">
-                          <span aria-hidden="true" className="size-1.5 rounded-full bg-warning" />
-                          一键填入：零基础 / 典型误区
-                        </span>
-                        <ArrowRight aria-hidden="true" className="size-3.5 shrink-0 opacity-75" />
-                      </button>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => fillAllSampleAnswers("proficient")}
-                        className="flex min-h-9 w-full cursor-pointer items-center justify-between gap-3 whitespace-nowrap rounded-control border border-success-line/85 bg-success-soft/65 px-3 py-2 text-left text-xs font-semibold text-success transition-[background-color,border-color,transform] duration-150 hover:border-success hover:bg-success-soft active:scale-[0.99]"
-                      >
-                        <span className="inline-flex items-center gap-1.5">
-                          <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
-                          一键填入：有基础 / 回答准确
-                        </span>
-                        <ArrowRight aria-hidden="true" className="size-3.5 shrink-0 opacity-75" />
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={requestSwitchToStep1}
-                className={buttonClass({
-                  variant: "secondary",
-                  size: "sm",
-                  className: "min-h-9 whitespace-nowrap border-brand-line text-brand-ink hover:border-brand hover:bg-brand-soft",
-                })}
-              >
-                <ArrowLeftRight aria-hidden="true" className="size-3.5" />
-                更换领域
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <PageContainer width="wide" className="space-y-5 py-6 sm:py-8">
+      <PageContainer width="default" className="space-y-5 py-6 sm:py-8">
 
       {byokNotice && (
         <Alert
@@ -1434,9 +1325,118 @@ export function LearningSetupWizard({
         </section>
       )}
 
-      {/* STEP 2: 3 题水平摸底（仅题目本身作为卡片呈现） */}
+      {/* STEP 2: 3 题水平摸底（仅题目本身作为卡片；顶部与题卡同宽对齐的单行领域与快捷栏） */}
       {step === 2 && (
         <form onSubmit={handleGenerateRoadmap} className="matu-enter space-y-5">
+          <div className="relative z-20 flex flex-col justify-between gap-3 border-b border-line/85 pb-4 lg:flex-row lg:items-center">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand shadow-xs">
+                <Compass aria-hidden="true" className="size-4.5" />
+              </span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-base font-bold text-ink sm:text-lg">
+                    {selectedDomainTitle}
+                  </h2>
+                  <Badge tone="info">{SANDBOX_MODE_LABEL[selectedSandboxMode]}</Badge>
+                  <span className="hidden text-xs text-ink-subtle xl:inline">
+                    {isPresetDomain ? "本地摸底 0 消耗" : "AI 自定义题"} · 生成路线计 1 轮 AI
+                  </span>
+                </div>
+                <p className="mt-0.5 truncate text-xs text-ink-muted sm:text-[13px]">
+                  {selectedDomainSummary}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+              <span
+                className={cn(
+                  "num inline-flex min-h-9 items-center gap-1.5 rounded-pill border px-3 text-xs font-semibold",
+                  allQuestionsAnswered
+                    ? "border-success-line bg-success-soft text-success"
+                    : "border-warning-line bg-warning-soft text-warning"
+                )}
+              >
+                {allQuestionsAnswered && <CheckCircle2 aria-hidden="true" className="size-3.5" />}
+                已完成 {answeredCount} / {quizQuestions.length || 3} 题
+              </span>
+
+              <div ref={simMenuRef} className="relative">
+                <button
+                  ref={simTriggerRef}
+                  type="button"
+                  aria-expanded={simMenuOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setSimMenuOpen((prev) => !prev)}
+                  className={buttonClass({
+                    variant: "secondary",
+                    size: "sm",
+                    className: "min-h-9 gap-1.5 text-[13px]",
+                  })}
+                >
+                  <Wand2 aria-hidden="true" className="size-3.5 text-warning" />
+                  <span>快捷体验</span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={cn("size-3.5 text-ink-subtle transition-transform", simMenuOpen && "rotate-180")}
+                  />
+                </button>
+
+                {simMenuOpen && (
+                  <div
+                    role="menu"
+                    aria-label="快捷模拟作答菜单"
+                    className="matu-enter absolute top-full left-0 z-50 mt-2 w-max min-w-[14.5rem] max-w-[calc(100vw-2rem)] rounded-card border border-line bg-surface p-2.5 text-left shadow-pop md:right-0 md:left-auto"
+                  >
+                    <p className="px-1 pb-2 text-[11px] font-medium whitespace-nowrap text-ink-subtle">
+                      示范作答 · 保留已手写思路
+                    </p>
+                    <div className="space-y-1.5">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => fillAllSampleAnswers("beginner")}
+                        className="flex min-h-9 w-full cursor-pointer items-center justify-between gap-3 whitespace-nowrap rounded-control border border-warning-line/85 bg-warning-soft/65 px-3 py-2 text-left text-xs font-semibold text-warning transition-[background-color,border-color,transform] duration-150 hover:border-warning hover:bg-warning-soft active:scale-[0.99]"
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <span aria-hidden="true" className="size-1.5 rounded-full bg-warning" />
+                          一键填入：零基础 / 典型误区
+                        </span>
+                        <ArrowRight aria-hidden="true" className="size-3.5 shrink-0 opacity-75" />
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => fillAllSampleAnswers("proficient")}
+                        className="flex min-h-9 w-full cursor-pointer items-center justify-between gap-3 whitespace-nowrap rounded-control border border-success-line/85 bg-success-soft/65 px-3 py-2 text-left text-xs font-semibold text-success transition-[background-color,border-color,transform] duration-150 hover:border-success hover:bg-success-soft active:scale-[0.99]"
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
+                          一键填入：有基础 / 回答准确
+                        </span>
+                        <ArrowRight aria-hidden="true" className="size-3.5 shrink-0 opacity-75" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={requestSwitchToStep1}
+                className={buttonClass({
+                  variant: "secondary",
+                  size: "sm",
+                  className: "min-h-9 whitespace-nowrap border-brand-line text-brand-ink hover:border-brand hover:bg-brand-soft",
+                })}
+              >
+                <ArrowLeftRight aria-hidden="true" className="size-3.5" />
+                更换领域
+              </button>
+            </div>
+          </div>
+
           {/* 3 道阶梯摸底题卡片 */}
           <div className="space-y-5">
             {quizQuestions.map((question, idx) => {

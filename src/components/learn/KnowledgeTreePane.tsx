@@ -58,10 +58,10 @@ export function KnowledgeTreePane({
         href="/setup"
         prefetch={false}
         title={trackTitle}
-        className="flex min-h-12 shrink-0 items-center gap-2 border-b border-line px-5 py-3 text-sm font-semibold text-ink transition-colors hover:text-brand-ink xl:min-h-14"
+        className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-5 text-sm font-semibold text-ink transition-colors hover:text-brand-ink lg:h-14"
       >
         <BookOpen aria-hidden="true" className="size-4 shrink-0 text-brand-ink" />
-        <span className="min-w-0 flex-1 line-clamp-2 break-words leading-snug">{trackTitle}</span>
+        <span className="min-w-0 flex-1 truncate">{trackTitle}</span>
         <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0 text-ink-muted" />
       </Link>
 
