@@ -10,18 +10,19 @@ export interface HomeStageMeta {
 }
 
 const DESKTOP_NAV_HEIGHT_PX = 69;
-const WHEEL_STEP_COOLDOWN_MS = 640;
-const TRACKPAD_ACCUM_THRESHOLD = 24;
-const GLIDE_DURATION_MS = 580;
+const WHEEL_STEP_COOLDOWN_MS = 920;
+const TRACKPAD_ACCUM_THRESHOLD = 28;
+const GLIDE_DURATION_MS = 880;
 
-const easeOutQuart = (t: number): number => 1 - Math.pow(1 - t, 4);
+// 温和细腻的三次缓入缓出曲线：起步柔顺、收尾优雅，无弹性回弹感
+const easeInOutCubic = (t: number): number =>
+  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
 /**
  * 首页 `/` 苹果风整屏叙事控制器：
- * - 仅在首页挂载时于 <html> 打标 data-home-snap="true"，隔离全局不影响其他路由
- * - 桌面端（>=1024px 且视口高度 >=640px）支持「单次滚轮 / 方向键直接切一整屏」，内置触控板惯性防连跳与矮屏/展开卡溢出保护
- * - 单一 rAF 循环计算各屏相对视口进度 (--stage-p / --stage-dist)，驱动 60fps GPU 景深视差
- * - 右侧 xl+ 提供磨砂四屏节拍导航点
+ * - 桌面端（>=1024px 且视口高度 >=640px）支持「滚轮一次、平滑优雅切一整屏」，彻底去掉 CSS 强制吸附导致的弹性回弹
+ * - 切屏滚动结束后，各屏内部的 Reveal 级联动画（0.88s + 错峰）仍可继续从容展开
+ * - 内置触控板惯性防连跳与矮屏/展开卡溢出先滚动保护，不阻塞任何小屏阅读
  */
 export function HomeScrollOrchestrator({
   stages,
@@ -60,7 +61,7 @@ export function HomeScrollOrchestrator({
     const step = (now: number) => {
       const elapsed = now - startTime;
       const progress = Math.min(1, elapsed / GLIDE_DURATION_MS);
-      const nextY = startY + distance * easeOutQuart(progress);
+      const nextY = startY + distance * easeInOutCubic(progress);
       window.scrollTo({ top: Math.round(nextY), behavior: "instant" as ScrollBehavior });
       if (progress < 1) {
         glideRafRef.current = window.requestAnimationFrame(step);
@@ -83,7 +84,7 @@ export function HomeScrollOrchestrator({
     if (!target) return null;
 
     const rectTop = target.getBoundingClientRect().top + (window.scrollY || docEl.scrollTop || 0);
-    return Math.max(0, Math.min(maxScroll, rectTop - DESKTOP_NAV_HEIGHT_PX));
+    return Math.max(0, Math.min(maxScroll, Math.round(rectTop - DESKTOP_NAV_HEIGHT_PX)));
   };
 
   const jumpToStage = (idx: number) => {
@@ -98,19 +99,10 @@ export function HomeScrollOrchestrator({
 
   useEffect(() => {
     const docEl = document.documentElement;
-    docEl.dataset.homeSnap = "true";
-
     const desktopQuery = window.matchMedia("(min-width: 1024px)");
     const tallEnoughQuery = window.matchMedia("(min-height: 640px)");
     const reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     let rafId = 0;
-
-    const resetStageVars = (stageEls: NodeListOf<HTMLElement>) => {
-      stageEls.forEach((el) => {
-        el.style.setProperty("--stage-p", "0");
-        el.style.setProperty("--stage-dist", "0");
-      });
-    };
 
     const updateStages = () => {
       rafId = 0;
@@ -120,14 +112,10 @@ export function HomeScrollOrchestrator({
       const stageEls = root.querySelectorAll<HTMLElement>("[data-home-stage]");
       if (stageEls.length === 0) return;
 
-      const enableMotion = desktopQuery.matches && !reduceQuery.matches;
+      const enableParallax = desktopQuery.matches && !reduceQuery.matches;
       const viewTop = desktopQuery.matches ? DESKTOP_NAV_HEIGHT_PX : 0;
       const viewH = Math.max(1, window.innerHeight - viewTop);
       const viewCenter = viewTop + viewH / 2;
-
-      if (!enableMotion) {
-        resetStageVars(stageEls);
-      }
 
       const scrollY = window.scrollY || docEl.scrollTop || 0;
       const maxScroll = Math.max(0, docEl.scrollHeight - window.innerHeight);
@@ -145,19 +133,16 @@ export function HomeScrollOrchestrator({
           bestIdx = idx;
         }
 
-        if (enableMotion) {
+        if (enableParallax) {
           const rawP = Math.max(-1, Math.min(1, centerDiff / viewH));
-          // 屏幕主体覆盖阅读区时保持完全清晰（dead-zone），避免矮屏或交互卡展开后字迹变淡
-          const coversReadingZone =
-            rect.top <= viewTop + viewH * 0.24 && rect.bottom >= viewTop + viewH * 0.76;
-          const dist = coversReadingZone
-            ? 0
-            : Math.min(1, Math.max(0, (Math.abs(rawP) - 0.14) / 0.86));
-
           el.style.setProperty("--stage-p", rawP.toFixed(3));
-          el.style.setProperty("--stage-dist", dist.toFixed(3));
+        } else {
+          el.style.setProperty("--stage-p", "0");
         }
       });
+
+      // 正在程控切屏滑移期间保持目标索引，不被中途帧覆写
+      if (glideRafRef.current) return;
 
       if (scrollY <= 16) {
         bestIdx = 0;
@@ -186,7 +171,7 @@ export function HomeScrollOrchestrator({
       const el = stage ? document.getElementById(stage.id) : null;
       if (!el) return false;
       const rect = el.getBoundingClientRect();
-      // 若当前屏因矮屏或交互展开超出视口高度，先放行内部滚到头/尾再切下一屏
+      // 若当前屏因矮屏或交互展开超出视口高度，先放行局部滚到头/尾再切下一屏
       if (dir > 0 && rect.bottom > window.innerHeight + 36) return true;
       if (dir < 0 && rect.top < DESKTOP_NAV_HEIGHT_PX - 36) return true;
       return false;
@@ -241,7 +226,7 @@ export function HomeScrollOrchestrator({
         wheelResetTimerRef.current = window.setTimeout(() => {
           wheelAccumRef.current = 0;
           wheelResetTimerRef.current = null;
-        }, 140);
+        }, 160);
 
         if (Math.abs(wheelAccumRef.current) < TRACKPAD_ACCUM_THRESHOLD) {
           return;
@@ -267,9 +252,7 @@ export function HomeScrollOrchestrator({
       }
 
       const targetEl = event.target instanceof Element ? event.target : null;
-      if (
-        targetEl?.closest("input, textarea, select, [contenteditable='true'], dialog[open]")
-      ) {
+      if (targetEl?.closest("input, textarea, select, [contenteditable='true'], dialog[open]")) {
         return;
       }
 
@@ -289,7 +272,9 @@ export function HomeScrollOrchestrator({
       jumpToStage(currentIdx + dir);
     };
 
-    const onPointerInterrupt = () => {
+    const onPointerInterrupt = (event: PointerEvent) => {
+      const targetEl = event.target instanceof Element ? event.target : null;
+      if (targetEl?.closest("[data-home-rail]")) return;
       cancelGlide();
     };
 
@@ -303,7 +288,6 @@ export function HomeScrollOrchestrator({
     reduceQuery.addEventListener("change", scheduleUpdate);
 
     return () => {
-      delete docEl.dataset.homeSnap;
       cancelGlide();
       clearWheelAccumTimer();
       if (rafId) window.cancelAnimationFrame(rafId);
@@ -320,7 +304,7 @@ export function HomeScrollOrchestrator({
   }, []);
 
   return (
-    <div ref={rootRef} data-home-snap="true">
+    <div ref={rootRef}>
       {children}
 
       {/* 右侧极简节拍导航（仅 xl+ 桌面显示，磨砂胶囊底座确保深浅双色首屏与画布均清晰可辨） */}

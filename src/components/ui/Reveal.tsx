@@ -38,7 +38,7 @@ export function Reveal({
           observer.disconnect();
         }
       },
-      { threshold: 0.06, rootMargin: "0px 0px -18px 0px" }
+      { threshold: 0.02, rootMargin: "48px 0px 24px 0px" }
     );
     observer.observe(el);
 

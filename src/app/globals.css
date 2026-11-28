@@ -697,29 +697,29 @@
     }
   }
 
-  /* 滚动渐入容器（由轻量 IntersectionObserver 控制 data-reveal，支持多方向与缩放优雅入场） */
+  /* 滚动渐入容器（由轻量 IntersectionObserver 控制 data-reveal，慢速优雅级联展开，不绑定滚动像素） */
   .matu-reveal {
     transition-property: opacity, transform;
-    transition-duration: 0.68s;
-    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    transition-duration: 0.88s;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .matu-reveal[data-reveal="hidden"] {
       opacity: 0;
-      transform: translate3d(0, 32px, 0) scale(0.975);
+      transform: translate3d(0, 36px, 0) scale(0.975);
     }
 
     .matu-reveal[data-reveal="hidden"][data-reveal-variant="left"] {
-      transform: translate3d(-28px, 0, 0) scale(0.985);
+      transform: translate3d(-32px, 0, 0) scale(0.985);
     }
 
     .matu-reveal[data-reveal="hidden"][data-reveal-variant="right"] {
-      transform: translate3d(28px, 0, 0) scale(0.985);
+      transform: translate3d(32px, 0, 0) scale(0.985);
     }
 
     .matu-reveal[data-reveal="hidden"][data-reveal-variant="scale"] {
-      transform: translate3d(0, 18px, 0) scale(0.94);
+      transform: translate3d(0, 22px, 0) scale(0.95);
     }
 
     .matu-reveal[data-reveal="visible"] {
@@ -776,42 +776,11 @@
     }
   }
 
-  /* ----------------------------------------------------------------
-     首页 `/` 苹果风无界分屏滚动与视口景深动效
-     - 仅在桌面宽屏 (>=1024px)、高度充足 (>=640px) 且未开启减少动画时启用 y proximity
-     - 移动端与矮窗口自动回退自然流式排版，确保全终端/多比例兼容不截断
-  ---------------------------------------------------------------- */
-  @media (min-width: 1024px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
-    html[data-home-snap="true"],
-    html:has([data-home-snap="true"]) {
-      scroll-snap-type: y proximity;
-      scroll-padding-top: var(--nav-h);
-    }
-
-    html[data-home-snap="true"] [data-home-stage],
-    html:has([data-home-snap="true"]) [data-home-stage] {
-      scroll-snap-align: start;
-      scroll-snap-stop: normal;
-    }
-
-    html[data-home-snap="true"] footer,
-    html:has([data-home-snap="true"]) footer {
-      scroll-snap-align: end;
-    }
-  }
-
+  /* 首屏右侧大卡轻量景深微视差（去掉 CSS scroll-snap 强回弹，动画完全与滚轮解耦） */
   @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-    .matu-stage-inner {
-      opacity: calc(1 - var(--stage-dist, 0) * 0.52);
-      transform:
-        translate3d(0, calc(var(--stage-p, 0) * -24px), 0)
-        scale(calc(1 - var(--stage-dist, 0) * 0.036));
-      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease-out;
-      will-change: transform, opacity;
-    }
-
     .matu-hero-parallax {
-      transform: translate3d(0, calc(var(--stage-p, 0) * 32px), 0);
+      transform: translate3d(0, calc(var(--stage-p, 0) * 18px), 0);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
       will-change: transform;
     }
   }
