@@ -786,27 +786,27 @@ export function LearningSetupWizard({
         }
       />
 
-      {/* 顶部通栏：全视口铺开，左标题 + 右轻量 inline 步骤条（去除双层框体与冗余副标题） */}
-      <header className="relative isolate overflow-hidden border-b border-hero-line/75 bg-hero-bg text-hero-ink">
+      {/* 顶部通栏：与 Navbar 左右等距全宽展开，放开纵向呼吸高度 */}
+      <header className="relative isolate overflow-hidden border-b border-hero-line bg-hero-bg text-hero-ink">
         <div
           aria-hidden="true"
           className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_15%,var(--matu-hero-glow)_0%,transparent_58%),linear-gradient(135deg,var(--matu-hero-bg)_45%,var(--matu-hero-bg-end)_100%)]"
         />
 
-        <div className="mx-auto flex w-full flex-col gap-3 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8 xl:px-12 min-[1800px]:max-w-[96rem]">
+        <div className="flex w-full flex-col gap-3.5 px-3 py-5 sm:px-6 sm:py-6 lg:flex-row lg:items-center lg:justify-between lg:py-7">
           <div className="min-w-0">
-            <h1 className="font-display text-xl font-bold tracking-tight text-hero-ink sm:text-2xl">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-hero-ink sm:text-[28px]">
               定制你的专属学习路线
             </h1>
             {step === 1 && (
-              <p className="mt-1 text-xs leading-relaxed text-hero-ink-soft sm:text-[13px]">
+              <p className="mt-1.5 text-xs leading-relaxed text-hero-ink-soft sm:text-sm">
                 选领域完成 3 题摸底，AI 按当前水平生成本阶段 5～6 个核心节点与实时代码台。
               </p>
             )}
           </div>
 
           {/* 移动端单行步进条 */}
-          <div className="flex items-center justify-between gap-2 border-t border-hero-line-soft/70 pt-2.5 sm:hidden">
+          <div className="flex items-center justify-between gap-2 border-t border-hero-line-soft pt-3 sm:hidden">
             <div className="flex min-w-0 items-center gap-2 text-xs">
               <span className="num inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-hero-btn-bg font-mono text-[11px] font-bold text-hero-btn-ink">
                 {step}/3
@@ -828,7 +828,7 @@ export function LearningSetupWizard({
           </div>
 
           {/* 桌面/平板端轻量一行式步骤指示 */}
-          <ol aria-label="定制步骤" className="hidden shrink-0 items-center gap-1.5 sm:flex">
+          <ol aria-label="定制步骤" className="hidden shrink-0 items-center gap-2 sm:flex">
             {WIZARD_STEPS.map((item, idx) => {
               const isCurrent = step === item.id;
               const isDone = step > item.id;
@@ -838,19 +838,19 @@ export function LearningSetupWizard({
                 <>
                   <span
                     className={cn(
-                      "num flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
+                      "num flex size-5.5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
                       isCurrent
                         ? "bg-hero-btn-bg text-hero-btn-ink"
                         : isDone
-                          ? "bg-hero-dot-2/18 text-hero-dot-2"
-                          : "bg-hero-panel/80 text-hero-ink-muted"
+                          ? "bg-hero-dot-2/20 text-hero-dot-2"
+                          : "bg-hero-panel text-hero-ink-muted"
                     )}
                   >
                     {isDone ? <Check aria-hidden="true" className="size-3" /> : item.id}
                   </span>
                   <span className="whitespace-nowrap">{item.title}</span>
                   {canClick && (
-                    <span className="text-[11px] font-medium text-hero-ink-accent opacity-80 group-hover/step:underline">
+                    <span className="text-[11px] font-medium text-hero-ink-accent opacity-90 group-hover/step:underline">
                       重选
                     </span>
                   )}
@@ -858,29 +858,29 @@ export function LearningSetupWizard({
               );
 
               return (
-                <li key={item.id} className="flex items-center gap-1.5">
+                <li key={item.id} className="flex items-center gap-2">
                   {canClick ? (
                     <button
                       type="button"
                       onClick={() => handleReturnToStep(item.id)}
-                      className="group/step inline-flex min-h-8 items-center gap-1.5 rounded-pill border border-hero-line-soft/80 bg-hero-panel/60 px-3 py-1 text-xs font-medium text-hero-ink transition-colors hover:border-hero-ink-accent/40 hover:bg-hero-quote"
+                      className="group/step inline-flex min-h-9 items-center gap-2 rounded-pill border border-hero-line bg-hero-panel/80 px-3.5 py-1.5 text-xs font-medium text-hero-ink transition-colors hover:border-hero-ink-accent hover:bg-hero-quote sm:text-[13px]"
                     >
                       {chip}
                     </button>
                   ) : (
                     <span
                       className={cn(
-                        "inline-flex min-h-8 items-center gap-1.5 rounded-pill border px-3 py-1 text-xs transition-colors",
+                        "inline-flex min-h-9 items-center gap-2 rounded-pill border px-3.5 py-1.5 text-xs transition-colors sm:text-[13px]",
                         isCurrent
-                          ? "border-hero-ink-accent/45 bg-hero-quote font-semibold text-hero-ink"
-                          : "border-transparent text-hero-ink-muted"
+                          ? "border-hero-ink-accent/60 bg-hero-quote font-semibold text-hero-ink"
+                          : "border-hero-line-soft bg-hero-panel/45 text-hero-ink-muted"
                       )}
                     >
                       {chip}
                     </span>
                   )}
                   {idx < WIZARD_STEPS.length - 1 && (
-                    <span aria-hidden="true" className="text-xs text-hero-ink-muted/60">
+                    <span aria-hidden="true" className="text-xs text-hero-ink-muted/65">
                       /
                     </span>
                   )}
@@ -891,23 +891,25 @@ export function LearningSetupWizard({
         </div>
       </header>
 
-      {/* Step 2 合并为单条全宽吸顶信息栏：领域 + 题数进度 + 快捷体验 & 更换领域 */}
+      {/* Step 2 合并全宽吸顶信息栏：与 Navbar 左右对齐，放开纵向呼吸高度 */}
       {step === 2 && (
         <div className="matu-navbar-glass sticky top-0 z-30 border-b border-line/85 md:top-[var(--nav-h)]">
-          <div className="mx-auto flex w-full flex-col justify-between gap-2.5 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:px-8 xl:px-12 min-[1800px]:max-w-[96rem]">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand text-on-brand shadow-xs">
-                <Compass aria-hidden="true" className="size-4" />
+          <div className="flex w-full flex-col justify-between gap-3 px-3 py-3.5 sm:px-6 sm:py-4.5 lg:flex-row lg:items-center">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand shadow-xs">
+                <Compass aria-hidden="true" className="size-4.5" />
               </span>
-              <div className="min-w-0">
+              <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-display text-base font-bold text-ink">{selectedDomainTitle}</h2>
+                  <h2 className="font-display text-base font-bold text-ink sm:text-lg">
+                    {selectedDomainTitle}
+                  </h2>
                   <Badge tone="info">{SANDBOX_MODE_LABEL[selectedSandboxMode]}</Badge>
                   <span className="hidden text-xs text-ink-subtle xl:inline">
                     {isPresetDomain ? "本地摸底 0 消耗" : "AI 自定义题"} · 生成路线计 1 轮 AI
                   </span>
                 </div>
-                <p className="truncate text-xs text-ink-muted">{selectedDomainSummary}</p>
+                <p className="truncate text-xs text-ink-muted sm:text-[13px]">{selectedDomainSummary}</p>
               </div>
             </div>
 
@@ -1105,8 +1107,8 @@ export function LearningSetupWizard({
       {/* STEP 1: 选择学习领域 */}
       {step === 1 && (
         <section className="matu-enter space-y-5" aria-label="选择学习领域">
-          {/* 单行横滑分类筛选 + 并排紧凑搜索 */}
-          <div className="matu-glass-soft rounded-2xl border border-line/90 p-2 shadow-card sm:p-2.5">
+          {/* 单行横滑分类筛选 + 并排紧凑搜索（外框与内嵌胶囊同心圆角） */}
+          <div className="matu-glass-soft rounded-pill border border-line/90 p-1.5 shadow-card sm:p-2">
             <div className="flex items-center justify-between gap-2">
               <div
                 className="flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto [scrollbar-width:none] md:flex-wrap [&::-webkit-scrollbar]:hidden"

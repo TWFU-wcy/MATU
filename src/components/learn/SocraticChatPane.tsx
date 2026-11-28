@@ -279,9 +279,9 @@ export function SocraticChatPane({
   return (
     <section
       aria-label="习题与对话"
-      className="matu-glass-strong flex h-full min-h-0 flex-col overflow-hidden rounded-panel border border-line/90 shadow-card"
+      className="matu-glass-strong flex h-full min-h-0 flex-col overflow-hidden rounded-panel border border-line/90 shadow-card lg:rounded-none lg:border-0 lg:bg-surface/80 lg:shadow-none"
     >
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-4 py-2.5 sm:px-5 sm:py-3">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-4 py-2.5 sm:px-5 sm:py-3 lg:min-h-14">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           {onToggleLgDrawer && (
             <button

@@ -330,23 +330,23 @@ export default function ReviewPage() {
 
   return (
     <div className="w-full">
-      {/* 顶部置顶通栏页头：全宽铺开，左标题+突出注释，右侧操作整体垂直居中 */}
-      <header className="relative isolate border-b border-hero-line/75 bg-hero-bg/80 backdrop-blur-md">
+      {/* 顶部通栏页头：与 Navbar 左右等距全宽展开，左标题+突出注释，右侧按钮垂直居中 */}
+      <header className="relative isolate overflow-hidden border-b border-hero-line bg-hero-bg text-hero-ink">
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_15%,var(--matu-hero-glow)_0%,transparent_58%),linear-gradient(135deg,var(--matu-hero-bg)_45%,var(--matu-hero-bg-end)_100%)] opacity-80"
+          className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_15%,var(--matu-hero-glow)_0%,transparent_58%),linear-gradient(135deg,var(--matu-hero-bg)_45%,var(--matu-hero-bg-end)_100%)]"
         />
-        <div className="mx-auto flex w-full flex-col gap-3 px-4 py-4.5 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8 xl:px-12 min-[1800px]:max-w-[96rem]">
+        <div className="flex w-full flex-col gap-3.5 px-3 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-7 lg:py-8">
           <div className="min-w-0">
-            <h1 className="font-display text-2xl font-bold tracking-tight text-hero-ink sm:text-[26px]">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-hero-ink sm:text-[28px]">
               盲区复习中心
             </h1>
-            <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13.5px] leading-relaxed text-hero-ink-soft sm:text-sm">
+            <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13.5px] leading-relaxed text-hero-ink-soft sm:text-sm">
               <span>
                 写出<strong className="font-semibold text-hero-ink">修正后的判断与依据</strong>，经{" "}
                 <strong className="font-semibold text-hero-ink">AI 复查通过</strong>即按
               </span>
-              <span className="num inline-flex items-center rounded-pill border border-brand-line bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-ink">
+              <span className="num inline-flex items-center rounded-pill border border-hero-line bg-hero-quote px-2.5 py-0.5 text-xs font-semibold text-hero-ink-accent">
                 次日 → 3 天 → 7 天 → 14 天
               </span>
               <span>节奏推进；未通过则次日继续巩固。</span>
@@ -358,12 +358,16 @@ export default function ReviewPage() {
               <button
                 type="button"
                 onClick={toggleSampleDueMisconception}
-                className={buttonClass({ variant: "ghost", size: "md" })}
+                className={buttonClass({
+                  variant: "ghost",
+                  size: "md",
+                  className: "text-hero-ink-soft hover:bg-hero-quote hover:text-hero-ink",
+                })}
                 title="演示用：切换到期盲区样本"
               >
                 <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
                 <span>{misconceptions.length > 0 ? "清空盲区（测空态）" : "注入 1 条到期盲区"}</span>
-                <span className="rounded-chip border border-line px-1 font-mono text-[12px] text-ink-subtle">
+                <span className="rounded-chip border border-hero-line px-1 font-mono text-[12px] text-hero-ink-muted">
                   DEMO
                 </span>
               </button>
@@ -375,18 +379,14 @@ export default function ReviewPage() {
               aria-expanded={byokOpen}
               aria-controls="review-byok-panel"
               onClick={() => setByokOpen((prev) => !prev)}
-              className={buttonClass({
-                variant: "secondary",
-                size: "sm",
-                className: cn(
-                  "min-h-10 gap-1.5 sm:min-h-9",
-                  shouldHighlightByok
-                    ? "border-warning-line bg-warning-soft text-warning hover:border-warning"
-                    : hasUserApiKey
-                      ? "border-success-line bg-success-soft text-success hover:border-success"
-                      : "text-ink-muted hover:text-brand-ink"
-                ),
-              })}
+              className={cn(
+                "inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-control border px-3.5 text-xs font-semibold transition-colors sm:min-h-9",
+                shouldHighlightByok
+                  ? "border-amber-300/60 bg-amber-400/20 text-amber-100 hover:border-amber-200"
+                  : hasUserApiKey
+                    ? "border-emerald-300/55 bg-emerald-400/20 text-emerald-100 hover:border-emerald-200"
+                    : "border-hero-line bg-hero-panel/90 text-hero-ink hover:border-hero-ink-accent hover:bg-hero-quote"
+              )}
             >
               <KeyRound aria-hidden="true" className="h-3.5 w-3.5" />
               <span>{hasUserApiKey ? "自备 Key 已启用" : "自备 API Key"}</span>

@@ -375,12 +375,12 @@ export function CodeSandboxPanel({
     <section
       aria-label="实时代码练手台"
       className={cn(
-        "matu-glass-strong flex h-full min-h-0 flex-col overflow-hidden rounded-panel border border-line/90 shadow-card",
+        "matu-glass-strong flex h-full min-h-0 flex-col overflow-hidden rounded-panel border border-line/90 shadow-card lg:rounded-none lg:border-0 lg:bg-surface/85 lg:shadow-none",
         className
       )}
     >
       {/* 顶部模式徽标与运行控制栏 */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5 lg:min-h-14">
         <div className="flex min-w-0 items-center gap-2">
           <Code2 aria-hidden="true" className="size-4 shrink-0 text-brand-ink" />
           <h2 className="whitespace-nowrap text-sm font-semibold text-ink">代码台</h2>

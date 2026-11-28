@@ -152,7 +152,7 @@ A disciplined cobalt-on-mist-paper palette in light mode that inverts to luminou
 - **Ink Scale** (`#15191f` primary, `#3c4452` muted, `#4e5869` subtle in light; `#e8ebf2`, `#b6bdcb`, `#9aa3b2` in dark): Primary headings/body, secondary descriptions, and technical eyebrows/captions (achieving `≥ 5.6:1` WCAG AA contrast even over tinted glass).
 - **Hairline & Strong Lines** (`#c2cde0` / `#7d8ba3` light; `#32405a` / `#62728f` dark): `1px` structural dividers, card borders, and form input strokes.
 - **IDE Code Surface** (`#14181f` bg / `#d8e2f1` ink / `#2b3240` line in light; `#0e1219` bg in dark): Always-dark fenced code blocks (`SqlCodeBlock`) and full-height CodeMirror dark canvas.
-- **Dual-Mode Hero Surfaces** (`#e7eef9` → `#dde7f7` bg / `#ffffff` panel / `#15191f` ink in light; `#101a2c` → `#182749` bg / `#192640` panel / `#f7f7ff` ink in dark): Paper-ink blue light Hero harmonizes with the page canvas while dark mode retains the deep IDE slate Hero.
+- **Dual-Mode Hero Surfaces** (`#142244` → `#1d3263` bg / `#1b2d59` panel / `#f5f8ff` ink in light; `#111d38` → `#192a52` bg / `#182647` panel / `#f7f9ff` ink in dark): Deep slate-cobalt Hero & top header band creates clear architectural separation from the light paper canvas (`#e9eef6`) and dark obsidian canvas (`#080b12`).
 
 ### Named Rules
 **The Single-Source Token Rule.** All color values live exclusively in `:root` / `[data-theme="dark"]` inside `src/app/globals.css` and are mapped through `@theme inline`; feature components consume semantic classes (`bg-surface`, `text-ink-muted`, `border-brand-line`), never raw hex values.
@@ -160,9 +160,9 @@ A disciplined cobalt-on-mist-paper palette in light mode that inverts to luminou
 
 ## Typography
 
-**Display Font:** `Plus Jakarta Sans`, `Inter`, `HarmonyOS Sans SC`, `PingFang SC`, `Microsoft YaHei UI`, system sans fallback.
-**Body Font:** `Plus Jakarta Sans`, `Inter`, `HarmonyOS Sans SC`, `PingFang SC`, `Microsoft YaHei UI`, system sans fallback.
-**Label / Mono Font:** `JetBrains Mono`, `Cascadia Code`, `Fira Code`, `IBM Plex Mono`, system monospace fallback.
+**Display Font:** `Plus Jakarta Sans Variable`, `Plus Jakarta Sans`, `PingFang SC`, `HarmonyOS Sans SC`, `Microsoft YaHei UI`, system sans fallback.
+**Body Font:** `Plus Jakarta Sans Variable`, `Plus Jakarta Sans`, `PingFang SC`, `HarmonyOS Sans SC`, `Microsoft YaHei UI`, system sans fallback.
+**Label / Mono Font:** `JetBrains Mono Variable`, `JetBrains Mono`, `Cascadia Mono`, `PingFang SC`, `Microsoft YaHei UI`, system monospace fallback.
 
 **Character:** Crisp neo-grotesque proportions paired with CJK system-UI sans stacks (`text-wrap: balance` on headings, `optimizeLegibility` and `kern` enabled globally), anchored by a technical monospace accent voice for indices, code snippets, and numerical evidence.
 

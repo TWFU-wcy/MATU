@@ -174,7 +174,7 @@ export function LearnWorkbenchClient({
   };
 
   return (
-    <div className="flex h-[calc(100dvh-var(--nav-h-mobile))] w-full min-w-0 flex-col overflow-hidden px-3 pt-2.5 pb-2.5 sm:px-5 md:h-[calc(100dvh-var(--nav-h))] lg:px-5 lg:pt-3 lg:pb-4 xl:grid xl:h-[calc(100dvh-var(--nav-h))] xl:min-h-[540px] xl:grid-cols-[16.5rem_minmax(0,1fr)] xl:grid-rows-[auto_minmax(0,1fr)] xl:p-0 2xl:grid-cols-[17.5rem_minmax(0,1fr)]">
+    <div className="flex h-[calc(100dvh-var(--nav-h-mobile))] w-full min-w-0 flex-col overflow-hidden px-3 pt-2.5 pb-2.5 sm:px-5 md:h-[calc(100dvh-var(--nav-h))] lg:p-0 xl:grid xl:h-[calc(100dvh-var(--nav-h))] xl:min-h-[540px] xl:grid-cols-[16.5rem_minmax(0,1fr)] xl:grid-rows-[auto_minmax(0,1fr)] 2xl:grid-cols-[17.5rem_minmax(0,1fr)]">
       <Dialog
         open={confirmResetOpen}
         onClose={() => setConfirmResetOpen(false)}
@@ -218,7 +218,7 @@ export function LearnWorkbenchClient({
       {/* 移动端视图切换与可关闭体验提示条（桌面端关闭提示后整行释放给工作台高度） */}
       <header
         className={cn(
-          "mb-2 flex w-full shrink-0 flex-wrap items-center justify-between gap-2 xl:col-start-2 xl:row-start-1 xl:mb-0 xl:px-6 xl:pt-2.5 xl:pb-1",
+          "mb-2 flex w-full shrink-0 flex-wrap items-center justify-between gap-2 lg:mb-0 lg:border-b lg:border-line lg:bg-surface/75 lg:px-5 lg:py-2 xl:col-start-2 xl:row-start-1",
           guideDismissed && "lg:hidden"
         )}
       >
@@ -257,8 +257,8 @@ export function LearnWorkbenchClient({
           lgDrawerOpen
             ? "fixed top-[var(--nav-h)] bottom-0 left-0 z-50 block w-72 border-r border-line bg-surface shadow-modal lg:block xl:static xl:z-auto xl:w-auto xl:bg-transparent xl:shadow-none"
             : mobilePane === "tree"
-              ? "flex-1 overflow-y-auto lg:hidden xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:block xl:overflow-visible xl:border-r xl:border-line/90 xl:bg-surface/85 xl:backdrop-blur-md"
-              : "hidden xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:block xl:border-r xl:border-line/90 xl:bg-surface/85 xl:backdrop-blur-md"
+              ? "flex-1 overflow-y-auto lg:hidden xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:block xl:overflow-visible xl:border-r xl:border-line xl:bg-surface/85 xl:backdrop-blur-md"
+              : "hidden xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:block xl:border-r xl:border-line xl:bg-surface/85 xl:backdrop-blur-md"
         )}
       >
         <KnowledgeTreePane
@@ -275,11 +275,10 @@ export function LearnWorkbenchClient({
         />
       </div>
 
-      {/* 主区：对话 + 代码台（lg 与 xl+ 均支持左右并排） */}
+      {/* 主区：对话 + 代码台（桌面端全直角无外距拼接，与左侧目录栏统一以 1px 分割线区隔） */}
       <div
         className={cn(
-          "grid min-h-0 min-w-0 flex-1 gap-3 xl:col-start-2 xl:row-start-2 xl:gap-4 xl:px-6 xl:pb-5",
-          guideDismissed ? "xl:pt-4" : "xl:pt-1.5",
+          "grid min-h-0 min-w-0 flex-1 gap-3 lg:gap-0 lg:divide-x lg:divide-line xl:col-start-2 xl:row-start-2 xl:p-0",
           showSandboxDesktop
             ? "grid-cols-1 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:grid-rows-1"
             : "grid-cols-1"

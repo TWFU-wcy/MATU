@@ -170,7 +170,7 @@ export default function HomePage() {
 
             <div className="divide-y divide-hero-line-soft/80">
               <div className="flex items-start gap-3 bg-hero-bg/40 px-6 py-4 text-sm leading-[1.7] text-hero-ink-detail sm:px-7 sm:text-[15px]">
-                <Ban aria-hidden="true" className="mt-1 size-4.5 shrink-0 text-rose" />
+                <Ban aria-hidden="true" className="mt-1 size-4.5 shrink-0 text-[#ff85a6]" />
                 <div className="min-w-0">
                   <span className="font-semibold text-hero-ink">普通 AI：</span>
                   直接贴{" "}

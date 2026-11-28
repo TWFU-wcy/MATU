@@ -118,18 +118,14 @@ export function Navbar() {
     >
       <div
         className={cn(
-          "relative flex h-[4.25rem] w-full items-center",
-          isWorkbenchLayout
-            ? "px-3 sm:px-6 xl:px-0"
-            : "px-3 sm:px-6 lg:pl-6 lg:pr-10 xl:pr-12 min-[1800px]:px-0"
+          "relative flex h-[4.25rem] w-full items-center px-3 sm:px-6",
+          isWorkbenchLayout && "xl:px-0"
         )}
       >
         <div
           className={cn(
             "flex h-full w-full items-center justify-between gap-2 sm:gap-3",
-            isWorkbenchLayout
-              ? "xl:pr-6"
-              : "min-[1800px]:mx-auto min-[1800px]:max-w-[96rem] min-[1800px]:px-12"
+            isWorkbenchLayout && "xl:pr-6"
           )}
         >
           <div
@@ -142,9 +138,8 @@ export function Navbar() {
             <Logo
               className={cn(
                 "shrink-0",
-                isWorkbenchLayout
-                  ? "xl:absolute xl:top-1/2 xl:left-5 xl:-translate-y-1/2 xl:z-10"
-                  : "min-[1800px]:absolute min-[1800px]:top-1/2 min-[1800px]:left-6 min-[1800px]:-translate-y-1/2 min-[1800px]:z-10"
+                isWorkbenchLayout &&
+                  "xl:absolute xl:top-1/2 xl:left-5 xl:-translate-y-1/2 xl:z-10"
               )}
             />
 
