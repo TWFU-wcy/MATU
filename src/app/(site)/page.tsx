@@ -165,17 +165,11 @@ export default function HomePage() {
           <div className="grid flex-1 items-stretch gap-10 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-14 xl:gap-20 2xl:gap-24">
             <div className="matu-hero-stagger flex min-w-0 flex-col justify-between gap-8 py-2">
               <div>
-                <div className="mb-6 inline-flex max-w-full items-center gap-2 rounded-pill border border-hero-line/80 bg-hero-panel/85 px-4 py-1.5 text-xs font-semibold tracking-wide text-hero-ink-accent shadow-xs">
-                  <span className="size-2 shrink-0 rounded-full bg-hero-dot-2" aria-hidden="true" />
-                  <span>AI 编程学习平台 · 苏格拉底启发式导师</span>
-                </div>
-
-                <h1
-                  id="home-heading"
-                  className="font-display text-[clamp(2.5rem,6vw,3.5rem)] leading-[1.09] font-bold tracking-[-0.038em] lg:text-[clamp(3.25rem,4.5vw,5.15rem)]"
-                >
-                  <span className="block">码途</span>
-                  <span className="mt-3 block text-hero-ink-accent">
+                <h1 id="home-heading" className="font-display font-bold">
+                  <span className="block text-[clamp(3.25rem,8vw,4.5rem)] leading-[1.02] tracking-[-0.045em] lg:text-[clamp(4.25rem,5.8vw,6.4rem)]">
+                    码途
+                  </span>
+                  <span className="mt-3.5 block whitespace-nowrap text-[clamp(1.25rem,4.5vw,2rem)] leading-[1.2] tracking-[-0.025em] text-hero-ink-accent sm:text-[clamp(1.65rem,2.4vw,2.65rem)]">
                     你的编程学习 AI 领航员
                   </span>
                 </h1>
@@ -198,7 +192,7 @@ export default function HomePage() {
                     <ArrowRight aria-hidden="true" className="size-4.5" />
                   </ButtonLink>
                   <a
-                    href="#try-socratic"
+                    href="#stage-try"
                     className="inline-flex min-h-14 items-center gap-2 rounded-control border border-hero-line bg-hero-panel/75 px-6 py-3 text-sm font-semibold text-hero-ink transition-colors hover:border-hero-ink-accent hover:bg-hero-quote sm:text-[15px]"
                   >
                     10 秒体验启发式追问 <ArrowDown aria-hidden="true" className="size-4" />
@@ -243,19 +237,23 @@ export default function HomePage() {
               </dl>
             </div>
 
-            {/* 右侧：大胆放大字号与艺术排布的「普通 AI vs 码途启发式追问」对比矩阵 */}
-            <figure className="matu-enter matu-hero-parallax flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-hero-line bg-hero-panel/95 shadow-elevated transition-[border-color] duration-300 hover:border-hero-ink-accent/60 dark:shadow-[0_28px_68px_-22px_#060c1a]">
-              <figcaption className="flex items-center justify-between gap-3 border-b border-hero-line-soft bg-hero-bg/60 px-7 py-5 sm:px-9 sm:py-6">
+            {/* 右侧：大胆放大字号与融合卡片艺术水印排布的「普通 AI vs 码途启发式追问」对比矩阵 */}
+            <figure className="matu-enter matu-hero-parallax relative flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-hero-line bg-hero-panel/95 shadow-elevated transition-[border-color] duration-300 hover:border-hero-ink-accent/60 dark:shadow-[0_28px_68px_-22px_#060c1a]">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-3 right-5 z-[1] bg-gradient-to-b from-hero-ink-accent/30 via-hero-ink/12 to-transparent bg-clip-text font-display text-[2.45rem] leading-none font-bold tracking-[-0.04em] text-transparent select-none sm:top-3.5 sm:right-7 sm:text-[3.25rem] xl:text-[3.85rem]"
+              >
+                苏格拉底启发
+              </span>
+
+              <figcaption className="relative z-10 flex items-center justify-between gap-3 border-b border-hero-line-soft bg-hero-bg/55 px-7 py-5 sm:px-9 sm:py-6">
                 <span className="inline-flex items-center gap-3 font-display text-lg font-bold text-hero-ink sm:text-xl">
                   <MessageCircleQuestion aria-hidden="true" className="size-5.5 shrink-0 text-hero-dot-1" />
                   为什么不像普通 AI 直接贴代码？
                 </span>
-                <span className="shrink-0 rounded-pill border border-hero-line bg-hero-quote px-4 py-1 text-xs font-semibold text-hero-ink-accent">
-                  苏格拉底启发
-                </span>
               </figcaption>
 
-              <div className="matu-hero-rows grid flex-1 divide-y divide-hero-line-soft/80">
+              <div className="matu-hero-rows relative z-10 grid flex-1 divide-y divide-hero-line-soft/80">
                 <div className="flex items-center justify-between gap-4 bg-hero-bg/45 px-7 py-5 sm:px-9 sm:py-6">
                   <div className="flex items-start gap-3.5">
                     <Ban aria-hidden="true" className="mt-1 size-5.5 shrink-0 text-[#ff85a6]" />
@@ -343,7 +341,7 @@ export default function HomePage() {
         id="stage-try"
         data-home-stage="1"
         aria-labelledby="try-heading"
-        className="relative isolate flex flex-col lg:min-h-[calc(100svh-var(--nav-h))]"
+        className="relative isolate flex scroll-mt-nav flex-col lg:min-h-[calc(100svh-var(--nav-h))]"
       >
         <div
           aria-hidden="true"

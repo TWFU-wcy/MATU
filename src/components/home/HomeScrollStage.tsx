@@ -388,16 +388,46 @@ export function HomeScrollOrchestrator({
 
     const onPointerInterrupt = (event: PointerEvent) => {
       const targetEl = event.target instanceof Element ? event.target : null;
-      if (targetEl?.closest("[data-home-rail]")) return;
+      if (targetEl?.closest("[data-home-rail], a[href^='#']")) return;
       cancelGlide();
     };
 
+    const onStageAnchorClick = (event: MouseEvent) => {
+      const targetEl = event.target instanceof Element ? event.target : null;
+      const anchor = targetEl?.closest<HTMLAnchorElement>("a[href^='#']");
+      if (!anchor) return;
+      const rawHash = anchor.getAttribute("href")?.slice(1) ?? "";
+      if (!rawHash) return;
+
+      // `#try-socratic` 等屏内锚点统一对齐到所属整屏起点，让整屏完整入画并触发顺滑切换动画
+      const stageIdx =
+        rawHash === "try-socratic"
+          ? 1
+          : stages.findIndex((stage) => stage.id === rawHash);
+      if (stageIdx < 0) return;
+
+      event.preventDefault();
+      if (desktopQuery.matches && tallEnoughQuery.matches) {
+        jumpToStage(stageIdx);
+        return;
+      }
+
+      const stageEl = getStageElement(stageIdx);
+      if (!stageEl) return;
+      stageEl.scrollIntoView({
+        behavior: reduceQuery.matches ? "auto" : "smooth",
+        block: "start",
+      });
+    };
+
+    const rootEl = rootRef.current;
     updateStages();
     window.addEventListener("scroll", scheduleUpdate, { passive: true });
     window.addEventListener("resize", scheduleUpdate, { passive: true });
     window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("pointerdown", onPointerInterrupt, { passive: true });
+    rootEl?.addEventListener("click", onStageAnchorClick);
     desktopQuery.addEventListener("change", scheduleUpdate);
     tallEnoughQuery.addEventListener("change", scheduleUpdate);
     reduceQuery.addEventListener("change", scheduleUpdate);
@@ -412,6 +442,7 @@ export function HomeScrollOrchestrator({
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("pointerdown", onPointerInterrupt);
+      rootEl?.removeEventListener("click", onStageAnchorClick);
       desktopQuery.removeEventListener("change", scheduleUpdate);
       tallEnoughQuery.removeEventListener("change", scheduleUpdate);
       reduceQuery.removeEventListener("change", scheduleUpdate);

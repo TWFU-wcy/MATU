@@ -34,7 +34,7 @@ export function HomeFinalCta() {
           回到学习工作台
         </ButtonLink>
       ) : (
-        <a href="#try-socratic" className={buttonClass({ variant: "secondary", size: "lg" })}>
+        <a href="#stage-try" className={buttonClass({ variant: "secondary", size: "lg" })}>
           <ArrowUp aria-hidden="true" className="size-4 text-ink-subtle" />
           再试 10 秒追问
         </a>
