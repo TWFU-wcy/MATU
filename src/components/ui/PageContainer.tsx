@@ -7,6 +7,7 @@ const WIDTH = {
   default: "max-w-[84rem]",
   wide: "max-w-[96rem]",
   workbench: "max-w-[100rem]",
+  fluid: "max-w-none",
 } as const;
 
 export function PageContainer({
@@ -19,7 +20,16 @@ export function PageContainer({
   children: ReactNode;
 }) {
   return (
-    <div className={cn("mx-auto w-full px-4 py-8 sm:px-6 lg:px-10 xl:px-12", WIDTH[width], className)}>
+    <div
+      className={cn(
+        "mx-auto w-full py-8",
+        width === "fluid"
+          ? "px-5 sm:px-8 lg:px-14 xl:px-20 2xl:px-24"
+          : "px-4 sm:px-6 lg:px-10 xl:px-12",
+        WIDTH[width],
+        className
+      )}
+    >
       {children}
     </div>
   );

@@ -96,6 +96,21 @@ const DARK_PALETTE: ThemePalette = {
   glowStroke: "rgba(124, 156, 255, 0.55)",
 };
 
+const HERO_PALETTE: ThemePalette = {
+  colors: [
+    "148, 178, 255", // 清澈星蓝
+    "98, 214, 232",  // 冰海青
+    "192, 166, 255", // 柔幻紫
+    "114, 224, 182", // 薄荷青绿
+    "180, 210, 255", // 浅冰蓝
+  ],
+  badgeFill: "rgba(20, 34, 72, 0.44)",
+  badgeStroke: "rgba(148, 178, 255, 0.28)",
+  glowStroke: "rgba(148, 224, 255, 0.78)",
+};
+
+type BackdropVariant = "ambient" | "hero";
+
 function seededRandom(seed: number): () => number {
   let s = seed % 2147483647;
   if (s <= 0) s += 2147483646;
@@ -130,14 +145,14 @@ function drawComputerIcon(
   ctx: CanvasRenderingContext2D,
   item: FloatingIcon,
   palette: ThemePalette,
-  isDark: boolean
+  highContrastSurface: boolean
 ) {
   const rgb = palette.colors[item.colorIndex % palette.colors.length];
   const s = item.size;
   const half = s / 2;
-  // 侧边漂浮元素适度提升明晰度，同时保留中心阅读区留白不抢焦点
-  const effectiveAlpha = isDark
-    ? Math.min(0.68, item.alpha * 1.08 + item.glow * 0.16)
+  // 深色画布与首页深靛 Hero 上略提高可见度与悬停发光，浅色画布维持轻盈通透
+  const effectiveAlpha = highContrastSurface
+    ? Math.min(0.72, item.alpha * 1.12 + item.glow * 0.22)
     : Math.min(0.46, Math.max(0.24, item.alpha * 0.85 + item.glow * 0.14));
 
   ctx.save();
@@ -293,17 +308,29 @@ function drawComputerIcon(
   ctx.restore();
 }
 
-function createIcons(width: number, height: number): FloatingIcon[] {
-  const rand = seededRandom(20261127);
+function createIcons(width: number, height: number, variant: BackdropVariant): FloatingIcon[] {
+  const rand = seededRandom(variant === "hero" ? 20261128 : 20261127);
   const items: FloatingIcon[] = [];
 
-  // 根据视口宽度动态计算数量：仅分布于左右留白边距，彻底清空中心阅读区
+  // ambient 模式分布于左右留白边距；hero 模式额外在首屏上下与中缝点缀可互动编程元素
   const isWide = width >= 1280;
   const isMedium = width >= 768;
-  const sideCountEach = isWide ? 14 : isMedium ? 8 : 2;
-  const centerCount = 0;
+  const sideCountEach =
+    variant === "hero"
+      ? isWide
+        ? 10
+        : isMedium
+          ? 7
+          : 3
+      : isWide
+        ? 14
+        : isMedium
+          ? 8
+          : 2;
+  const centerCount =
+    variant === "hero" ? (isWide ? 8 : isMedium ? 5 : 2) : 0;
 
-  // 计算左右边距区域比例（1536px 主内容区外侧及微重叠边缘）
+  // 计算左右边距区域比例（兼顾宽屏无上限容器的周边呼吸空间）
   const contentWidth = Math.min(width * 0.84, 1520);
   const sidePx = Math.max(width * 0.14, (width - contentWidth) / 2 + 120);
   const sideRatio = Math.min(0.28, sidePx / Math.max(width, 1));
@@ -368,10 +395,16 @@ function createIcons(width: number, height: number): FloatingIcon[] {
       rotOffset: 0,
       size,
       alpha: !isMedium
-        ? 0.09 + rand() * 0.05
+        ? variant === "hero"
+          ? 0.2 + rand() * 0.08
+          : 0.09 + rand() * 0.05
         : isSide
-          ? 0.32 + rand() * 0.2
-          : 0.13 + rand() * 0.09,
+          ? variant === "hero"
+            ? 0.34 + rand() * 0.18
+            : 0.32 + rand() * 0.2
+          : variant === "hero"
+            ? 0.2 + rand() * 0.12
+            : 0.13 + rand() * 0.09,
       colorIndex: Math.floor(rand() * 5),
       glow: 0,
     });
@@ -388,15 +421,12 @@ function createIcons(width: number, height: number): FloatingIcon[] {
   return items;
 }
 
-export function AmbientTechBackground() {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const rawPathname = usePathname() ?? "/";
-  const pathname = rawPathname.replace(/\.html$/i, "") || "/";
-  const { hasCompletedOnboarding } = useLearnState();
-  const isWorkbenchActive = pathname === "/learn" && hasCompletedOnboarding;
-
+function useFloatingTechCanvas(
+  canvasRef: React.RefObject<HTMLCanvasElement | null>,
+  { active, variant }: { active: boolean; variant: BackdropVariant }
+) {
   useEffect(() => {
-    if (isWorkbenchActive) return;
+    if (!active) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -405,36 +435,36 @@ export function AmbientTechBackground() {
     const reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     let reduceMotion = reduceMotionQuery.matches;
 
-    let width = window.innerWidth;
-    let height = window.innerHeight;
+    let width = variant === "hero" ? canvas.parentElement?.clientWidth || window.innerWidth : window.innerWidth;
+    let height = variant === "hero" ? canvas.parentElement?.clientHeight || window.innerHeight : window.innerHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let icons = createIcons(width, height);
+    let icons = createIcons(width, height, variant);
     let isDark = document.documentElement.getAttribute("data-theme") === "dark";
 
     const pointer = {
-      x: -9999,
-      y: -9999,
+      clientX: -9999,
+      clientY: -9999,
       active: false,
     };
 
     const resize = () => {
-      width = window.innerWidth;
-      height = window.innerHeight;
+      width = variant === "hero" ? canvas.parentElement?.clientWidth || window.innerWidth : window.innerWidth;
+      height = variant === "hero" ? canvas.parentElement?.clientHeight || window.innerHeight : window.innerHeight;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      icons = createIcons(width, height);
+      icons = createIcons(width, height, variant);
     };
 
     resize();
 
     const handlePointerMove = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
-      pointer.x = event.clientX;
-      pointer.y = event.clientY;
+      pointer.clientX = event.clientX;
+      pointer.clientY = event.clientY;
       pointer.active = true;
     };
 
@@ -474,29 +504,43 @@ export function AmbientTechBackground() {
     let rafId = 0;
 
     const renderFrame = (now: number) => {
-      const palette = isDark ? DARK_PALETTE : LIGHT_PALETTE;
+      const palette = variant === "hero" ? HERO_PALETTE : isDark ? DARK_PALETTE : LIGHT_PALETTE;
+      const highContrastSurface = variant === "hero" || isDark;
       ctx.clearRect(0, 0, width, height);
 
-      // 计算屏幕左右边距交互区：越靠近左右空白边距，鼠标推开效果越强；中心区大幅衰减
+      let localPointerX = pointer.clientX;
+      let localPointerY = pointer.clientY;
+      let pointerInBounds = pointer.active;
+
+      if (variant === "hero" && pointer.active) {
+        const rect = canvas.getBoundingClientRect();
+        localPointerX = pointer.clientX - rect.left;
+        localPointerY = pointer.clientY - rect.top;
+        pointerInBounds =
+          localPointerX >= -60 &&
+          localPointerX <= rect.width + 60 &&
+          localPointerY >= -60 &&
+          localPointerY <= rect.height + 60;
+      }
+
+      // 计算屏幕左右边距交互区：ambient 模式保护中心阅读区；hero 模式保持全屏轻柔互动感
       const contentWidth = Math.min(width * 0.78, 1460);
       const leftMarginEdge = Math.max(width * 0.16, (width - contentWidth) / 2 + 80);
       const rightMarginEdge = width - leftMarginEdge;
 
       let pointerZoneFactor = 0;
-      if (pointer.active) {
-        if (pointer.x <= leftMarginEdge) {
-          pointerZoneFactor = 1;
-        } else if (pointer.x >= rightMarginEdge) {
+      if (pointerInBounds) {
+        if (localPointerX <= leftMarginEdge || localPointerX >= rightMarginEdge) {
           pointerZoneFactor = 1;
         } else {
-          // 中心过渡带：紧靠内容边缘缓慢衰减到极低 0.14，避免中心阅读干扰
           const distToNearestEdge = Math.min(
-            pointer.x - leftMarginEdge,
-            rightMarginEdge - pointer.x
+            localPointerX - leftMarginEdge,
+            rightMarginEdge - localPointerX
           );
           const fadeSpan = Math.max(120, (rightMarginEdge - leftMarginEdge) * 0.25);
           const ratio = Math.max(0, 1 - distToNearestEdge / fadeSpan);
-          pointerZoneFactor = 0.14 + ratio * 0.86;
+          const minCenterFactor = variant === "hero" ? 0.55 : 0.14;
+          pointerZoneFactor = minCenterFactor + ratio * (1 - minCenterFactor);
         }
       }
 
@@ -517,20 +561,20 @@ export function AmbientTechBackground() {
         let targetGlow = 0;
         let isPushing = false;
 
-        if (!reduceMotion && pointer.active) {
-          const itemZoneWeight = item.zone === "center" ? 0.18 : 1;
+        if (!reduceMotion && pointerInBounds) {
+          const itemZoneWeight =
+            item.zone === "center" ? (variant === "hero" ? 0.65 : 0.18) : 1;
           const interactionStrength = pointerZoneFactor * itemZoneWeight;
-          const radius = item.zone === "center" ? 95 : 170;
-          const dx = anchorCurX - pointer.x;
-          const dy = anchorCurY - pointer.y;
+          const radius = item.zone === "center" ? (variant === "hero" ? 155 : 95) : 175;
+          const dx = anchorCurX - localPointerX;
+          const dy = anchorCurY - localPointerY;
           const distSq = dx * dx + dy * dy;
 
           if (distSq < radius * radius && distSq > 0.01) {
             const dist = Math.sqrt(distSq);
-            // Smoothstep 柔和衰减：边界过渡极度平顺，无突兀起步
             const normalized = 1 - dist / radius;
             const smoothFalloff = normalized * normalized * (3 - 2 * normalized);
-            const maxPush = item.zone === "center" ? 12 : 34;
+            const maxPush = item.zone === "center" ? (variant === "hero" ? 26 : 12) : 34;
             const pushDist = smoothFalloff * maxPush * interactionStrength;
             const nx = dx / dist;
             const ny = dy / dist;
@@ -544,7 +588,6 @@ export function AmbientTechBackground() {
         }
 
         if (!reduceMotion) {
-          // 过阻尼单调平滑插值：轻轻让路、缓缓飘回，0 回弹不 Q 弹
           const posEase = isPushing ? 0.075 : 0.032;
           const rotEase = isPushing ? 0.065 : 0.03;
           item.ox += (targetOx - item.ox) * posEase;
@@ -559,7 +602,7 @@ export function AmbientTechBackground() {
         ctx.save();
         ctx.translate(drawX, drawY);
         ctx.rotate(item.baseAngle + item.rotOffset);
-        drawComputerIcon(ctx, item, palette, isDark);
+        drawComputerIcon(ctx, item, palette, highContrastSurface);
         ctx.restore();
       }
 
@@ -595,7 +638,31 @@ export function AmbientTechBackground() {
       reduceMotionQuery.removeEventListener("change", handleMotionChange);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [isWorkbenchActive]);
+  }, [active, canvasRef, variant]);
+}
+
+export function HeroTechBackground() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  useFloatingTechCanvas(canvasRef, { active: true, variant: "hero" });
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+    >
+      <canvas ref={canvasRef} className="block h-full w-full" />
+    </div>
+  );
+}
+
+export function AmbientTechBackground() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const rawPathname = usePathname() ?? "/";
+  const pathname = rawPathname.replace(/\.html$/i, "") || "/";
+  const { hasCompletedOnboarding } = useLearnState();
+  const isWorkbenchActive = pathname === "/learn" && hasCompletedOnboarding;
+
+  useFloatingTechCanvas(canvasRef, { active: !isWorkbenchActive, variant: "ambient" });
 
   return (
     <div

@@ -73,14 +73,22 @@ export function HomeScrollOrchestrator({
     glideRafRef.current = window.requestAnimationFrame(step);
   };
 
+  const getStageElement = (idx: number): HTMLElement | null => {
+    const stage = stages[idx];
+    if (stage) {
+      const byId = document.getElementById(stage.id);
+      if (byId) return byId;
+    }
+    return rootRef.current?.querySelector<HTMLElement>(`[data-home-stage="${idx}"]`) ?? null;
+  };
+
   const getStageTargetY = (idx: number): number | null => {
     const docEl = document.documentElement;
     const maxScroll = Math.max(0, docEl.scrollHeight - window.innerHeight);
     if (idx <= 0) return 0;
     if (idx >= stages.length - 1) return maxScroll;
 
-    const stage = stages[idx];
-    const target = stage ? document.getElementById(stage.id) : null;
+    const target = getStageElement(idx);
     if (!target) return null;
 
     const rectTop = target.getBoundingClientRect().top + (window.scrollY || docEl.scrollTop || 0);
@@ -167,13 +175,14 @@ export function HomeScrollOrchestrator({
     };
 
     const canStageScrollFurther = (idx: number, dir: 1 | -1): boolean => {
-      const stage = stages[idx];
-      const el = stage ? document.getElementById(stage.id) : null;
+      const el = getStageElement(idx);
       if (!el) return false;
       const rect = el.getBoundingClientRect();
-      // 若当前屏因矮屏或交互展开超出视口高度，先放行局部滚到头/尾再切下一屏
-      if (dir > 0 && rect.bottom > window.innerHeight + 36) return true;
-      if (dir < 0 && rect.top < DESKTOP_NAV_HEIGHT_PX - 36) return true;
+      const stageFitsViewport = rect.height <= window.innerHeight - DESKTOP_NAV_HEIGHT_PX + 48;
+      if (stageFitsViewport) return false;
+      // 仅当当前屏真正高于视口时，先放行局部滚到头/尾再切下一屏
+      if (dir > 0 && rect.bottom > window.innerHeight + 28) return true;
+      if (dir < 0 && rect.top < DESKTOP_NAV_HEIGHT_PX - 28) return true;
       return false;
     };
 
