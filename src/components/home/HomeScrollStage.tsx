@@ -131,6 +131,16 @@ export function HomeScrollOrchestrator({
     return rootRef.current?.querySelector<HTMLElement>(`[data-home-stage="${idx}"]`) ?? null;
   };
 
+  const getVisibleNavOffset = (goingUp: boolean): number => {
+    const header = document.querySelector("header");
+    if (!header) return DESKTOP_NAV_HEIGHT_PX;
+    if (window.innerWidth < 768) {
+      // 移动端向下滚时双行顶栏自动收起，仅留 16px；向上滚（如底部「再试 10 秒追问」）顶栏会展开，预留完整双行顶栏高度
+      return goingUp ? Math.round(header.getBoundingClientRect().height) + 12 : 16;
+    }
+    return Math.round(header.getBoundingClientRect().height);
+  };
+
   const getStageTargetY = (idx: number): number | null => {
     const docEl = document.documentElement;
     const maxScroll = Math.max(0, docEl.scrollHeight - window.innerHeight);
@@ -140,8 +150,26 @@ export function HomeScrollOrchestrator({
     const target = getStageElement(idx);
     if (!target) return null;
 
-    const rectTop = target.getBoundingClientRect().top + (window.scrollY || docEl.scrollTop || 0);
-    return Math.max(0, Math.min(maxScroll, Math.round(rectTop - DESKTOP_NAV_HEIGHT_PX)));
+    const scrollY = window.scrollY || docEl.scrollTop || 0;
+    const navH = getVisibleNavOffset(false);
+    const rectTop = target.getBoundingClientRect().top + scrollY;
+    let targetY = Math.max(0, Math.min(maxScroll, Math.round(rectTop - navH)));
+
+    // 第 2 屏在较矮的 16:9 笔记本分辨率（如 1280×720）下若略高于可视高度，向下微调确保底部选项完整露在视口内
+    if (idx === 1) {
+      const trialEl = document.getElementById("try-socratic");
+      if (trialEl) {
+        const trialRect = trialEl.getBoundingClientRect();
+        const trialBottomAbs = trialRect.bottom + scrollY;
+        const neededY = Math.round(trialBottomAbs - window.innerHeight + 16);
+        const stageMaxTop = Math.round(target.getBoundingClientRect().bottom + scrollY - window.innerHeight);
+        if (neededY > targetY && neededY <= stageMaxTop) {
+          targetY = Math.max(0, Math.min(maxScroll, neededY));
+        }
+      }
+    }
+
+    return targetY;
   };
 
   const jumpToStage = (idx: number) => {
@@ -412,12 +440,22 @@ export function HomeScrollOrchestrator({
         return;
       }
 
-      const stageEl = getStageElement(stageIdx);
-      if (!stageEl) return;
-      stageEl.scrollIntoView({
-        behavior: reduceQuery.matches ? "auto" : "smooth",
-        block: "start",
-      });
+      // 移动端、平板或超矮视口：体验跳链直接定位到实际的「10 秒现场体验」交互卡，并动态计入移动端双行顶栏显隐偏移
+      const focusEl =
+        rawHash === "stage-try" || rawHash === "try-socratic"
+          ? (document.getElementById("try-socratic") ?? getStageElement(stageIdx))
+          : getStageElement(stageIdx);
+      if (!focusEl) return;
+
+      const docEl = document.documentElement;
+      const scrollY = window.scrollY || docEl.scrollTop || 0;
+      const maxScroll = Math.max(0, docEl.scrollHeight - window.innerHeight);
+      const rawTop = focusEl.getBoundingClientRect().top + scrollY;
+      const goingUp = rawTop < scrollY;
+      const navOffset = getVisibleNavOffset(goingUp);
+      const exactY = Math.max(0, Math.min(maxScroll, Math.round(rawTop - navOffset)));
+
+      glideToY(exactY, reduceQuery.matches);
     };
 
     const rootEl = rootRef.current;

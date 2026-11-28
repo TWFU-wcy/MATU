@@ -302,7 +302,7 @@ export function SocraticChatPane({
           <span className="font-mono text-xs font-medium text-brand-ink">{activeNodeCode}</span>
           <h2 className="truncate text-base font-semibold tracking-tight text-ink">{node?.title}</h2>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2 lg:w-auto lg:justify-start">
           <fieldset disabled={Boolean(activeRequest)} className="min-w-0 disabled:opacity-70">
             <Tabs
               label="题型"

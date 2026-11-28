@@ -160,10 +160,10 @@ export default function HomePage() {
             <div className="matu-hero-stagger flex min-w-0 flex-col justify-between gap-8 pt-3 sm:pt-4">
               <div className="my-auto pt-3 lg:pt-6">
                 <h1 id="home-heading" className="font-display font-bold">
-                  <span className="block text-[clamp(3.6rem,9vw,4.9rem)] leading-[1.02] tracking-[-0.045em] lg:text-[clamp(4.75rem,6.2vw,6.75rem)]">
+                  <span className="block text-[clamp(3.5rem,9vw,4.9rem)] leading-[1.02] tracking-[-0.045em] lg:text-[clamp(4.75rem,6.2vw,6.75rem)]">
                     码途
                   </span>
-                  <span className="mt-4 block whitespace-nowrap text-[clamp(1.38rem,4.6vw,2.15rem)] leading-[1.18] tracking-[-0.025em] text-hero-ink-accent sm:text-[clamp(2rem,2.85vw,3.35rem)]">
+                  <span className="mt-4 block whitespace-nowrap text-[clamp(1.22rem,4.4vw,2.1rem)] leading-[1.18] tracking-[-0.025em] text-hero-ink-accent sm:text-[clamp(2rem,2.85vw,3.35rem)]">
                     你的编程学习 AI 领航员
                   </span>
                 </h1>
@@ -194,23 +194,23 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <dl className="grid max-w-2xl grid-cols-3 gap-6 border-t border-hero-line-soft/80 pt-6 pb-0.5">
+              <dl className="grid max-w-2xl grid-cols-3 gap-3 border-t border-hero-line-soft/80 pt-6 pb-0.5 sm:gap-6">
                 <div>
-                  <dt className="text-sm font-medium text-hero-ink-caption sm:text-[15px]">
+                  <dt className="text-xs font-medium text-hero-ink-caption sm:text-[15px]">
                     学科与真跑沙盒
                   </dt>
-                  <dd className="num mt-2 font-display text-2xl font-bold text-hero-ink sm:text-3xl xl:text-4xl">
-                    14+ <span className="text-sm font-semibold text-hero-ink-accent sm:text-base">方向</span>
+                  <dd className="num mt-1.5 font-display text-[19px] font-bold whitespace-nowrap text-hero-ink sm:mt-2 sm:text-3xl xl:text-4xl">
+                    14+ <span className="text-xs font-semibold text-hero-ink-accent sm:text-base">方向</span>
                   </dd>
                   <p className="mt-1.5 hidden text-[13px] text-hero-ink-muted sm:block sm:text-sm">
                     SQL · Python · JS 免装运行
                   </p>
                 </div>
                 <div>
-                  <dt className="text-sm font-medium text-hero-ink-caption sm:text-[15px]">
+                  <dt className="text-xs font-medium text-hero-ink-caption sm:text-[15px]">
                     三维掌握检验
                   </dt>
-                  <dd className="num mt-2 font-display text-2xl font-bold text-hero-ink sm:text-3xl xl:text-4xl">
+                  <dd className="num mt-1.5 font-display text-[19px] font-bold whitespace-nowrap text-hero-ink sm:mt-2 sm:text-3xl xl:text-4xl">
                     30·30·40
                   </dd>
                   <p className="mt-1.5 hidden text-[13px] text-hero-ink-muted sm:block sm:text-sm">
@@ -218,11 +218,11 @@ export default function HomePage() {
                   </p>
                 </div>
                 <div>
-                  <dt className="text-sm font-medium text-hero-ink-caption sm:text-[15px]">
+                  <dt className="text-xs font-medium text-hero-ink-caption sm:text-[15px]">
                     免登录即刻开跑
                   </dt>
-                  <dd className="num mt-2 font-display text-2xl font-bold text-hero-ink sm:text-3xl xl:text-4xl">
-                    15 轮 <span className="text-sm font-semibold text-hero-dot-2 sm:text-base">真 AI</span>
+                  <dd className="num mt-1.5 font-display text-[19px] font-bold whitespace-nowrap text-hero-ink sm:mt-2 sm:text-3xl xl:text-4xl">
+                    15 轮 <span className="text-xs font-semibold text-hero-dot-2 sm:text-base">真 AI</span>
                   </dd>
                   <p className="mt-1.5 hidden text-[13px] text-hero-ink-muted sm:block sm:text-sm">
                     定级测验与沙盒零消耗
@@ -232,10 +232,10 @@ export default function HomePage() {
             </div>
 
             {/* 右侧：外置字体立牌「苏格拉底启发」+ 每一栏右上角不遮挡文字的渐变艺术序号 */}
-            <figure className="matu-enter matu-hero-parallax relative flex min-w-0 flex-col pt-3 sm:pt-4">
+            <figure className="matu-enter matu-hero-parallax relative flex min-w-0 flex-col pt-6 sm:pt-5">
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-2 right-6 z-20 flex flex-col items-end select-none sm:-top-3 sm:right-9"
+                className="pointer-events-none absolute -top-3.5 right-5 z-20 flex flex-col items-end select-none sm:-top-4 sm:right-9"
               >
                 <span className="font-display text-[1.75rem] leading-none font-extrabold tracking-[-0.03em] text-hero-ink drop-shadow-[0_6px_18px_rgba(10,22,58,0.68)] sm:text-[2.25rem] xl:text-[2.65rem]">
                   苏格拉底启发
@@ -346,7 +346,7 @@ export default function HomePage() {
         />
         <PageContainer
           width="fluid"
-          className="flex flex-1 flex-col justify-center gap-6 py-12 sm:py-16 lg:py-14 xl:gap-8 xl:py-16"
+          className="flex flex-1 flex-col justify-center gap-6 py-10 sm:py-14 lg:py-8 xl:gap-7 xl:py-12"
         >
           <Reveal variant="up" delayMs={40}>
             <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
@@ -461,14 +461,14 @@ export default function HomePage() {
                     variant={index === 0 ? "left" : index === 2 ? "right" : "up"}
                     className="flex flex-1 flex-col"
                   >
-                    <div className="matu-glass-strong group/card relative flex flex-1 flex-col justify-between overflow-hidden rounded-3xl border border-line/90 p-7 shadow-card transition-[border-color,box-shadow,transform] duration-300 hover:border-brand/45 hover:shadow-elevated motion-safe:hover:-translate-y-0.5 sm:p-8 xl:p-10">
+                    <div className="matu-glass-strong group/card relative flex flex-1 flex-col justify-between overflow-hidden rounded-3xl border border-line/90 p-6 shadow-card transition-[border-color,box-shadow,transform] duration-300 hover:border-brand/45 hover:shadow-elevated motion-safe:hover:-translate-y-0.5 sm:p-8 xl:p-10">
                       <div
                         aria-hidden="true"
                         className={`pointer-events-none absolute inset-0 -z-10 bg-gradient-to-bl ${glowClass}`}
                       />
                       <span
                         aria-hidden="true"
-                        className="num pointer-events-none absolute -top-2 right-5 bg-gradient-to-b from-brand/24 via-ink/10 to-transparent bg-clip-text font-display text-[7.5rem] leading-[0.88] font-bold tracking-tighter text-transparent select-none sm:text-[8.5rem] xl:text-[10.5rem]"
+                        className="num pointer-events-none absolute -top-2 right-5 bg-gradient-to-b from-brand/24 via-ink/10 to-transparent bg-clip-text font-display text-[5.5rem] leading-[0.88] font-bold tracking-tighter text-transparent select-none sm:text-[8.5rem] xl:text-[10.5rem]"
                       >
                         {step}
                       </span>

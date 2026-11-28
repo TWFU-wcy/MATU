@@ -88,9 +88,9 @@ export function HeroInteractiveTrial({ className }: { className?: string }) {
         </span>
       </div>
 
-      {/* 在宽栏舞台中 1280px+ 采用左右均衡双栏并纵向撑满容器高度 */}
-      <div className="grid flex-1 divide-y divide-line/80 xl:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] xl:divide-x xl:divide-y-0">
-        <div className="flex flex-col justify-between space-y-6 p-6 sm:p-8 xl:p-10">
+      {/* 桌面端（1024px+）即启用左右双栏确保 16:9 笔记本短屏高度下完整入画；移动与平板垂直流式排布 */}
+      <div className="grid flex-1 divide-y divide-line/80 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:divide-x lg:divide-y-0">
+        <div className="flex flex-col justify-between space-y-5 p-5 sm:p-7 xl:p-9">
           <div>
             <span className="text-sm font-semibold tracking-wide text-brand-ink">
               SQL 高频易错 · LEFT JOIN 与筛选时机
@@ -142,7 +142,7 @@ export function HeroInteractiveTrial({ className }: { className?: string }) {
           </div>
         </div>
 
-        <div aria-live="polite" className="flex flex-col justify-center bg-surface-muted/25 p-6 sm:p-8 xl:p-10">
+        <div aria-live="polite" className="flex flex-col justify-center bg-surface-muted/25 p-5 sm:p-7 xl:p-9">
           {!active ? (
             <div className="flex h-full flex-col justify-between gap-6 py-2">
               <div>
