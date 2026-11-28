@@ -7,8 +7,8 @@ colors:
   surface-mist: "#f2f5fb"
   surface-sunken: "#e1e7f2"
   ink-primary: "#15191f"
-  ink-muted: "#464f5e"
-  ink-subtle: "#5f697a"
+  ink-muted: "#3c4452"
+  ink-subtle: "#4e5869"
   line-hairline: "#c2cde0"
   line-strong: "#7d8ba3"
   cobalt-brand: "#1e4be0"
@@ -16,9 +16,9 @@ colors:
   cobalt-soft: "#eef1fb"
   cobalt-line: "#c8d3f4"
   cobalt-ink: "#1a3fc4"
-  hero-abyss: "#101a2c"
-  hero-abyss-end: "#182749"
-  hero-panel: "#192640"
+  hero-paper: "#e7eef9"
+  hero-paper-end: "#dde7f7"
+  hero-panel: "#ffffff"
   emerald-success: "#0d6f50"
   emerald-soft: "#e8f4ef"
   amber-warning: "#85500a"
@@ -109,7 +109,7 @@ components:
 
 # Design System: 码途 MATU
 
-> **Baseline note (Scan Mode):** Tokens and component measurements below record the current extracted baseline from `src/app/globals.css` and `src/components/`. Planned Stage 1–5 refinements (such as deepening `--matu-ink-subtle` for strict WCAG AA on tinted glass and unifying the light-mode home hero onto the paper-ink navy palette) are tracked in **Do's and Don'ts** and will be carbonized into refreshed tokens at Stage 6.
+> **Carbonized Specification:** Reflects the final Stage 1–5 implemented tokens and components across `src/app/globals.css` and `src/components/`.
 
 ## Overview
 
@@ -149,10 +149,10 @@ A disciplined cobalt-on-mist-paper palette in light mode that inverts to luminou
 - **Mist Paper Canvas** (`#e9eef6` light / `#080b12` dark): Root page canvas (`--matu-canvas`) beneath glass surfaces and ambient glows.
 - **Pure / Frosted Surface** (`#ffffff` light / `#141a28` dark): Base surface color mixed at `76%–82%` opacity for `.matu-glass` and `.matu-glass-strong` cards, solid for inputs and dialogs.
 - **Muted & Sunken Surfaces** (`#f2f5fb` / `#e1e7f2` light; `#192133` / `#0d121d` dark): Tab tracks, subtle chip fills, disabled inputs, and progress bar tracks.
-- **Ink Scale** (`#15191f` primary, `#464f5e` muted, `#5f697a` subtle in light; `#e8ebf2`, `#b6bdcb`, `#9aa3b2` in dark): Primary headings/body, secondary descriptions, and technical eyebrows/captions.
+- **Ink Scale** (`#15191f` primary, `#3c4452` muted, `#4e5869` subtle in light; `#e8ebf2`, `#b6bdcb`, `#9aa3b2` in dark): Primary headings/body, secondary descriptions, and technical eyebrows/captions (achieving `≥ 5.6:1` WCAG AA contrast even over tinted glass).
 - **Hairline & Strong Lines** (`#c2cde0` / `#7d8ba3` light; `#32405a` / `#62728f` dark): `1px` structural dividers, card borders, and form input strokes.
-- **IDE Code Surface** (`#14181f` bg / `#d8e2f1` ink / `#2b3240` line in light; `#0e1219` bg in dark): Always-dark fenced code blocks (`SqlCodeBlock`) and CodeMirror sandbox container.
-- **Current Hero Dark Slate** (`#101a2c` → `#182749` bg / `#192640` panel / `#f7f7ff` ink): Currently applied to the landing Hero in both themes (flagged for Stage 1/2 light-mode unification).
+- **IDE Code Surface** (`#14181f` bg / `#d8e2f1` ink / `#2b3240` line in light; `#0e1219` bg in dark): Always-dark fenced code blocks (`SqlCodeBlock`) and full-height CodeMirror dark canvas.
+- **Dual-Mode Hero Surfaces** (`#e7eef9` → `#dde7f7` bg / `#ffffff` panel / `#15191f` ink in light; `#101a2c` → `#182749` bg / `#192640` panel / `#f7f7ff` ink in dark): Paper-ink blue light Hero harmonizes with the page canvas while dark mode retains the deep IDE slate Hero.
 
 ### Named Rules
 **The Single-Source Token Rule.** All color values live exclusively in `:root` / `[data-theme="dark"]` inside `src/app/globals.css` and are mapped through `@theme inline`; feature components consume semantic classes (`bg-surface`, `text-ink-muted`, `border-brand-line`), never raw hex values.
@@ -178,10 +178,10 @@ A disciplined cobalt-on-mist-paper palette in light mode that inverts to luminou
 
 ## Layout
 
-Fluid centered containers scale by surface density: `narrow` (`72rem` / `max-w-6xl`), `default` (`82rem`), `wide` (`96rem`) for landing/setup/review, and `workbench` (`100rem`) for `/learn`, with consistent horizontal gutters (`16px` mobile, `24px` `sm`, `40px` `lg`, `48px` `xl`).
+Fluid centered containers scale by surface density: `compact` (`48rem` / `max-w-3xl`) for `/review`, `narrow` (`72rem` / `max-w-6xl`), `default` (`82rem`), `wide` (`96rem`) for landing and `/setup`, and `workbench` (`100rem`) for `/learn`, with consistent horizontal gutters (`16px` mobile, `24px` `sm`, `40px` `lg`, `48px` `xl`).
 
 - **Sticky Adaptive Navigation:** Top bar height is `--nav-h: 69px` (`4.3125rem`) on desktop; on mobile (`< md`), a 4-item bottom nav row appends inside `<header>`, auto-hiding on scroll down (`> 8px` delta past `48px`) and reappearing on scroll up or focus.
-- **Responsive Grids:** Landing Hero uses an asymmetric `0.96fr / 1.04fr` (`lg`) to `0.9fr / 1.1fr` (`xl`) split; `/learn` adapts between mobile single-pane switching (`chat` / `code` / `tree`) and desktop multi-pane layout (`KnowledgeTreePane` sidebar + `SocraticChatPane` + collapsible `CodeSandboxPanel`).
+- **Responsive Grids:** Landing Hero uses an asymmetric `0.96fr / 1.04fr` (`lg`) to `0.9fr / 1.1fr` (`xl`) split; `/learn` adapts between mobile viewport-locked single-pane switching (`chat` / `code` / `tree`), `lg` (`1024–1279px`) side-by-side chat + sandbox with a slide-over curriculum drawer, and `xl+` persistent 3-pane layout.
 - **Scroll Safety:** `overflow-x: clip` on `html` and `body` prevents horizontal blowout without breaking `position: sticky`; anchor links apply `scroll-padding-top: calc(var(--nav-h) + 1rem)` at `md+`.
 
 ## Elevation & Depth
@@ -250,19 +250,17 @@ Compact pill (`999px`) and chip (`6px`) indicators conveying status via paired c
 
 ## Do's and Don'ts
 
-> Includes both baseline invariants and the **5 confirmed Stage 1–5 redesign guardrails** to enforce across upcoming slices.
-
 ### Do:
 - **Do** keep every color, radius, and easing curve bound to semantic tokens in `src/app/globals.css` (`bg-surface`, `text-ink`, `rounded-card`, `--ease-enter`).
 - **Do** preserve `-webkit-backdrop-filter` before `backdrop-filter` on all glass surface rules so Tailwind v4 / LightningCSS retains blur in production builds.
-- **Do** meet WCAG 2.2 AA (`≥ 4.5:1` text contrast, deepening `--matu-ink-subtle` from `#5f697a` in Stage 1) and enforce `≥ 40–44px` interactive touch targets (`min-h-10` / `min-h-11`) on mobile (`390×844`).
-- **Do** unify the light-mode landing Hero onto the `纸感墨蓝` palette while preserving the deep slate IDE Hero exclusively for `[data-theme="dark"]` (Stage 1–2).
-- **Do** retain frosted glass layering on `/learn` while disabling mouse-repelling particle animation in the active workbench, keeping only a subtle static backdrop texture (Stage 1 / Stage 4).
+- **Do** meet WCAG 2.2 AA (`≥ 4.5:1` text contrast via `--matu-ink-subtle: #4e5869` / `--matu-ink-muted: #3c4452`) and enforce `≥ 40–44px` interactive touch targets (`min-h-10` / `min-h-11`) on mobile (`390×844`).
+- **Do** keep the light-mode landing Hero unified onto the `纸感墨蓝` palette while preserving the deep slate IDE Hero exclusively for `[data-theme="dark"]`.
+- **Do** retain frosted glass layering on `/learn` while keeping mouse-repelling particle animation disabled in the active workbench, preserving a calm static backdrop texture.
 - **Do** protect learner-written inputs (rationales in `/setup`, code drafts in `/learn`, review drafts in `/review`) against silent overwrite from simulation/demo buttons and provide undo or confirmation guards.
 
 ### Don't:
 - **Don't** stack bordered cards inside bordered cards (`nested-cards`) or use thick colored left borders (`border-l-4`, `side-tab`) for callout emphasis; use hairline dividers or soft tonal washes instead.
 - **Don't** stack square icon tiles above headings (`icon-tile-stack`) in empty states or narrow columns; keep icons inline with titles when space is constrained.
-- **Don't** expose internal diagnostic jargon (`Tier 1/2`, raw `mistake_key` slugs, raw `403 mastered` codes) directly in student-facing copy; translate into clear, encouraging Chinese guidance.
+- **Don't** expose internal diagnostic jargon (`Tier 1/2/3`, raw `mistake_key` slugs, raw `403 mastered` codes) directly in student-facing copy; translate into clear, encouraging Chinese guidance.
 - **Don't** show unrequested commercial-scope UI (login gates, subscriptions, multi-tenant branding) or hardcode secrets in client-bundled files.
-- **Don't** allow floating scroll buttons or corner badges to cover mobile footer links, primary action buttons, or card copy (`pb-14` / `pr-32` safe clearances).
+- **Don't** allow floating scroll buttons or corner badges to cover mobile footer links, primary action buttons, or card copy (`pb-16` / `pr-36` safe clearances).

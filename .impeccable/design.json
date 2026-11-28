@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-28T04:55:00+08:00",
+  "generatedAt": "2026-11-28T12:00:00+08:00",
   "title": "Design System: 码途 MATU",
   "extensions": {
     "colorMeta": {
@@ -37,14 +37,14 @@
       "ink-muted": {
         "role": "neutral",
         "displayName": "Muted Slate Ink",
-        "canonical": "#464f5e",
-        "tonalRamp": ["#15191f", "#2b3342", "#464f5e", "#5f697a", "#7f8a9c", "#a6b0c0", "#d1d7e2", "#eef1f6"]
+        "canonical": "#3c4452",
+        "tonalRamp": ["#15191f", "#272e3a", "#3c4452", "#4e5869", "#748094", "#9fa9ba", "#cdd4e0", "#eef1f6"]
       },
       "ink-subtle": {
         "role": "neutral",
         "displayName": "Subtle Caption Ink",
-        "canonical": "#5f697a",
-        "tonalRamp": ["#15191f", "#2d3544", "#464f5e", "#5f697a", "#7d8899", "#a3adbd", "#cfd6e3", "#edf1f7"]
+        "canonical": "#4e5869",
+        "tonalRamp": ["#15191f", "#2a313d", "#3c4452", "#4e5869", "#707b8d", "#9aa4b5", "#cad2df", "#edf1f7"]
       },
       "line-hairline": {
         "role": "neutral",
@@ -88,23 +88,23 @@
         "canonical": "#1a3fc4",
         "tonalRamp": ["#0a184f", "#132e94", "#1a3fc4", "#375cd9", "#6081ea", "#94acf6", "#c6d3fa", "#edf1fd"]
       },
-      "hero-abyss": {
+      "hero-paper": {
         "role": "neutral",
-        "displayName": "Hero Abyss Slate",
-        "canonical": "#101a2c",
-        "tonalRamp": ["#080d17", "#101a2c", "#192640", "#293b5e", "#415577", "#697fa3", "#a2b4d1", "#dce5f5"]
+        "displayName": "Hero Paper Blue",
+        "canonical": "#e7eef9",
+        "tonalRamp": ["#101a2c", "#192640", "#364050", "#5f708f", "#92a4c4", "#c2cde0", "#dde7f7", "#e7eef9"]
       },
-      "hero-abyss-end": {
+      "hero-paper-end": {
         "role": "neutral",
-        "displayName": "Hero Abyss Gradient End",
-        "canonical": "#182749",
-        "tonalRamp": ["#0a1122", "#121d38", "#182749", "#283c6b", "#41588d", "#6c82b5", "#a3b5db", "#dee6f7"]
+        "displayName": "Hero Paper Gradient End",
+        "canonical": "#dde7f7",
+        "tonalRamp": ["#101a2c", "#182749", "#34415c", "#5d6f91", "#8ea1c2", "#bcc9e0", "#d5e0f4", "#dde7f7"]
       },
       "hero-panel": {
         "role": "neutral",
-        "displayName": "Hero Panel Slate",
-        "canonical": "#192640",
-        "tonalRamp": ["#0b121f", "#141f36", "#192640", "#293c5e", "#435980", "#6c82a8", "#a4b6d4", "#dfe7f5"]
+        "displayName": "Hero Paper Panel",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#15191f", "#283244", "#464f5e", "#6b7689", "#9aa3b2", "#cbd3e2", "#eef3fc", "#ffffff"]
       },
       "emerald-success": {
         "role": "tertiary",
@@ -322,17 +322,17 @@
     "dos": [
       "Do keep every color, radius, and easing curve bound to semantic tokens in src/app/globals.css (bg-surface, text-ink, rounded-card, --ease-enter).",
       "Do preserve -webkit-backdrop-filter before backdrop-filter on all glass surface rules so Tailwind v4 / LightningCSS retains blur in production builds.",
-      "Do meet WCAG 2.2 AA (>= 4.5:1 text contrast, deepening --matu-ink-subtle from #5f697a in Stage 1) and enforce >= 40-44px interactive touch targets (min-h-10 / min-h-11) on mobile (390x844).",
-      "Do unify the light-mode landing Hero onto the 纸感墨蓝 palette while preserving the deep slate IDE Hero exclusively for [data-theme=\"dark\"] (Stage 1-2).",
-      "Do retain frosted glass layering on /learn while disabling mouse-repelling particle animation in the active workbench, keeping only a subtle static backdrop texture (Stage 1 / Stage 4).",
+      "Do meet WCAG 2.2 AA (>= 4.5:1 text contrast via --matu-ink-subtle: #4e5869 / --matu-ink-muted: #3c4452) and enforce >= 40-44px interactive touch targets (min-h-10 / min-h-11) on mobile (390x844).",
+      "Do keep the light-mode landing Hero unified onto the 纸感墨蓝 palette while preserving the deep slate IDE Hero exclusively for [data-theme=\"dark\"].",
+      "Do retain frosted glass layering on /learn while keeping mouse-repelling particle animation disabled in the active workbench, preserving a calm static backdrop texture.",
       "Do protect learner-written inputs (rationales in /setup, code drafts in /learn, review drafts in /review) against silent overwrite from simulation/demo buttons and provide undo or confirmation guards."
     ],
     "donts": [
       "Don't stack bordered cards inside bordered cards (nested-cards) or use thick colored left borders (border-l-4, side-tab) for callout emphasis; use hairline dividers or soft tonal washes instead.",
       "Don't stack square icon tiles above headings (icon-tile-stack) in empty states or narrow columns; keep icons inline with titles when space is constrained.",
-      "Don't expose internal diagnostic jargon (Tier 1/2, raw mistake_key slugs, raw 403 mastered codes) directly in student-facing copy; translate into clear, encouraging Chinese guidance.",
+      "Don't expose internal diagnostic jargon (Tier 1/2/3, raw mistake_key slugs, raw 403 mastered codes) directly in student-facing copy; translate into clear, encouraging Chinese guidance.",
       "Don't show unrequested commercial-scope UI (login gates, subscriptions, multi-tenant branding) or hardcode secrets in client-bundled files.",
-      "Don't allow floating scroll buttons or corner badges to cover mobile footer links, primary action buttons, or card copy (pb-14 / pr-32 safe clearances)."
+      "Don't allow floating scroll buttons or corner badges to cover mobile footer links, primary action buttons, or card copy (pb-16 / pr-36 safe clearances)."
     ]
   }
 }
