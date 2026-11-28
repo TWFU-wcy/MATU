@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  buildGenerateRoadmapPrompts,
   shuffleQuizOptions,
   validateAndNormalizeRoadmap,
   validateGeneratedQuiz,
@@ -380,5 +381,41 @@ describe("validateAndNormalizeRoadmap", () => {
       assert.equal(resCustom.value.nodeProgress.SQL03.status, "locked");
       assert.doesNotMatch(resCustom.value.diagnosisSummary, /将 SQL03 与 SQL06 标为已掌握/);
     }
+  });
+});
+
+describe("buildGenerateRoadmapPrompts difficulty gradient", () => {
+  const baseQuizAnswers = [
+    {
+      questionId: "q-concept-1",
+      checkType: "concept" as const,
+      prompt: "变量是什么？",
+      userAnswer: "不太清楚，可能是存东西的盒子。",
+    },
+  ];
+
+  it("mandates a zero-base first chapter and monotonic per-chapter difficulty ramp", () => {
+    const { system, user } = buildGenerateRoadmapPrompts({
+      domainTitle: "Python 编程",
+      quizAnswers: baseQuizAnswers,
+    });
+    assert.match(system, /零基础入门章/);
+    assert.match(system, /难度与深度逐章严格递增/);
+    assert.match(system, /由易到难/);
+    assert.match(system, /仍按零基础编写/);
+    assert.match(system, /第一章 starterCode 为 3~6 行/);
+    assert.match(user, /Python 编程/);
+    assert.match(user, /变量是什么？/);
+  });
+
+  it("marks SQL01 as the zero-base entry chapter for the preset SQL track", () => {
+    const { system } = buildGenerateRoadmapPrompts({
+      domainId: "sql",
+      domainTitle: "SQL 与关系数据库",
+      sandboxMode: "sql",
+      quizAnswers: baseQuizAnswers,
+    });
+    assert.match(system, /SQL01 是零基础入门章/);
+    assert.match(system, /students\(student_no/);
   });
 });
