@@ -13,9 +13,17 @@ import {
 } from "lucide-react";
 import { HeroInteractiveTrial } from "@/components/home/HeroInteractiveTrial";
 import { HomeFinalCta } from "@/components/home/HomeFinalCta";
+import { HomeScrollOrchestrator, type HomeStageMeta } from "@/components/home/HomeScrollStage";
 import { ButtonLink } from "@/components/ui/Button";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { Reveal } from "@/components/ui/Reveal";
+
+const HOME_STAGES: readonly HomeStageMeta[] = [
+  { id: "stage-hero", code: "01", label: "领航" },
+  { id: "stage-try", code: "02", label: "体验" },
+  { id: "stage-method", code: "03", label: "方法" },
+  { id: "stage-start", code: "04", label: "起航" },
+];
 
 const SOCRATIC_PILLARS = [
   {
@@ -78,9 +86,12 @@ const DISCIPLINE_TAGS = [
 
 export default function HomePage() {
   return (
-    <>
+    <HomeScrollOrchestrator stages={HOME_STAGES}>
+      {/* 第 1 屏：领航主舞台（全视口高度，底部柔光衔接无硬分割线） */}
       <section
-        className="relative isolate overflow-hidden bg-hero-bg text-hero-ink"
+        id="stage-hero"
+        data-home-stage="0"
+        className="relative isolate flex items-center overflow-hidden bg-hero-bg text-hero-ink shadow-[0_24px_60px_-28px_rgba(12,24,58,0.45)] lg:min-h-[calc(100svh-var(--nav-h))]"
         aria-labelledby="home-heading"
       >
         <div
@@ -94,7 +105,7 @@ export default function HomePage() {
 
         <PageContainer
           width="wide"
-          className="grid items-center gap-8 py-8 sm:gap-10 sm:py-12 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)] lg:gap-10 lg:py-12 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] xl:gap-14 xl:py-14"
+          className="grid items-center gap-8 py-10 sm:gap-10 sm:py-12 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)] lg:gap-12 lg:py-10 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] xl:gap-16 xl:py-12"
         >
           <div className="matu-hero-stagger min-w-0">
             <div className="mb-4 inline-flex max-w-full items-center gap-2 rounded-pill border border-hero-line/80 bg-hero-panel/85 px-3.5 py-1 text-xs font-semibold tracking-wide text-hero-ink-accent shadow-xs">
@@ -156,8 +167,8 @@ export default function HomePage() {
             </dl>
           </div>
 
-          {/* 右侧：大气舒展的「普通 AI vs 码途启发式追问」对比窗 */}
-          <figure className="matu-enter min-w-0 overflow-hidden rounded-2xl border border-hero-line bg-hero-panel/95 shadow-elevated transition-[border-color] duration-300 hover:border-hero-ink-accent/60 dark:shadow-[0_28px_68px_-22px_#060c1a]">
+          {/* 右侧：大气舒展的「普通 AI vs 码途启发式追问」对比窗（含滚动纵深视差） */}
+          <figure className="matu-enter matu-hero-parallax min-w-0 overflow-hidden rounded-2xl border border-hero-line bg-hero-panel/95 shadow-elevated transition-[border-color] duration-300 hover:border-hero-ink-accent/60 dark:shadow-[0_28px_68px_-22px_#060c1a]">
             <figcaption className="flex items-center justify-between gap-3 border-b border-hero-line-soft bg-hero-bg/55 px-6 py-4 sm:px-7 sm:py-4.5">
               <span className="inline-flex items-center gap-2.5 font-display text-[15px] font-bold text-hero-ink sm:text-base">
                 <MessageCircleQuestion aria-hidden="true" className="size-5 shrink-0 text-hero-dot-1" />
@@ -230,128 +241,161 @@ export default function HomePage() {
         </PageContainer>
       </section>
 
-      {/* 第 2 屏：上方三栏特点卡 + 下方横向苏格拉底 10 秒现场体验 */}
+      {/* 第 2 屏：无界启发体验舞台（上方三栏特性 + 下方 10 秒现场体验，柔光晕过渡无分割线） */}
       <section
+        id="stage-try"
+        data-home-stage="1"
         aria-labelledby="try-heading"
-        className="border-b border-line/80 bg-surface-muted/25"
+        className="relative isolate flex items-center lg:min-h-[calc(100svh-var(--nav-h))]"
       >
-        <PageContainer width="wide" className="py-10 sm:py-14 lg:py-16">
-          <Reveal>
-            <h2
-              id="try-heading"
-              className="font-display text-[clamp(1.65rem,3.2vw,2.45rem)] leading-tight font-bold tracking-[-0.035em] text-ink"
-            >
-              苏格拉底式追问，如何让你真正学会？
-            </h2>
-          </Reveal>
-
-          <ul className="mt-7 grid gap-4 md:grid-cols-3 md:gap-5">
-            {SOCRATIC_PILLARS.map(({ title, description, icon: Icon, toneClass }, idx) => (
-              <li key={title} className="h-full">
-                <Reveal delayMs={idx * 70} className="h-full">
-                  <div className="matu-glass-strong flex h-full items-start gap-4 rounded-panel border border-line/90 p-5 shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand-line hover:shadow-elevated motion-safe:hover:-translate-y-0.5 sm:p-6">
-                    <span
-                      className={`mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl border ${toneClass}`}
-                    >
-                      <Icon aria-hidden="true" className="size-5" />
-                    </span>
-                    <div className="min-w-0">
-                      <h3 className="font-display text-base font-bold text-ink">{title}</h3>
-                      <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{description}</p>
-                    </div>
-                  </div>
-                </Reveal>
-              </li>
-            ))}
-          </ul>
-
-          {/* 锚点直接落在实际的「10 秒现场体验」横向交互卡外层 */}
-          <div id="try-socratic" className="mt-6 scroll-mt-nav sm:mt-8">
-            <Reveal delayMs={90}>
-              <HeroInteractiveTrial />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_70%_32%_at_50%_0%,color-mix(in_oklab,var(--matu-hero-bg-end)_12%,transparent)_0%,transparent_100%),radial-gradient(ellipse_52%_48%_at_14%_56%,color-mix(in_oklab,var(--matu-accent-teal)_11%,transparent)_0%,transparent_72%)]"
+        />
+        <div className="matu-stage-inner w-full">
+          <PageContainer width="wide" className="py-12 sm:py-16 lg:py-8 xl:py-12">
+            <Reveal>
+              <h2
+                id="try-heading"
+                className="font-display text-[clamp(1.7rem,3.3vw,2.55rem)] leading-tight font-bold tracking-[-0.035em] text-ink"
+              >
+                苏格拉底式追问，如何让你真正学会？
+              </h2>
             </Reveal>
-          </div>
-        </PageContainer>
-      </section>
 
-      {/* 第 3 屏：三步闭环 + 14 大学科标签带 */}
-      <section id="method" aria-labelledby="method-heading" className="scroll-mt-nav border-b border-line">
-        <PageContainer width="wide" className="py-10 sm:py-14 lg:py-16">
-          <Reveal>
-            <h2
-              id="method-heading"
-              className="font-display text-[clamp(1.65rem,3.2vw,2.45rem)] leading-tight font-bold tracking-[-0.035em] text-ink"
-            >
-              三步跑通“定级 → 追问 → 清零盲区”
-            </h2>
-          </Reveal>
-
-          <ol className="mt-7 grid items-stretch gap-4 md:grid-cols-3 md:gap-5">
-            {LEARNING_STEPS.map(({ step, title, description, icon: Icon }, index) => (
-              <li key={title} className="h-full">
-                <Reveal delayMs={index * 70} className="h-full">
-                  <div className="matu-glass-strong group/card flex h-full flex-col rounded-panel border border-line/90 p-5 shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand/45 hover:shadow-elevated motion-safe:hover:-translate-y-0.5 sm:p-6">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="flex size-10 items-center justify-center rounded-xl border border-line bg-surface-muted/85 text-ink-muted transition-colors duration-200 group-hover/card:border-brand-line group-hover/card:bg-brand-soft group-hover/card:text-brand-ink">
+            <ul className="mt-6 grid gap-4 md:grid-cols-3 md:gap-5 xl:mt-7">
+              {SOCRATIC_PILLARS.map(({ title, description, icon: Icon, toneClass }, idx) => (
+                <li key={title} className="h-full">
+                  <Reveal delayMs={idx * 70} className="h-full">
+                    <div className="matu-glass-strong flex h-full items-start gap-4 rounded-panel border border-line/90 p-5 shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand-line hover:shadow-elevated motion-safe:hover:-translate-y-0.5 sm:p-6">
+                      <span
+                        className={`mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl border ${toneClass}`}
+                      >
                         <Icon aria-hidden="true" className="size-5" />
                       </span>
-                      <span className="num rounded-pill border border-line/85 bg-surface-muted/70 px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-ink-subtle">
-                        STEP {step}
-                      </span>
+                      <div className="min-w-0">
+                        <h3 className="font-display text-base font-bold text-ink">{title}</h3>
+                        <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{description}</p>
+                      </div>
                     </div>
-                    <h3 className="mt-4 font-display text-base font-bold tracking-tight text-ink sm:text-[17px]">
-                      {title}
-                    </h3>
-                    <p className="mt-1.5 flex-1 text-sm leading-relaxed text-ink-muted">
-                      {description}
-                    </p>
-                  </div>
-                </Reveal>
-              </li>
-            ))}
-          </ol>
-
-          <Reveal delayMs={40}>
-            <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line/75 pt-5">
-              <span className="mr-1 text-xs font-semibold text-ink-subtle">
-                已覆盖 14 大计算机学科（+ 任意自定义）：
-              </span>
-              {DISCIPLINE_TAGS.map((tag) => (
-                <Link
-                  key={tag}
-                  href="/setup"
-                  prefetch={false}
-                  className="inline-flex min-h-7 items-center rounded-pill border border-line/85 bg-surface/80 px-2.5 py-0.5 text-xs font-medium text-ink-muted transition-colors hover:border-brand-line hover:bg-brand-soft hover:text-brand-ink"
-                >
-                  {tag}
-                </Link>
+                  </Reveal>
+                </li>
               ))}
+            </ul>
+
+            {/* 锚点直接落在实际的「10 秒现场体验」横向交互卡外层 */}
+            <div id="try-socratic" className="mt-6 scroll-mt-nav xl:mt-7">
+              <Reveal delayMs={90}>
+                <HeroInteractiveTrial />
+              </Reveal>
             </div>
-          </Reveal>
-        </PageContainer>
+          </PageContainer>
+        </div>
       </section>
 
-      {/* 第 4 屏：极简行动收口 */}
-      <section aria-labelledby="start-heading">
-        <PageContainer width="wide" className="py-10 sm:py-14">
-          <Reveal>
-            <div className="matu-glass-strong flex flex-col items-start justify-between gap-5 rounded-2xl border border-line/90 p-6 shadow-card sm:flex-row sm:items-center sm:p-8">
-              <div>
-                <h2
-                  id="start-heading"
-                  className="font-display text-xl font-bold tracking-tight text-ink sm:text-2xl"
-                >
-                  准备好开始你的专属学习路线了吗？
-                </h2>
-                <p className="mt-1.5 text-sm text-ink-muted">
-                  14 大主流学科或任意自定义方向，免登录即赠 15 轮真实 AI 对话。
-                </p>
+      {/* 第 3 屏：无界方法闭环舞台（三步卡片 + 14 大学科标签矩阵，无分割线） */}
+      <section
+        id="method"
+        data-home-stage="2"
+        aria-labelledby="method-heading"
+        className="relative isolate flex scroll-mt-nav items-center lg:min-h-[calc(100svh-var(--nav-h))]"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_55%_48%_at_84%_52%,color-mix(in_oklab,var(--matu-accent-violet)_11%,transparent)_0%,transparent_72%)]"
+        />
+        <div className="matu-stage-inner w-full">
+          <PageContainer width="wide" className="py-12 sm:py-16 lg:py-12 xl:py-16">
+            <Reveal>
+              <h2
+                id="method-heading"
+                className="font-display text-[clamp(1.75rem,3.4vw,2.65rem)] leading-tight font-bold tracking-[-0.035em] text-ink"
+              >
+                三步跑通“定级 → 追问 → 清零盲区”
+              </h2>
+            </Reveal>
+
+            <ol className="mt-8 grid items-stretch gap-5 md:grid-cols-3 md:gap-6">
+              {LEARNING_STEPS.map(({ step, title, description, icon: Icon }, index) => (
+                <li key={title} className="h-full">
+                  <Reveal delayMs={index * 80} className="h-full">
+                    <div className="matu-glass-strong group/card flex h-full flex-col rounded-panel border border-line/90 p-6 shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand/45 hover:shadow-elevated motion-safe:hover:-translate-y-0.5 sm:p-7">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="flex size-11 items-center justify-center rounded-xl border border-line bg-surface-muted/85 text-ink-muted transition-colors duration-200 group-hover/card:border-brand-line group-hover/card:bg-brand-soft group-hover/card:text-brand-ink">
+                          <Icon aria-hidden="true" className="size-5.5" />
+                        </span>
+                        <span className="num rounded-pill border border-line/85 bg-surface-muted/70 px-3 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-ink-subtle">
+                          STEP {step}
+                        </span>
+                      </div>
+                      <h3 className="mt-5 font-display text-lg font-bold tracking-tight text-ink">
+                        {title}
+                      </h3>
+                      <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-muted">
+                        {description}
+                      </p>
+                    </div>
+                  </Reveal>
+                </li>
+              ))}
+            </ol>
+
+            <Reveal delayMs={60}>
+              <div className="mt-9 flex flex-wrap items-center gap-2.5 sm:mt-11">
+                <span className="mr-1.5 text-xs font-semibold text-ink-subtle sm:text-[13px]">
+                  已覆盖 14 大计算机学科（+ 任意自定义）：
+                </span>
+                {DISCIPLINE_TAGS.map((tag) => (
+                  <Link
+                    key={tag}
+                    href="/setup"
+                    prefetch={false}
+                    className="inline-flex min-h-8 items-center rounded-pill border border-line/85 bg-surface/85 px-3 py-1 text-xs font-medium text-ink-muted transition-colors hover:border-brand-line hover:bg-brand-soft hover:text-brand-ink sm:text-[13px]"
+                  >
+                    {tag}
+                  </Link>
+                ))}
               </div>
-              <HomeFinalCta />
-            </div>
-          </Reveal>
-        </PageContainer>
+            </Reveal>
+          </PageContainer>
+        </div>
       </section>
-    </>
+
+      {/* 第 4 屏：聚光收口舞台（与 Footer 合并填满第 4 屏视口高度，不留多余尾屏） */}
+      <section
+        id="stage-start"
+        data-home-stage="3"
+        aria-labelledby="start-heading"
+        className="relative isolate flex items-center lg:min-h-[calc(100svh-var(--nav-h)-4.75rem)]"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_62%_56%_at_50%_50%,color-mix(in_oklab,var(--matu-brand)_14%,transparent)_0%,transparent_72%)]"
+        />
+        <div className="matu-stage-inner w-full">
+          <PageContainer width="wide" className="py-12 sm:py-16 lg:py-12">
+            <Reveal>
+              <div className="matu-glass-strong flex flex-col items-start justify-between gap-7 rounded-3xl border border-line/90 p-7 shadow-elevated sm:p-10 lg:flex-row lg:items-center lg:p-12">
+                <div className="max-w-2xl">
+                  <p className="font-mono text-xs font-semibold tracking-[0.16em] text-brand-ink uppercase">
+                    READY TO START
+                  </p>
+                  <h2
+                    id="start-heading"
+                    className="mt-2 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl"
+                  >
+                    准备好开始你的专属学习路线了吗？
+                  </h2>
+                  <p className="mt-2.5 text-sm leading-relaxed text-ink-muted sm:text-base">
+                    14 大主流学科或任意自定义方向，免登录即赠 15 轮真实 AI 对话，写完即查、查完即悟。
+                  </p>
+                </div>
+                <HomeFinalCta />
+              </div>
+            </Reveal>
+          </PageContainer>
+        </div>
+      </section>
+    </HomeScrollOrchestrator>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -15,6 +16,9 @@ const IDLE_HIDE_MS = 1500;
  * - 遵循无障碍焦点管理：当前获焦按钮隐藏时自动将焦点安全转回主内容区
  */
 export function ScrollEdgeButtons() {
+  const rawPathname = usePathname() ?? "/";
+  const pathname = rawPathname.replace(/\.html$/i, "") || "/";
+  const isHome = pathname === "/";
   const [canScrollUp, setCanScrollUp] = useState(false);
   const [canScrollDown, setCanScrollDown] = useState(false);
   const [scrollActive, setScrollActive] = useState(false);
@@ -156,6 +160,7 @@ export function ScrollEdgeButtons() {
       onBlur={resumeAutoHide}
       className={cn(
         "fixed right-2.5 bottom-20 z-30 flex flex-col gap-1.5 sm:right-3 lg:right-2 xl:right-2.5",
+        isHome && "xl:hidden",
         !showTop && !showBottom && "pointer-events-none"
       )}
     >

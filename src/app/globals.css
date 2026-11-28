@@ -739,6 +739,46 @@
       animation: matu-enter-slide 0.28s var(--ease-enter) both;
     }
   }
+
+  /* ----------------------------------------------------------------
+     首页 `/` 苹果风无界分屏滚动与视口景深动效
+     - 仅在桌面宽屏 (>=1024px)、高度充足 (>=640px) 且未开启减少动画时启用 y proximity
+     - 移动端与矮窗口自动回退自然流式排版，确保全终端/多比例兼容不截断
+  ---------------------------------------------------------------- */
+  @media (min-width: 1024px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
+    html[data-home-snap="true"],
+    html:has([data-home-snap="true"]) {
+      scroll-snap-type: y proximity;
+      scroll-padding-top: var(--nav-h);
+    }
+
+    html[data-home-snap="true"] [data-home-stage],
+    html:has([data-home-snap="true"]) [data-home-stage] {
+      scroll-snap-align: start;
+      scroll-snap-stop: normal;
+    }
+
+    html[data-home-snap="true"] footer,
+    html:has([data-home-snap="true"]) footer {
+      scroll-snap-align: end;
+    }
+  }
+
+  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    .matu-stage-inner {
+      opacity: calc(1 - var(--stage-dist, 0) * 0.42);
+      transform:
+        translate3d(0, calc(var(--stage-p, 0) * -18px), 0)
+        scale(calc(1 - var(--stage-dist, 0) * 0.028));
+      transition: transform 0.08s linear, opacity 0.14s linear;
+      will-change: transform, opacity;
+    }
+
+    .matu-hero-parallax {
+      transform: translate3d(0, calc(var(--stage-p, 0) * 26px), 0);
+      will-change: transform;
+    }
+  }
 }
 
 @keyframes matu-caret {
