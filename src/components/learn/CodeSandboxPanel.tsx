@@ -474,9 +474,9 @@ export function CodeSandboxPanel({
 
       {/* SQL 预设表结构提示条 */}
       {sqlPreset && (
-        <div className="shrink-0 border-b border-line bg-surface-muted/60 px-4 py-2 text-xs break-words text-ink-muted">
+        <div className="shrink-0 border-b border-line bg-surface-muted/60 px-4 py-2 text-[13px] break-words text-ink-muted">
           <span className="font-semibold text-ink">当前内存表：</span>
-          <span className="font-mono text-[11px]">{sqlPreset.tableSummary}</span>
+          <span className="font-mono text-xs">{sqlPreset.tableSummary}</span>
         </div>
       )}
 
@@ -632,27 +632,27 @@ export function CodeSandboxPanel({
         )}
 
         {!sqlResult && !jsResult && !pyResult && !(sandboxMode === "python" && isRunning) && (
-          <div className="flex items-start gap-2.5 text-xs leading-relaxed text-ink-muted">
+          <div className="flex items-start gap-2.5 text-[13px] leading-relaxed text-ink-muted">
             <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-ink" />
             <div>
               {sandboxMode === "sql" && (
                 <p>
-                  按 <kbd className="rounded border border-line bg-surface px-1 font-mono text-[10px]">Ctrl/⌘ + Enter</kbd> 或点击 <strong>运行代码</strong> 在浏览器 SQLite WASM 中毫秒级验证，结果显式高亮 <code className="rounded bg-warning-soft px-1 font-mono text-warning">NULL</code>。
+                  按 <kbd className="rounded border border-line bg-surface px-1.5 font-mono text-[11px]">Ctrl/⌘ + Enter</kbd> 或点击 <strong>运行代码</strong> 在浏览器 SQLite WASM 中毫秒级验证，结果显式高亮 <code className="rounded bg-warning-soft px-1 font-mono text-warning">NULL</code>。
                 </p>
               )}
               {sandboxMode === "js" && (
                 <p>
-                  代码在隔离的 <code className="font-mono">iframe sandbox</code> 中运行（2 秒超时保护），按 <kbd className="rounded border border-line bg-surface px-1 font-mono text-[10px]">Ctrl/⌘ + Enter</kbd> 查看 <code className="font-mono">console.log</code>。
+                  代码在隔离的 <code className="font-mono">iframe sandbox</code> 中运行（2 秒超时保护），按 <kbd className="rounded border border-line bg-surface px-1.5 font-mono text-[11px]">Ctrl/⌘ + Enter</kbd> 查看 <code className="font-mono">console.log</code>。
                 </p>
               )}
               {sandboxMode === "python" && (
                 <p>
-                  按 <kbd className="rounded border border-line bg-surface px-1 font-mono text-[10px]">Ctrl/⌘ + Enter</kbd> 或点击 <strong>运行代码</strong> 按需加载 Pyodide WASM 真实执行 Python。
+                  按 <kbd className="rounded border border-line bg-surface px-1.5 font-mono text-[11px]">Ctrl/⌘ + Enter</kbd> 或点击 <strong>运行代码</strong> 按需加载 Pyodide WASM 真实执行 Python。
                 </p>
               )}
               {sandboxMode === "ai-dry-run" && (
                 <p>
-                  当前领域采用 <strong>代码编辑 + AI 导师逐行推演模式</strong>：写好片段后按 <kbd className="rounded border border-line bg-surface px-1 font-mono text-[10px]">Ctrl/⌘ + Enter</kbd> 或点击下方按钮请导师诊断追问。
+                  当前领域采用 <strong>代码编辑 + AI 导师逐行推演模式</strong>：写好片段后按 <kbd className="rounded border border-line bg-surface px-1.5 font-mono text-[11px]">Ctrl/⌘ + Enter</kbd> 或点击下方按钮请导师诊断追问。
                 </p>
               )}
             </div>

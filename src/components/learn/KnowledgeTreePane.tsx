@@ -67,16 +67,16 @@ export function KnowledgeTreePane({
 
       <div className="slim-scroll min-h-0 flex-1 overflow-y-auto">
         <section className="border-b border-line px-5 py-4">
-          <div className="text-xs font-medium text-ink-muted">当前节点</div>
+          <div className="text-[13px] font-medium text-ink-muted">当前节点</div>
           <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span className="font-mono text-xs font-medium text-brand-ink">{activeNode.code}</span>
+            <span className="font-mono text-[13px] font-medium text-brand-ink">{activeNode.code}</span>
             <h2 className="text-lg font-semibold tracking-tight text-ink">{activeNode.title}</h2>
           </div>
 
           <div className="mt-4 flex items-baseline justify-between gap-2">
             <div>
-              <h3 className="text-sm font-semibold text-ink">掌握证据</h3>
-              <p className="text-[11px] text-ink-subtle">概念 30 · 边界 30 · 应用 40</p>
+              <h3 className="text-[15px] font-semibold text-ink">掌握证据</h3>
+              <p className="text-xs text-ink-subtle">概念 30 · 边界 30 · 应用 40</p>
             </div>
             <span
               key={`${activeNode.code}-${progress.masteryScore}`}
@@ -104,12 +104,12 @@ export function KnowledgeTreePane({
             }}
           />
           {progress.assistanceLevel > 0 && (
-            <p className="mt-3 text-xs text-ink-muted">
+            <p className="mt-3 text-[13px] text-ink-muted">
               本节曾使用：{ASSISTANCE_LABEL[progress.assistanceLevel] ?? "提示引导"}
             </p>
           )}
           {progress.needsIndependentCheck && (
-            <p className="mt-3 border-t border-line pt-2.5 text-xs leading-relaxed text-warning">
+            <p className="mt-3 border-t border-line pt-2.5 text-[13px] leading-relaxed text-warning">
               曾查看过核心解析，需独立完成一道变式题才能点亮掌握认证。
             </p>
           )}
@@ -187,12 +187,12 @@ export function KnowledgeTreePane({
                               : "text-ink-subtle"
                       )}
                     />
-                    <span className="shrink-0 pt-0.5 font-mono text-xs">{node.code}</span>
+                    <span className="shrink-0 pt-0.5 font-mono text-[13px]">{node.code}</span>
                     <span className="min-w-0 flex-1 break-words leading-snug">{node.title}</span>
                     {status !== "learning" && (
                       <span
                         className={cn(
-                          "shrink-0 pt-0.5 text-[11px] font-medium",
+                          "shrink-0 pt-0.5 text-xs font-medium",
                           status === "mastered"
                             ? "text-success"
                             : isStuck

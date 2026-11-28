@@ -802,7 +802,7 @@ export function LearningSetupWizard({
               定制你的专属学习路线
             </h1>
             {step === 1 && (
-              <p className="mt-1.5 text-xs leading-relaxed text-hero-ink-soft sm:text-sm">
+              <p className="mt-1.5 text-sm leading-relaxed text-hero-ink-soft sm:text-[15.5px]">
                 选领域完成 3 题摸底，AI 按当前水平生成本阶段 5～6 个核心节点与实时代码台。
               </p>
             )}
@@ -866,14 +866,14 @@ export function LearningSetupWizard({
                     <button
                       type="button"
                       onClick={() => handleReturnToStep(item.id)}
-                      className="group/step inline-flex min-h-9 items-center gap-2 rounded-pill border border-hero-line bg-hero-panel/80 px-3.5 py-1.5 text-xs font-medium text-hero-ink transition-colors hover:border-hero-ink-accent hover:bg-hero-quote sm:text-[13px]"
+                      className="group/step inline-flex min-h-9 items-center gap-2 rounded-pill border border-hero-line bg-hero-panel/80 px-3.5 py-1.5 text-[13px] font-medium text-hero-ink transition-colors hover:border-hero-ink-accent hover:bg-hero-quote sm:text-sm"
                     >
                       {chip}
                     </button>
                   ) : (
                     <span
                       className={cn(
-                        "inline-flex min-h-9 items-center gap-2 rounded-pill border px-3.5 py-1.5 text-xs transition-colors sm:text-[13px]",
+                        "inline-flex min-h-9 items-center gap-2 rounded-pill border px-3.5 py-1.5 text-[13px] transition-colors sm:text-sm",
                         isCurrent
                           ? "border-hero-ink-accent/60 bg-hero-quote font-semibold text-hero-ink"
                           : "border-hero-line-soft bg-hero-panel/45 text-hero-ink-muted"
@@ -1142,7 +1142,7 @@ export function LearningSetupWizard({
                   收起
                 </button>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-ink-muted sm:text-[13.5px]">
+              <p className="mt-2 text-sm leading-relaxed text-ink-muted sm:text-[15px]">
                 输入任意计算机或技术方向，AI 将即时为你生成 3 道阶梯诊断题并编排专属知识树与练习代码。
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
@@ -1174,14 +1174,14 @@ export function LearningSetupWizard({
                   )}
                 </button>
               </div>
-              <div className="mt-3.5 flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+              <div className="mt-3.5 flex flex-wrap items-center gap-2 text-[13px] text-ink-muted">
                 <span className="mr-1 font-medium text-ink-subtle">热门自定义灵感：</span>
                 {CUSTOM_DOMAIN_EXAMPLES.map((example) => (
                   <button
                     key={example}
                     type="button"
                     onClick={() => setCustomDomainInput(example)}
-                    className="min-h-8 rounded-pill border border-line bg-surface/90 px-2.5 py-1 text-xs font-medium text-ink-muted transition-colors hover:border-brand hover:bg-brand-soft hover:text-brand-ink"
+                    className="min-h-8 rounded-pill border border-line bg-surface/90 px-3 py-1 text-[13px] font-medium text-ink-muted transition-colors hover:border-brand hover:bg-brand-soft hover:text-brand-ink"
                   >
                     {example}
                   </button>
@@ -1246,14 +1246,14 @@ export function LearningSetupWizard({
                     className="matu-glass-strong group relative flex h-full flex-col justify-between rounded-2xl border border-line/90 p-4 text-left shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand/55 hover:shadow-elevated motion-safe:hover:-translate-y-0.5 sm:p-5"
                   >
                     <div className="w-full">
-                      <div className="flex items-center justify-between gap-2 text-xs">
+                      <div className="flex items-center justify-between gap-2 text-[13px]">
                         <span className="inline-flex items-center gap-1.5 font-medium text-ink-subtle">
                           <span className={cn("size-2 rounded-full", dotClass)} aria-hidden="true" />
                           {domain.group}
                         </span>
                         <span
                           className={cn(
-                            "rounded-pill px-2 py-0.5 text-[11px] font-medium",
+                            "rounded-pill px-2.5 py-0.5 text-xs font-medium",
                             isRealSandbox
                               ? "bg-success-soft text-success"
                               : "border border-line/80 bg-surface-muted text-ink-muted"
@@ -1263,17 +1263,17 @@ export function LearningSetupWizard({
                         </span>
                       </div>
 
-                      <h2 className="mt-2.5 flex items-center justify-between gap-2 font-display text-[16.5px] font-bold tracking-tight text-ink transition-colors group-hover:text-brand-ink">
+                      <h2 className="mt-2.5 flex items-center justify-between gap-2 font-display text-[17px] font-bold tracking-tight text-ink transition-colors group-hover:text-brand-ink">
                         <span>{domain.title}</span>
                         <ArrowRight
                           aria-hidden="true"
                           className="size-4 shrink-0 text-ink-subtle/70 transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-brand-ink"
                         />
                       </h2>
-                      <p className="mt-1.5 line-clamp-2 text-[13.5px] leading-relaxed [text-wrap:pretty] text-ink-muted">
+                      <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed [text-wrap:pretty] text-ink-muted">
                         {domain.tagline}
                       </p>
-                      <p className="mt-2 truncate border-t border-line/60 pt-2 text-[11.5px] text-ink-subtle">
+                      <p className="mt-2.5 truncate border-t border-line/60 pt-2 text-[13px] text-ink-subtle">
                         适用：{domain.scenario}
                       </p>
                     </div>
@@ -1294,24 +1294,24 @@ export function LearningSetupWizard({
                   )}
                 >
                   <div className="w-full">
-                    <div className="flex items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center justify-between gap-2 text-[13px]">
                       <span className="inline-flex items-center gap-1.5 font-semibold text-brand-ink">
                         <Compass aria-hidden="true" className="size-3.5" />
                         其他技术方向
                       </span>
-                      <span className="rounded-pill border border-brand-line bg-surface px-2 py-0.5 text-[11px] font-medium text-brand-ink">
+                      <span className="rounded-pill border border-brand-line bg-surface px-2.5 py-0.5 text-xs font-medium text-brand-ink">
                         AI 现场出 3 题
                       </span>
                     </div>
 
-                    <h2 className="mt-2.5 flex items-center justify-between gap-2 font-display text-[16.5px] font-bold tracking-tight text-brand-ink">
+                    <h2 className="mt-2.5 flex items-center justify-between gap-2 font-display text-[17px] font-bold tracking-tight text-brand-ink">
                       <span>输入自定义领域</span>
                       <ArrowRight
                         aria-hidden="true"
                         className="size-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
                       />
                     </h2>
-                    <p className="mt-1.5 line-clamp-2 text-[13.5px] leading-relaxed [text-wrap:pretty] text-ink-muted">
+                    <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed [text-wrap:pretty] text-ink-muted">
                       想学 Redis、Docker、编译原理或分布式？输入主题即时生成摸底题与专属路线。
                     </p>
                     <p className="mt-2 truncate border-t border-brand-line/60 pt-2 text-[11.5px] text-ink-subtle">
@@ -1339,11 +1339,11 @@ export function LearningSetupWizard({
                     {selectedDomainTitle}
                   </h2>
                   <Badge tone="info">{SANDBOX_MODE_LABEL[selectedSandboxMode]}</Badge>
-                  <span className="hidden text-xs text-ink-subtle xl:inline">
+                  <span className="hidden text-[13px] text-ink-subtle xl:inline">
                     {isPresetDomain ? "本地摸底 0 消耗" : "AI 自定义题"} · 生成路线计 1 轮 AI
                   </span>
                 </div>
-                <p className="mt-0.5 truncate text-xs text-ink-muted sm:text-[13px]">
+                <p className="mt-0.5 truncate text-[13px] text-ink-muted sm:text-sm">
                   {selectedDomainSummary}
                 </p>
               </div>
@@ -1352,7 +1352,7 @@ export function LearningSetupWizard({
             <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
               <span
                 className={cn(
-                  "num inline-flex min-h-9 items-center gap-1.5 rounded-pill border px-3 text-xs font-semibold",
+                  "num inline-flex min-h-9 items-center gap-1.5 rounded-pill border px-3 text-[13px] font-semibold",
                   allQuestionsAnswered
                     ? "border-success-line bg-success-soft text-success"
                     : "border-warning-line bg-warning-soft text-warning"
@@ -1518,7 +1518,7 @@ export function LearningSetupWizard({
                             }
                             onKeyDown={(e) => handleOptionKeyDown(e, question, optIndex)}
                             className={cn(
-                              "flex min-h-11 items-start gap-2.5 rounded-xl border px-3.5 py-3 text-left text-xs leading-relaxed transition-[background-color,border-color,color,box-shadow] duration-150 sm:text-sm",
+                              "flex min-h-11 items-start gap-2.5 rounded-xl border px-3.5 py-3 text-left text-sm leading-relaxed transition-[background-color,border-color,color,box-shadow] duration-150 sm:text-[15px]",
                               selected
                                 ? "border-brand bg-brand-soft/85 font-semibold text-brand-ink shadow-xs ring-1 ring-brand/25"
                                 : "border-line bg-surface-muted/55 text-ink-muted hover:border-brand-line hover:bg-surface hover:text-ink hover:shadow-xs"
@@ -1544,7 +1544,7 @@ export function LearningSetupWizard({
                           onClick={() =>
                             setExpandedRationales((prev) => ({ ...prev, [question.id]: true }))
                           }
-                          className="inline-flex min-h-10 items-center gap-1.5 rounded-control px-2.5 text-xs font-semibold text-brand-ink transition-colors hover:bg-brand-soft"
+                          className="inline-flex min-h-10 items-center gap-1.5 rounded-control px-2.5 text-[13px] font-semibold text-brand-ink transition-colors hover:bg-brand-soft"
                         >
                           <MessageSquarePlus aria-hidden="true" className="size-3.5" />
                           + 补充思路或不确定点（选填）
@@ -1553,7 +1553,7 @@ export function LearningSetupWizard({
                         <div className="space-y-1.5">
                           <label
                             htmlFor={`quiz-rationale-${idx}`}
-                            className="block text-xs font-semibold text-ink-muted"
+                            className="block text-[13px] font-semibold text-ink-muted"
                           >
                             你的补充思路或不确定点（切换上方选项不会覆盖这里的手写内容）
                           </label>
@@ -1613,7 +1613,7 @@ export function LearningSetupWizard({
                   ) : null}
                   已完成 {answeredCount} / {quizQuestions.length || 3} 题
                 </span>
-                <span className="text-xs text-ink-muted sm:text-[13px]">
+                <span className="text-[13px] text-ink-muted sm:text-sm">
                   {allQuestionsAnswered
                     ? "全部作答就绪，点击生成你的专属知识树"
                     : "完成全部 3 题后即可生成（也可使用顶部「快捷体验」）"}
@@ -1676,7 +1676,7 @@ export function LearningSetupWizard({
               <p className="mt-3 rounded-xl border border-brand-line/75 bg-brand-soft/45 px-4 py-3.5 text-sm leading-relaxed text-ink">
                 {generatedRoadmap.diagnosisSummary}
               </p>
-              <p className="mt-2.5 text-xs leading-relaxed text-ink-subtle">
+              <p className="mt-2.5 text-[13px] leading-relaxed text-ink-subtle sm:text-sm">
                 聚焦本阶段最关键的 {generatedRoadmap.nodes.length} 个主干关口，通关后可输入进阶目标继续生成下一阶段。
               </p>
 
@@ -1705,7 +1705,7 @@ export function LearningSetupWizard({
                           <span className="rounded-chip border border-brand-line/80 bg-surface px-1.5 py-0.5 font-mono text-xs font-bold text-brand-ink">
                             {node.code}
                           </span>
-                          <h3 className="font-display text-[15px] font-bold text-ink">
+                          <h3 className="font-display text-base font-bold text-ink">
                             {node.title}
                           </h3>
                         </div>
@@ -1727,15 +1727,15 @@ export function LearningSetupWizard({
                       </div>
 
                       {node.prerequisites.length > 0 && (
-                        <p className="mt-2 flex items-center gap-1.5 text-[11px] text-ink-subtle">
-                          <Layers aria-hidden="true" className="size-3" />
+                        <p className="mt-2 flex items-center gap-1.5 text-xs text-ink-subtle">
+                          <Layers aria-hidden="true" className="size-3.5" />
                           <span>
                             前置：<span className="font-mono">{node.prerequisites.join(" → ")}</span>
                           </span>
                         </p>
                       )}
 
-                      <ul className="mt-2.5 space-y-1 text-xs leading-relaxed text-ink-muted">
+                      <ul className="mt-2.5 space-y-1 text-[13.5px] leading-relaxed text-ink-muted">
                         {node.coreObjectives.slice(0, 2).map((obj) => (
                           <li key={obj}>· {obj}</li>
                         ))}

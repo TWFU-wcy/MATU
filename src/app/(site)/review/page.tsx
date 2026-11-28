@@ -344,12 +344,12 @@ export default function ReviewPage() {
             <h1 className="font-display text-2xl font-bold tracking-tight text-hero-ink sm:text-[28px]">
               盲区复习中心
             </h1>
-            <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13.5px] leading-relaxed text-hero-ink-soft sm:text-sm">
+            <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm leading-relaxed text-hero-ink-soft sm:text-[15.5px]">
               <span>
                 写出<strong className="font-semibold text-hero-ink">修正后的判断与依据</strong>，经{" "}
                 <strong className="font-semibold text-hero-ink">AI 复查通过</strong>即按
               </span>
-              <span className="num inline-flex items-center rounded-pill border border-hero-line bg-hero-quote px-2.5 py-0.5 text-xs font-semibold text-hero-ink-accent">
+              <span className="num inline-flex items-center rounded-pill border border-hero-line bg-hero-quote px-3 py-0.5 text-[13px] font-semibold text-hero-ink-accent">
                 次日 → 3 天 → 7 天 → 14 天
               </span>
               <span>节奏推进；未通过则次日继续巩固。</span>
@@ -383,7 +383,7 @@ export default function ReviewPage() {
               aria-controls="review-byok-panel"
               onClick={() => setByokOpen((prev) => !prev)}
               className={cn(
-                "inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-control border px-3.5 text-xs font-semibold transition-colors sm:min-h-9",
+                "inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-control border px-3.5 text-[13px] font-semibold transition-colors sm:min-h-9.5",
                 shouldHighlightByok
                   ? "border-amber-300/60 bg-amber-400/20 text-amber-100 hover:border-amber-200"
                   : hasUserApiKey
@@ -503,7 +503,7 @@ export default function ReviewPage() {
             <div className="space-y-3 px-4 py-4">
               {activeReview.verdict === "pass" && typeof activeReview.nextStage === "number" && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-success-line/80 bg-success-soft/55 px-3 py-2">
-                  <span className="text-xs font-semibold text-success">
+                  <span className="text-[13px] font-semibold text-success">
                     复习间隔跃迁至 {activeReview.nextStage} 天（下次：{activeReview.nextReviewDate ?? "已排期"}）
                   </span>
                   <StageStepperTrack
@@ -515,15 +515,15 @@ export default function ReviewPage() {
               )}
 
               {activeReview.rationale && (
-                <p className="text-[13px] leading-relaxed text-ink-muted">
+                <p className="text-sm leading-relaxed text-ink-muted">
                   <span className="font-medium text-ink">判定依据：</span>
                   {activeReview.rationale}
                 </p>
               )}
 
-              <div className="rounded-control bg-surface-muted/85 px-3.5 py-3 text-[13px] leading-relaxed text-ink">
-                <div className="mb-1 flex items-center gap-1.5 text-[11.5px] font-semibold tracking-[0.04em] text-ink-subtle">
-                  <Sparkles aria-hidden="true" className="h-3 w-3" />
+              <div className="rounded-control bg-surface-muted/85 px-4 py-3.5 text-sm leading-relaxed text-ink">
+                <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-[0.04em] text-ink-subtle">
+                  <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
                   <span>AI 导师复查反馈</span>
                 </div>
                 <div className="whitespace-pre-line">
@@ -532,18 +532,18 @@ export default function ReviewPage() {
               </div>
 
               {activeReview.submittedAnswer && (
-                <details className="rounded-control border border-line/80 bg-surface px-3 py-2 text-xs">
+                <details className="rounded-control border border-line/80 bg-surface px-3.5 py-2.5 text-[13px]">
                   <summary className="cursor-pointer font-medium text-ink-muted hover:text-ink">
                     查看我的本次作答
                   </summary>
-                  <p className="mt-2 whitespace-pre-wrap border-t border-line/70 pt-2 text-[13px] leading-relaxed text-ink">
+                  <p className="mt-2 whitespace-pre-wrap border-t border-line/70 pt-2 text-sm leading-relaxed text-ink">
                     {activeReview.submittedAnswer}
                   </p>
                 </details>
               )}
 
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/75 pt-3">
-                <p className="text-[12px] text-ink-muted">
+                <p className="text-[13px] text-ink-muted">
                   {activeReview.verdict === "pass"
                     ? `已确认消除该误区，将在 ${activeReview.nextReviewDate ?? "下一阶梯"} 再次巩固。`
                     : `本次未确认消除，复习节奏已重置为 ${activeReview.nextReviewDate ?? "次日"}。`}
@@ -632,7 +632,7 @@ export default function ReviewPage() {
               <CheckCircle2 aria-hidden="true" className="size-5 shrink-0 text-success" />
               <div>
                 <h2 className="text-base font-semibold text-ink">今日到期盲区已清零</h2>
-                <p className="text-xs text-ink-muted">
+                <p className="text-[13.5px] text-ink-muted">
                   当前共有 {scheduledList.length} 条盲区已排入后续艾宾浩斯复习队列，到时间将自动提醒。
                 </p>
               </div>
@@ -648,7 +648,7 @@ export default function ReviewPage() {
           </div>
 
           {scheduledList.length > 0 && (
-            <details className="rounded-control border border-line bg-surface-muted/50 px-3.5 py-2.5 text-xs">
+            <details className="rounded-control border border-line bg-surface-muted/50 px-3.5 py-2.5 text-[13px]">
               <summary className="flex cursor-pointer items-center justify-between gap-2 font-medium text-ink">
                 <span className="inline-flex items-center gap-1.5">
                   <CalendarClock aria-hidden="true" className="size-3.5 text-brand-ink" />
@@ -664,7 +664,7 @@ export default function ReviewPage() {
                   >
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono text-[11px] font-semibold text-brand-ink">
+                        <span className="font-mono text-xs font-semibold text-brand-ink">
                           {item.nodeCode}
                         </span>
                         <span className="font-medium text-ink">{getMistakeLabel(item.mistakeKey)}</span>
@@ -718,14 +718,14 @@ export default function ReviewPage() {
                   </div>
 
                   <div className="space-y-4 px-4 py-4">
-                    <p className="text-[13px] leading-relaxed text-ink-muted">
+                    <p className="text-sm leading-relaxed text-ink-muted">
                       <span className="font-medium text-ink">历史卡点：</span>
                       {item.summary}
                     </p>
 
-                    <div className="rounded-control bg-surface-muted/85 px-3.5 py-3 text-[13px] leading-relaxed text-ink">
-                      <div className="mb-1 flex items-center gap-1.5 text-[11.5px] font-semibold tracking-[0.04em] text-ink-subtle">
-                        <Sparkles aria-hidden="true" className="h-3 w-3" />
+                    <div className="rounded-control bg-surface-muted/85 px-4 py-3.5 text-sm leading-relaxed text-ink">
+                      <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-[0.04em] text-ink-subtle">
+                        <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
                         <span>独立变式抽查题</span>
                       </div>
                       <div className="whitespace-pre-line">
@@ -736,11 +736,11 @@ export default function ReviewPage() {
                     <div className="space-y-1.5">
                       <label
                         htmlFor={`review-input-${item.id}`}
-                        className="block text-[12px] font-medium text-ink-muted"
+                        className="block text-[13px] font-medium text-ink-muted"
                       >
                         我的复习作答
                       </label>
-                      <p className="text-[11.5px] text-ink-subtle">
+                      <p className="text-xs text-ink-subtle">
                         通过要点：点明此前错误根因 + 给出正确写法 + 说明边界或空值影响
                       </p>
                       <Textarea

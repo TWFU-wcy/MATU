@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/jetbrains-mono";
 import { AmbientTechBackground } from "@/components/AmbientTechBackground";
+import { Navbar } from "@/components/Navbar";
 import { StaticRouteShim } from "@/components/StaticRouteShim";
 import { ThemeScript } from "@/components/ThemeScript";
 import { getPublicSqlCurriculum } from "@/lib/curriculum-server";
@@ -47,6 +48,7 @@ export default function RootLayout({
           >
             跳到主要内容
           </a>
+          <Navbar />
           {children}
         </MatuStateProvider>
       </body>

@@ -468,16 +468,16 @@ export function SocraticChatPane({
                     )}
                   >
                     <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                      <span className="text-xs font-semibold text-brand-ink">
+                      <span className="text-[13px] font-semibold text-brand-ink">
                         {isUser ? "我的回答" : "导师"}
                       </span>
                       {message.checkType && (
-                        <span className="font-mono text-[11px] text-ink-subtle">
+                        <span className="font-mono text-xs text-ink-subtle">
                           {CHECK_TYPE_LABEL[message.checkType] ?? message.checkType}
                         </span>
                       )}
                       {message.status !== "completed" && (
-                        <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
+                        <span className="inline-flex items-center gap-1.5 text-[13px] text-ink-muted">
                           <span>{MESSAGE_STATUS[message.status].label}</span>
                           {isDraft && (
                             <span className="matu-typing-dots inline-flex items-center gap-0.5" aria-hidden="true">

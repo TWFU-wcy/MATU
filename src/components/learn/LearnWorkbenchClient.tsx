@@ -1,18 +1,28 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Compass, X } from "lucide-react";
-import {
-  CodeSandboxPanel,
-  type SendCodeToTutorPayload,
-} from "@/components/learn/CodeSandboxPanel";
+import type { SendCodeToTutorPayload } from "@/components/learn/CodeSandboxPanel";
 import { KnowledgeTreePane } from "@/components/learn/KnowledgeTreePane";
 import {
   SocraticChatPane,
   type SocraticChatPaneHandle,
 } from "@/components/learn/SocraticChatPane";
+
+const CodeSandboxPanel = dynamic(
+  () => import("@/components/learn/CodeSandboxPanel").then((mod) => mod.CodeSandboxPanel),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-full min-h-[18rem] items-center justify-center bg-surface/60 text-sm text-ink-muted">
+        正在准备代码运行沙盒…
+      </div>
+    ),
+  }
+);
 import { buttonClass } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Tabs } from "@/components/ui/Tabs";
@@ -111,20 +121,16 @@ export function LearnWorkbenchClient({
   };
 
   if (!isHydrated) {
-    return (
-      <div className="flex min-h-[calc(100dvh-var(--nav-h)-4rem)] items-center justify-center px-4 py-12">
-        <p className="text-sm text-ink-muted">正在加载学习工作台…</p>
-      </div>
-    );
+    return <div className="min-h-[calc(100dvh-var(--nav-h)-4rem)]" aria-hidden="true" />;
   }
 
-  // 未生成路线时给出居中引导卡（图标与标题同行排布，消除 icon-tile-stack）
+  // 未生成路线时给出居中引导卡（交由 PageTransition 统一入场，避免二次动画叠加闪烁）
   if (!hasCompletedOnboarding) {
     return (
       <div className="mx-auto flex min-h-[calc(100dvh-var(--nav-h)-4rem)] w-full max-w-2xl items-center justify-center px-4 py-12 sm:px-6">
         <section
           aria-labelledby="workbench-setup-prompt"
-          className="matu-enter matu-glass-strong w-full rounded-panel border border-line/90 p-7 text-center shadow-elevated sm:p-10"
+          className="matu-glass-strong w-full rounded-panel border border-line/90 p-7 text-center shadow-elevated sm:p-10"
         >
           <h1
             id="workbench-setup-prompt"
@@ -135,7 +141,7 @@ export function LearnWorkbenchClient({
             </span>
             <span>请先定制你的学习路线</span>
           </h1>
-          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-ink-muted sm:text-[15px]">
+          <p className="mx-auto mt-3.5 max-w-md text-sm leading-relaxed text-ink-muted sm:text-base">
             当前尚未生成专属学习路线。先选择目标领域并完成 3 题快速摸底，AI 会为你编排核心知识树，随后即可回到这里开始对话与代码实操。
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -236,7 +242,7 @@ export function LearnWorkbenchClient({
         />
 
         {!guideDismissed && (
-          <div className="matu-enter matu-glass-soft flex w-full items-center justify-between gap-2 rounded-control border border-line/85 px-3 py-1 text-[11.5px] text-ink-muted sm:text-xs">
+          <div className="matu-enter matu-glass-soft flex w-full items-center justify-between gap-2 rounded-control border border-line/85 px-3 py-1.5 text-xs text-ink-muted sm:text-[13px]">
             <span className="truncate">切节点 → 在代码台实操或直接作答 → 按导师追问点亮三维证据</span>
             <button
               type="button"

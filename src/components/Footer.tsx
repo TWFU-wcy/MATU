@@ -15,7 +15,7 @@ export function Footer() {
           <Logo className="shrink-0" />
 
           {/* 移动端与 Logo 同行展示精简导航链接，避免多行换行占屏；桌面端隐藏由右侧完整导航接管 */}
-          <nav aria-label="移动端页脚导航" className="flex shrink-0 items-center gap-3 text-[12.5px] lg:hidden">
+          <nav aria-label="移动端页脚导航" className="flex shrink-0 items-center gap-3 text-[13.5px] lg:hidden">
             {FOOTER_LINKS.map(({ href, mobileLabel }) => (
               <Link
                 key={href}
@@ -28,16 +28,16 @@ export function Footer() {
             ))}
           </nav>
 
-          <p className="hidden text-xs leading-relaxed text-ink-muted lg:block">
+          <p className="hidden text-[13.5px] leading-relaxed text-ink-muted lg:block">
             先诊水平再造路线的全学科苏格拉底编程导师 · 免登录即赠 15 轮真实 AI 体验
           </p>
         </div>
 
-        <p className="text-[11.5px] leading-snug text-ink-subtle lg:hidden">
+        <p className="text-xs leading-snug text-ink-subtle lg:hidden">
           苏格拉底 AI 编程导师 · 免登录赠 15 轮真实体验
         </p>
 
-        <nav aria-label="页脚导航" className="hidden flex-wrap gap-x-5 gap-y-1 pr-32 text-sm lg:flex">
+        <nav aria-label="页脚导航" className="hidden flex-wrap gap-x-5 gap-y-1 pr-32 text-[14.5px] lg:flex">
           {FOOTER_LINKS.map(({ href, label }) => (
             <Link
               key={href}

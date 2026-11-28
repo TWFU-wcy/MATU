@@ -55,25 +55,25 @@
   --matu-focus: #1e4be0;
   --matu-scrim: 63 24 31;
 
-  /* 浅色模式顶部舞台 / 页头：沉稳深靛青墨蓝渐变（与 #e9eef6 浅灰蓝画布及白色卡片形成清晰分层） */
-  --matu-hero-bg: #142244;
-  --matu-hero-bg-end: #1d3263;
-  --matu-hero-glow: rgba(92, 138, 255, 0.28);
-  --matu-hero-panel: #1b2d59;
-  --matu-hero-quote: #24396e;
-  --matu-hero-line: rgba(164, 190, 255, 0.28);
-  --matu-hero-line-soft: rgba(164, 190, 255, 0.16);
-  --matu-hero-quote-line: rgba(146, 179, 255, 0.34);
-  --matu-hero-ink: #f5f8ff;
-  --matu-hero-ink-soft: #d5e1fa;
-  --matu-hero-ink-muted: #b7c8ee;
-  --matu-hero-ink-accent: #9bb8ff;
-  --matu-hero-ink-caption: #c9d7f6;
-  --matu-hero-ink-detail: #d2def7;
-  --matu-hero-ink-link: #dbe6ff;
+  /* 浅色模式顶部舞台 / 页头：明朗学院钴蓝渐变（与深色模式夜幕深空形成鲜明反差，并与 #e9eef6 画布清晰分层） */
+  --matu-hero-bg: #18367a;
+  --matu-hero-bg-end: #244ea8;
+  --matu-hero-glow: rgba(126, 184, 255, 0.36);
+  --matu-hero-panel: #1f418d;
+  --matu-hero-quote: #2952aa;
+  --matu-hero-line: rgba(186, 208, 255, 0.34);
+  --matu-hero-line-soft: rgba(186, 208, 255, 0.2);
+  --matu-hero-quote-line: rgba(164, 194, 255, 0.4);
+  --matu-hero-ink: #f6f9ff;
+  --matu-hero-ink-soft: #dce6fc;
+  --matu-hero-ink-muted: #c2d2f5;
+  --matu-hero-ink-accent: #bfd5ff;
+  --matu-hero-ink-caption: #d0def9;
+  --matu-hero-ink-detail: #d9e4fb;
+  --matu-hero-ink-link: #e3ebff;
   --matu-hero-btn-bg: #ffffff;
   --matu-hero-btn-hover: #edf2ff;
-  --matu-hero-btn-ink: #142244;
+  --matu-hero-btn-ink: #163374;
   --matu-hero-dot-1: #93b4ff;
   --matu-hero-dot-2: #5ee0a9;
   --matu-hero-dot-3: #f5c676;
@@ -162,25 +162,25 @@
   --matu-focus: #7c9cff;
   --matu-scrim: 7 11 20;
 
-  /* 深色模式顶部舞台 / 页头：柔光靛蓝（与 #111827 画布及 #1e293b 卡片清晰区分） */
-  --matu-hero-bg: #17274d;
-  --matu-hero-bg-end: #21376b;
-  --matu-hero-glow: rgba(110, 152, 255, 0.28);
-  --matu-hero-panel: #1f325e;
-  --matu-hero-quote: #294178;
-  --matu-hero-line: rgba(164, 192, 255, 0.36);
-  --matu-hero-line-soft: rgba(164, 192, 255, 0.22);
-  --matu-hero-quote-line: rgba(140, 174, 252, 0.42);
+  /* 深色模式顶部舞台 / 页头：深邃夜幕玄蓝（与浅色学院钴蓝形成明暗温度反差，且通过高光轮廓与 #111827 画布区分） */
+  --matu-hero-bg: #0b1120;
+  --matu-hero-bg-end: #131e36;
+  --matu-hero-glow: rgba(94, 152, 255, 0.24);
+  --matu-hero-panel: #131d33;
+  --matu-hero-quote: #1c2a47;
+  --matu-hero-line: rgba(148, 178, 255, 0.3);
+  --matu-hero-line-soft: rgba(148, 178, 255, 0.18);
+  --matu-hero-quote-line: rgba(136, 170, 250, 0.38);
   --matu-hero-ink: #f7f9ff;
   --matu-hero-ink-soft: #d5e0f8;
   --matu-hero-ink-muted: #bfcef0;
-  --matu-hero-ink-accent: #aec3ff;
+  --matu-hero-ink-accent: #9ab8ff;
   --matu-hero-ink-caption: #cfdcf7;
   --matu-hero-ink-detail: #d0dbf5;
   --matu-hero-ink-link: #e0e8ff;
   --matu-hero-btn-bg: #eef3ff;
   --matu-hero-btn-hover: #ffffff;
-  --matu-hero-btn-ink: #132245;
+  --matu-hero-btn-ink: #0d1629;
   --matu-hero-dot-1: #a5b8ff;
   --matu-hero-dot-2: #6ce0ae;
   --matu-hero-dot-3: #edc888;
