@@ -21,7 +21,7 @@ export function LocaleToggle({ className }: { className?: string }) {
       )}
     >
       <Languages aria-hidden="true" className="h-3.5 w-3.5" />
-      <span className="num font-mono">{locale === "zh" ? "EN" : "中"}</span>
+      <span className="font-display text-[12px] leading-none">{locale === "zh" ? "EN" : "中"}</span>
     </button>
   );
 }

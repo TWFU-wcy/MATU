@@ -538,6 +538,7 @@ export function LearningSetupWizard({
         body: JSON.stringify({
           action: "generate_quiz",
           domainInput: trimmed,
+          locale: en ? "en" : "zh",
           userApiKey: keyCfg.userApiKey,
           userProvider: keyCfg.userProvider,
         }),
@@ -678,6 +679,7 @@ export function LearningSetupWizard({
           language: selectedLanguage,
           quizAnswers,
           learnerGoal: learnerGoal.trim() || undefined,
+          locale: en ? "en" : "zh",
           userApiKey: keyCfg.userApiKey,
           userProvider: keyCfg.userProvider,
         }),

@@ -375,6 +375,7 @@ export function validateAndNormalizeRoadmap(
     sandboxMode?: SandboxMode;
     language?: string;
     quizAnswers?: OnboardingQuizAnswer[];
+    locale?: "zh" | "en";
   }
 ): ValidationOutcome<GeneratedRoadmapResult> {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
@@ -622,6 +623,7 @@ export function validateAndNormalizeRoadmap(
       ? (rec.track as Record<string, unknown>)
       : {};
 
+  const en = fallback.locale === "en";
   const trackTitle = asNonEmptyString(trackRec.title, 80) ?? fallback.domainTitle;
   const track: PublicCourseTrackMeta = {
     slug: slugifyCode(asNonEmptyString(trackRec.slug, 64) ?? trackTitle, "custom-track"),
@@ -629,7 +631,9 @@ export function validateAndNormalizeRoadmap(
     version: "1",
     dialectPolicy:
       asNonEmptyString(trackRec.dialectPolicy, 240) ??
-      `基于摸底诊断生成的「${trackTitle}」专属前置路线，结合实时代码台与苏格拉底逐层追问掌握核心难点。`,
+      (en
+        ? `A personalized prerequisite path for “${trackTitle}” built from the placement check, pairing the live sandbox with layered Socratic questions.`
+        : `基于摸底诊断生成的「${trackTitle}」专属前置路线，结合实时代码台与苏格拉底逐层追问掌握核心难点。`),
   };
 
   const rawDiagnosisSummary = asNonEmptyString(rec.diagnosisSummary, 320);
@@ -642,9 +646,10 @@ export function validateAndNormalizeRoadmap(
     nodes.some((node) => {
       if (verifiedMastered.has(node.code)) return false;
       const escaped = node.code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      return new RegExp(`${escaped}[^。；;]{0,18}(?:已掌握|标为掌握|标记为已掌握|跳过)`).test(
-        rawDiagnosisSummary!
-      );
+      const claim = en
+        ? new RegExp(`${escaped}[^.;;]{0,24}(?:mastered|marked as mastered|skipped)`, "i")
+        : new RegExp(`${escaped}[^。；;]{0,18}(?:已掌握|标为掌握|标记为已掌握|跳过)`);
+      return claim.test(rawDiagnosisSummary!);
     });
 
   const startNode = nodes.find((n) => n.code === recommendedStartNodeCode) ?? nodes[0];
@@ -652,10 +657,16 @@ export function validateAndNormalizeRoadmap(
 
   const buildConsistentSummary = () => {
     if (masteredNodes.length > 0) {
+      if (en) {
+        const skippedText = masteredNodes.map((n) => `${n.code} (${n.title})`).join(", ");
+        return `Placement check for “${track.title}” complete: prerequisite ${skippedText} marked as mastered and skipped; start directly at ${startNode.code} (${startNode.title}).`;
+      }
       const skippedText = masteredNodes.map((n) => `${n.code}（${n.title}）`).join("、");
       return `已完成「${track.title}」三阶梯摸底诊断：前置基础 ${skippedText} 已标为已掌握跳过，推荐直接从 ${startNode.code}（${startNode.title}）开始深入学习与代码实操。`;
     }
-    return `已完成「${track.title}」三阶梯摸底诊断：建议从基础起点 ${startNode.code}（${startNode.title}）起步，结合代码台与苏格拉底追问逐节打牢核心原理与边界。`;
+    return en
+      ? `Placement check for “${track.title}” complete: start from ${startNode.code} (${startNode.title}) and build core principles and boundaries with the sandbox and Socratic questions.`
+      : `已完成「${track.title}」三阶梯摸底诊断：建议从基础起点 ${startNode.code}（${startNode.title}）起步，结合代码台与苏格拉底追问逐节打牢核心原理与边界。`;
   };
 
   const diagnosisSummary =
@@ -679,7 +690,10 @@ export function validateAndNormalizeRoadmap(
   };
 }
 
-export function buildGenerateQuizPrompts(domainInput: string): {
+export function buildGenerateQuizPrompts(
+  domainInput: string,
+  locale: "zh" | "en" = "zh"
+): {
   system: string;
   user: string;
 } {
@@ -712,8 +726,16 @@ export function buildGenerateQuizPrompts(domainInput: string): {
 }`,
   ].join("\n");
 
-  const user = `目标学习领域：${safeDomain}\n请生成 3 道阶梯摸底诊断题 JSON。`;
-  return { system, user };
+  const systemText =
+    locale === "en"
+      ? `${system}\nThe learner is using the English interface: write domainTitle, domainSummary, conceptTag, every prompt, and both sample answers in natural English. Keep code identifiers and option labels (A./B./C./D.) unchanged.`
+      : system;
+
+  const user =
+    locale === "en"
+      ? `Target learning domain: ${safeDomain}\nGenerate the 3 stepped placement questions JSON.`
+      : `目标学习领域：${safeDomain}\n请生成 3 道阶梯摸底诊断题 JSON。`;
+  return { system: systemText, user };
 }
 
 export function buildGenerateRoadmapPrompts(params: {
@@ -723,6 +745,7 @@ export function buildGenerateRoadmapPrompts(params: {
   language?: string;
   quizAnswers: OnboardingQuizAnswer[];
   learnerGoal?: string;
+  locale?: "zh" | "en";
 }): { system: string; user: string } {
   const isPresetSql = params.domainId === "sql";
   const sqlHint = isPresetSql
@@ -785,25 +808,46 @@ export function buildGenerateRoadmapPrompts(params: {
 }`,
   ].join("\n");
 
+  const systemText =
+    params.locale === "en"
+      ? `${system}\nThe learner is using the English interface. Write diagnosisSummary, track.title, track.dialectPolicy, every node title, all coreObjectives, dialectNotes, every promptToStudent, and all starterCode comments in natural, student-friendly English. Keep code identifiers, table/column names and SQL keywords unchanged. Interpret the 40–200 “characters” prompt guideline as 40–200 English words (chapter 1 up to 220 words). Use the [Variant] prefix instead of 【变式应用】. The track slug stays kebab-case ASCII.`
+      : system;
+
   const answerLines = params.quizAnswers.map((a, idx) => {
     const hint =
       typeof a.isCorrectHint === "boolean"
-        ? `（本地客观参考：${a.isCorrectHint ? "回答命中要点" : "存在误区/待巩固"}）`
+        ? params.locale === "en"
+          ? `(Local objective hint: ${a.isCorrectHint ? "hits the key points" : "has a misconception / needs work"})`
+          : `（本地客观参考：${a.isCorrectHint ? "回答命中要点" : "存在误区/待巩固"}）`
         : "";
-    return `${idx + 1}. [${a.checkType}] 题目：${a.prompt.slice(0, 300)}\n   学习者作答：${a.userAnswer.slice(0, 400)} ${hint}`;
+    return params.locale === "en"
+      ? `${idx + 1}. [${a.checkType}] Question: ${a.prompt.slice(0, 300)}\n   Learner answer: ${a.userAnswer.slice(0, 400)} ${hint}`
+      : `${idx + 1}. [${a.checkType}] 题目：${a.prompt.slice(0, 300)}\n   学习者作答：${a.userAnswer.slice(0, 400)} ${hint}`;
   });
 
-  const user = [
-    `目标领域：${params.domainTitle.slice(0, 80)}`,
-    params.sandboxMode ? `推荐代码台模式：${params.sandboxMode}` : "",
-    params.language ? `推荐代码语言：${params.language}` : "",
-    params.learnerGoal ? `学习者补充目标：${params.learnerGoal.slice(0, 200)}` : "",
-    "三道摸底题作答记录：",
-    ...answerLines,
-    "请严格按要求输出完整路线 JSON。",
-  ]
+  const user = (
+    params.locale === "en"
+      ? [
+          `Target domain: ${params.domainTitle.slice(0, 80)}`,
+          params.sandboxMode ? `Preferred sandbox mode: ${params.sandboxMode}` : "",
+          params.language ? `Preferred code language: ${params.language}` : "",
+          params.learnerGoal ? `Learner goal: ${params.learnerGoal.slice(0, 200)}` : "",
+          "Placement answers:",
+          ...answerLines,
+          "Output the complete roadmap JSON exactly as specified.",
+        ]
+      : [
+          `目标领域：${params.domainTitle.slice(0, 80)}`,
+          params.sandboxMode ? `推荐代码台模式：${params.sandboxMode}` : "",
+          params.language ? `推荐代码语言：${params.language}` : "",
+          params.learnerGoal ? `学习者补充目标：${params.learnerGoal.slice(0, 200)}` : "",
+          "三道摸底题作答记录：",
+          ...answerLines,
+          "请严格按要求输出完整路线 JSON。",
+        ]
+  )
     .filter(Boolean)
     .join("\n");
 
-  return { system, user };
+  return { system: systemText, user };
 }

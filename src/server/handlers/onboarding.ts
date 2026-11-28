@@ -24,6 +24,7 @@ interface OnboardingRequestPayload {
   language?: unknown;
   quizAnswers?: unknown;
   learnerGoal?: unknown;
+  locale?: unknown;
   userApiKey?: unknown;
   userProvider?: unknown;
 }
@@ -78,18 +79,28 @@ export async function handleOnboardingRequest(request: Request): Promise<Respons
     body = (await request.json()) as OnboardingRequestPayload;
   } catch {
     return Response.json(
-      { error: { code: "INVALID_JSON", message: "请求体必须是合法 JSON。" } },
+      {
+        error: {
+          code: "INVALID_JSON",
+          message: "请求体必须是合法 JSON。",
+        },
+      },
       { status: 400 }
     );
   }
 
   const action = body.action;
+  const locale: "zh" | "en" = body.locale === "en" ? "en" : "zh";
+  const msg = (zh: string, en: string) => (locale === "en" ? en : zh);
   if (action !== "generate_quiz" && action !== "generate_roadmap") {
     return Response.json(
       {
         error: {
           code: "INVALID_ACTION",
-          message: "不支持的 onboarding 操作类型，仅支持 generate_quiz 或 generate_roadmap。",
+          message: msg(
+            "不支持的 onboarding 操作类型，仅支持 generate_quiz 或 generate_roadmap。",
+            "Unsupported onboarding action; only generate_quiz or generate_roadmap is allowed."
+          ),
         },
       },
       { status: 400 }
@@ -108,7 +119,15 @@ export async function handleOnboardingRequest(request: Request): Promise<Respons
     const domainInput = typeof body.domainInput === "string" ? body.domainInput.trim() : "";
     if (!domainInput || domainInput.length > 80) {
       return Response.json(
-        { error: { code: "INVALID_DOMAIN", message: "请输入 1~80 字的自定义学习领域。" } },
+        {
+          error: {
+            code: "INVALID_DOMAIN",
+            message: msg(
+              "请输入 1~80 字的自定义学习领域。",
+              "Enter a custom learning domain of 1–80 characters."
+            ),
+          },
+        },
         { status: 400 }
       );
     }
@@ -139,7 +158,7 @@ export async function handleOnboardingRequest(request: Request): Promise<Respons
     }
 
     try {
-      const prompts = buildGenerateQuizPrompts(domainInput);
+      const prompts = buildGenerateQuizPrompts(domainInput, locale);
       const completion = await createChatCompletion({
         messages: [
           { role: "system", content: prompts.system },
@@ -165,7 +184,10 @@ export async function handleOnboardingRequest(request: Request): Promise<Respons
           {
             error: {
               code: "INVALID_QUIZ_JSON",
-              message: "AI 生成的摸底题格式未完整闭合，请重试一次。",
+              message: msg(
+                "AI 生成的摸底题格式未完整闭合，请重试一次。",
+                "The generated placement quiz JSON was incomplete. Please retry."
+              ),
             },
           },
           { status: 502 }
@@ -179,7 +201,10 @@ export async function handleOnboardingRequest(request: Request): Promise<Respons
           {
             error: {
               code: "INVALID_QUIZ_SCHEMA",
-              message: "摸底题生成结果未通过结构校验，请点击重试。",
+              message: msg(
+                "摸底题生成结果未通过结构校验，请点击重试。",
+                "The generated placement quiz failed schema validation. Please retry."
+              ),
             },
           },
           { status: 502 }
@@ -204,7 +229,10 @@ export async function handleOnboardingRequest(request: Request): Promise<Respons
         {
           error: {
             code: "ONBOARDING_FAILED",
-            message: "生成摸底题失败，请稍后重试。",
+            message: msg(
+              "生成摸底题失败，请稍后重试。",
+              "Failed to generate the placement quiz. Please try again later."
+            ),
           },
         },
         { status: 502 }
@@ -226,7 +254,10 @@ export async function handleOnboardingRequest(request: Request): Promise<Respons
       {
         error: {
           code: "INVALID_ROADMAP_INPUT",
-          message: "请提供有效的学习领域与摸底作答记录后再生成路线。",
+          message: msg(
+            "请提供有效的学习领域与摸底作答记录后再生成路线。",
+            "Provide a valid domain and placement answers before generating a path."
+          ),
         },
       },
       { status: 400 }
@@ -273,6 +304,7 @@ export async function handleOnboardingRequest(request: Request): Promise<Respons
       language,
       quizAnswers,
       learnerGoal,
+      locale,
     });
 
     const completion = await createChatCompletion({
@@ -301,7 +333,10 @@ export async function handleOnboardingRequest(request: Request): Promise<Respons
         {
           error: {
             code: "INVALID_ROADMAP_JSON",
-            message: "AI 生成的路线内容过长或未闭合，本次已释放额度，请点击重试。",
+            message: msg(
+              "AI 生成的路线内容过长或未闭合，本次已释放额度，请点击重试。",
+              "The generated path was too long or incomplete. This turn was released; please retry."
+            ),
           },
         },
         { status: 502 }
@@ -313,6 +348,7 @@ export async function handleOnboardingRequest(request: Request): Promise<Respons
       sandboxMode,
       language,
       quizAnswers,
+      locale,
     });
 
     if (!validated.ok) {
@@ -322,7 +358,10 @@ export async function handleOnboardingRequest(request: Request): Promise<Respons
         {
           error: {
             code: "INVALID_ROADMAP_SCHEMA",
-            message: "AI 生成的学习路线未通过拓扑与契约校验，请点击重新生成。",
+            message: msg(
+              "AI 生成的学习路线未通过拓扑与契约校验，请点击重新生成。",
+              "The generated path failed graph and contract validation. Please regenerate."
+            ),
           },
         },
         { status: 502 }
@@ -347,7 +386,10 @@ export async function handleOnboardingRequest(request: Request): Promise<Respons
       {
         error: {
           code: "ONBOARDING_FAILED",
-          message: "生成专属学习路线失败，请稍后重试。",
+          message: msg(
+            "生成专属学习路线失败，请稍后重试。",
+            "Failed to generate your learning path. Please try again later."
+          ),
         },
       },
       { status: 502 }
