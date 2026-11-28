@@ -361,7 +361,7 @@ export default function ReviewPage() {
               >
                 {REVIEW_STAGES.map((stage, idx) => (
                   <li key={stage.days} className="flex items-center gap-1.5">
-                    <span className="num rounded-pill border border-line-strong/55 bg-surface px-2.5 py-0.5 font-mono text-xs font-medium text-ink shadow-xs">
+                    <span className="num rounded-pill border border-line-strong/55 bg-surface px-2.5 py-0.5 font-sans text-xs font-medium text-ink shadow-xs">
                       {stage.fullLabel}
                     </span>
                     {idx < REVIEW_STAGES.length - 1 && (
@@ -518,7 +518,7 @@ export default function ReviewPage() {
               )}
 
               <div className="rounded-control bg-surface-muted/85 px-3.5 py-3 text-[13px] leading-relaxed text-ink">
-                <div className="mb-1 flex items-center gap-1.5 font-mono text-[11.5px] uppercase tracking-[0.1em] text-ink-subtle">
+                <div className="mb-1 flex items-center gap-1.5 text-[11.5px] font-semibold tracking-[0.04em] text-ink-subtle">
                   <Sparkles aria-hidden="true" className="h-3 w-3" />
                   <span>AI 导师复查反馈</span>
                 </div>
@@ -720,7 +720,7 @@ export default function ReviewPage() {
                     </p>
 
                     <div className="rounded-control bg-surface-muted/85 px-3.5 py-3 text-[13px] leading-relaxed text-ink">
-                      <div className="mb-1 flex items-center gap-1.5 font-mono text-[11.5px] uppercase tracking-[0.1em] text-ink-subtle">
+                      <div className="mb-1 flex items-center gap-1.5 text-[11.5px] font-semibold tracking-[0.04em] text-ink-subtle">
                         <Sparkles aria-hidden="true" className="h-3 w-3" />
                         <span>独立变式抽查题</span>
                       </div>
@@ -798,7 +798,7 @@ export default function ReviewPage() {
                       {runningThis && (
                         <div className="rounded-control border border-info-line bg-info-soft px-3 py-2.5 text-[13px] leading-relaxed text-info">
                           <div className="mb-1.5 flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-[0.1em]">
+                            <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold tracking-[0.04em]">
                               <Loader2 aria-hidden="true" className="h-3 w-3 animate-spin" />
                               <span>AI 导师正在复查…</span>
                             </span>

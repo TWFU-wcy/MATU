@@ -1370,27 +1370,37 @@ export function LearningSetupWizard({
                   <div
                     role="menu"
                     aria-label="快捷模拟作答菜单"
-                    className="matu-enter absolute top-full left-0 z-50 mt-2 w-64 rounded-card border border-line bg-surface p-2 text-left shadow-pop md:right-0 md:left-auto"
+                    className="matu-enter absolute top-full left-0 z-50 mt-2 w-max min-w-[14.5rem] max-w-[calc(100vw-2rem)] rounded-card border border-line bg-surface p-2.5 text-left shadow-pop md:right-0 md:left-auto"
                   >
-                    <p className="px-2.5 py-1 text-[11px] font-medium text-ink-subtle">
-                      评委 / 体验者快速填入示范作答（保留已手写思路）
+                    <p className="px-1 pb-2 text-[11px] font-medium whitespace-nowrap text-ink-subtle">
+                      示范作答 · 保留已手写思路
                     </p>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => fillAllSampleAnswers("beginner")}
-                      className="mt-1 flex min-h-10 w-full items-center gap-2 rounded-control px-2.5 py-2 text-left text-xs font-semibold text-warning transition-colors hover:bg-warning-soft"
-                    >
-                      <span>一键填入：零基础 / 典型误区</span>
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => fillAllSampleAnswers("proficient")}
-                      className="flex min-h-10 w-full items-center gap-2 rounded-control px-2.5 py-2 text-left text-xs font-semibold text-success transition-colors hover:bg-success-soft"
-                    >
-                      <span>一键填入：有基础 / 回答准确</span>
-                    </button>
+                    <div className="space-y-1.5">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => fillAllSampleAnswers("beginner")}
+                        className="flex min-h-9 w-full cursor-pointer items-center justify-between gap-3 whitespace-nowrap rounded-control border border-warning-line/85 bg-warning-soft/65 px-3 py-2 text-left text-xs font-semibold text-warning transition-[background-color,border-color,transform] duration-150 hover:border-warning hover:bg-warning-soft active:scale-[0.99]"
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <span aria-hidden="true" className="size-1.5 rounded-full bg-warning" />
+                          一键填入：零基础 / 典型误区
+                        </span>
+                        <ArrowRight aria-hidden="true" className="size-3.5 shrink-0 opacity-75" />
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => fillAllSampleAnswers("proficient")}
+                        className="flex min-h-9 w-full cursor-pointer items-center justify-between gap-3 whitespace-nowrap rounded-control border border-success-line/85 bg-success-soft/65 px-3 py-2 text-left text-xs font-semibold text-success transition-[background-color,border-color,transform] duration-150 hover:border-success hover:bg-success-soft active:scale-[0.99]"
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
+                          一键填入：有基础 / 回答准确
+                        </span>
+                        <ArrowRight aria-hidden="true" className="size-3.5 shrink-0 opacity-75" />
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -1415,7 +1425,7 @@ export function LearningSetupWizard({
             <div className="flex items-center gap-2.5">
               <span
                 className={cn(
-                  "num inline-flex items-center gap-1.5 rounded-pill border px-2.5 py-0.5 font-mono text-xs font-semibold",
+                  "num inline-flex items-center gap-1.5 rounded-pill border px-2.5 py-0.5 text-xs font-semibold",
                   allQuestionsAnswered
                     ? "border-success-line bg-success-soft text-success"
                     : "border-warning-line bg-warning-soft text-warning"
@@ -1596,7 +1606,7 @@ export function LearningSetupWizard({
               <div className="flex flex-wrap items-center gap-2.5">
                 <span
                   className={cn(
-                    "num inline-flex items-center gap-1.5 rounded-pill border px-3 py-1 font-mono text-xs font-semibold",
+                    "num inline-flex items-center gap-1.5 rounded-pill border px-3 py-1 text-xs font-semibold",
                     allQuestionsAnswered
                       ? "border-success-line bg-success-soft text-success"
                       : "border-warning-line bg-warning-soft text-warning"
@@ -1650,7 +1660,7 @@ export function LearningSetupWizard({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone="success">诊断完成</Badge>
-                  <Badge tone="info" mono>
+                  <Badge tone="info" className="num">
                     本阶段 · {generatedRoadmap.nodes.length} 个核心节点
                   </Badge>
                   <Badge tone="neutral">
@@ -1658,8 +1668,8 @@ export function LearningSetupWizard({
                     {SANDBOX_MODE_LABEL[generatedRoadmap.sandboxMode]}（{generatedRoadmap.sandboxLanguage}）
                   </Badge>
                 </div>
-                <span className="rounded-pill border border-brand-line bg-brand-soft px-3 py-1 font-mono text-xs font-semibold text-brand-ink">
-                  推荐起点：{generatedRoadmap.recommendedStartNodeCode}
+                <span className="rounded-pill border border-brand-line bg-brand-soft px-3 py-1 text-xs font-semibold text-brand-ink">
+                  推荐起点：<span className="font-mono">{generatedRoadmap.recommendedStartNodeCode}</span>
                 </span>
               </div>
 
@@ -1721,9 +1731,11 @@ export function LearningSetupWizard({
                       </div>
 
                       {node.prerequisites.length > 0 && (
-                        <p className="mt-2 flex items-center gap-1.5 font-mono text-[11px] text-ink-subtle">
+                        <p className="mt-2 flex items-center gap-1.5 text-[11px] text-ink-subtle">
                           <Layers aria-hidden="true" className="size-3" />
-                          前置：{node.prerequisites.join(" → ")}
+                          <span>
+                            前置：<span className="font-mono">{node.prerequisites.join(" → ")}</span>
+                          </span>
                         </p>
                       )}
 

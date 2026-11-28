@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource-variable/jetbrains-mono";
 import { AmbientTechBackground } from "@/components/AmbientTechBackground";
 import { StaticRouteShim } from "@/components/StaticRouteShim";
 import { ThemeScript } from "@/components/ThemeScript";

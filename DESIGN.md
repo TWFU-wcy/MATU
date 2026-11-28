@@ -40,25 +40,25 @@ typography:
     lineHeight: 1.16
     letterSpacing: "-0.035em"
   headline:
-    fontFamily: "Plus Jakarta Sans, Inter, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei UI, sans-serif"
+    fontFamily: "Plus Jakarta Sans Variable, Plus Jakarta Sans, PingFang SC, HarmonyOS Sans SC, Microsoft YaHei UI, sans-serif"
     fontSize: "1.75rem"
     fontWeight: 700
     lineHeight: 1.25
     letterSpacing: "-0.03em"
   title:
-    fontFamily: "Plus Jakarta Sans, Inter, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei UI, sans-serif"
+    fontFamily: "Plus Jakarta Sans Variable, Plus Jakarta Sans, PingFang SC, HarmonyOS Sans SC, Microsoft YaHei UI, sans-serif"
     fontSize: "1rem"
     fontWeight: 600
     lineHeight: 1.4
     letterSpacing: "-0.015em"
   body:
-    fontFamily: "Plus Jakarta Sans, Inter, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei UI, sans-serif"
+    fontFamily: "Plus Jakarta Sans Variable, Plus Jakarta Sans, PingFang SC, HarmonyOS Sans SC, Microsoft YaHei UI, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.65
     letterSpacing: "0em"
   label:
-    fontFamily: "JetBrains Mono, Cascadia Code, Fira Code, ui-monospace, monospace"
+    fontFamily: "JetBrains Mono Variable, JetBrains Mono, Cascadia Mono, PingFang SC, Microsoft YaHei UI, ui-monospace, monospace"
     fontSize: "0.75rem"
     fontWeight: 500
     lineHeight: 1.35
