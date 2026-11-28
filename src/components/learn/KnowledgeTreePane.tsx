@@ -19,6 +19,9 @@ const ASSISTANCE_LABEL: Record<number, string> = {
   3: "完整核心解析",
 };
 
+const EYEBROW_CLASS =
+  "font-mono text-[10px] font-semibold tracking-[0.16em] text-brand-ink uppercase";
+
 export function KnowledgeTreePane({
   onNodeSelected,
   onRequestResetRoadmap,
@@ -52,72 +55,81 @@ export function KnowledgeTreePane({
   return (
     <aside
       aria-label="课程导航和进度"
-      className="slim-scroll matu-glass-strong flex flex-col overflow-hidden rounded-panel border border-line/90 xl:h-full xl:rounded-none xl:border-0 xl:bg-transparent xl:backdrop-blur-none"
+      className="matu-glass-strong flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-line/90 shadow-card"
     >
       <Link
         href="/setup"
         prefetch={false}
         title={trackTitle}
-        className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-5 text-sm font-semibold text-ink transition-colors hover:text-brand-ink lg:h-14"
+        className="group flex h-14 shrink-0 items-center gap-2.5 border-b border-line/80 px-4 transition-colors hover:bg-surface-muted/50"
       >
-        <BookOpen aria-hidden="true" className="size-4 shrink-0 text-brand-ink" />
-        <span className="min-w-0 flex-1 truncate">{trackTitle}</span>
-        <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0 text-ink-muted" />
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-brand-line bg-brand-soft text-brand-ink transition-colors group-hover:bg-brand-line/60">
+          <BookOpen aria-hidden="true" className="size-4" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className={cn(EYEBROW_CLASS, "block")}>Learning path</span>
+          <span className="mt-0.5 block truncate text-sm font-bold tracking-tight text-ink">
+            {trackTitle}
+          </span>
+        </span>
+        <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
       </Link>
 
       <div className="slim-scroll min-h-0 flex-1 overflow-y-auto">
-        <section className="border-b border-line px-5 py-4">
-          <div className="text-[13px] font-medium text-ink-muted">当前节点</div>
-          <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span className="font-mono text-[13px] font-medium text-brand-ink">{activeNode.code}</span>
-            <h2 className="text-lg font-semibold tracking-tight text-ink">{activeNode.title}</h2>
-          </div>
-
-          <div className="mt-4 flex items-baseline justify-between gap-2">
-            <div>
-              <h3 className="text-[15px] font-semibold text-ink">掌握证据</h3>
-              <p className="text-xs text-ink-subtle">概念 30 · 边界 30 · 应用 40</p>
+        <section className="border-b border-line/80 p-3" aria-label="当前节点进度">
+          <div className="rounded-xl border border-line/80 bg-surface-muted/70 p-3">
+            <p className={EYEBROW_CLASS}>Current node</p>
+            <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span className="font-mono text-xs font-semibold text-brand-ink">{activeNode.code}</span>
+              <h2 className="font-display text-[15px] leading-snug font-bold tracking-tight text-ink">
+                {activeNode.title}
+              </h2>
             </div>
-            <span
-              key={`${activeNode.code}-${progress.masteryScore}`}
-              className={cn(
-                "num font-mono text-lg font-semibold text-ink",
-                progress.status === "mastered" && "matu-pop text-success"
-              )}
-            >
-              {progress.masteryScore}
-              <span className="ml-1 text-xs font-normal text-ink-muted">/ 100</span>
-            </span>
+
+            <div className="mt-3 flex items-end justify-between gap-3">
+              <h3 className="text-xs font-medium text-ink-muted">掌握证据</h3>
+              <span
+                key={`${activeNode.code}-${progress.masteryScore}`}
+                className={cn(
+                  "num whitespace-nowrap font-display text-2xl leading-none font-bold tracking-tight text-ink",
+                  progress.status === "mastered" && "matu-pop text-success"
+                )}
+              >
+                {progress.masteryScore}
+                <span className="ml-1 text-xs font-normal tracking-normal text-ink-muted">/ 100</span>
+              </span>
+            </div>
+            <ProgressBar
+              value={progress.masteryScore}
+              label="节点掌握分"
+              tone={progress.status === "mastered" ? "success" : "brand"}
+              className="mt-2"
+            />
+            <EvidenceTriad
+              className="mt-3"
+              colored
+              values={{
+                concept: progress.conceptPassed,
+                boundary: progress.boundaryPassed,
+                application: progress.applicationPassed,
+              }}
+            />
+            {progress.assistanceLevel > 0 && (
+              <p className="mt-2.5 text-xs text-ink-muted">
+                本节曾使用：{ASSISTANCE_LABEL[progress.assistanceLevel] ?? "提示引导"}
+              </p>
+            )}
+            {progress.needsIndependentCheck && (
+              <p className="mt-2.5 border-t border-line/70 pt-2.5 text-xs leading-relaxed text-warning">
+                曾查看过核心解析，需独立完成一道变式题才能点亮掌握认证。
+              </p>
+            )}
           </div>
-          <ProgressBar
-            value={progress.masteryScore}
-            label="节点掌握分"
-            tone={progress.status === "mastered" ? "success" : "brand"}
-            className="mt-2"
-          />
-          <EvidenceTriad
-            className="mt-4"
-            values={{
-              concept: progress.conceptPassed,
-              boundary: progress.boundaryPassed,
-              application: progress.applicationPassed,
-            }}
-          />
-          {progress.assistanceLevel > 0 && (
-            <p className="mt-3 text-[13px] text-ink-muted">
-              本节曾使用：{ASSISTANCE_LABEL[progress.assistanceLevel] ?? "提示引导"}
-            </p>
-          )}
-          {progress.needsIndependentCheck && (
-            <p className="mt-3 border-t border-line pt-2.5 text-[13px] leading-relaxed text-warning">
-              曾查看过核心解析，需独立完成一道变式题才能点亮掌握认证。
-            </p>
-          )}
         </section>
 
         {error && (
           <Alert
-            className="mx-4 mt-3"
+            className="mx-3 mt-3"
             tone="warning"
             role="alert"
             actions={
@@ -140,8 +152,8 @@ export function KnowledgeTreePane({
           </Alert>
         )}
 
-        <details open className="matu-details group pb-3">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-5 py-3 text-sm font-medium text-ink outline-offset-[-3px] transition-colors hover:text-brand-ink [&::-webkit-details-marker]:hidden">
+        <details open className="matu-details group pb-2">
+          <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 px-4 py-2 text-[13px] font-semibold text-ink outline-offset-[-3px] transition-colors hover:text-brand-ink [&::-webkit-details-marker]:hidden">
             <span>章节目录</span>
             <ChevronDown
               aria-hidden="true"
@@ -164,7 +176,7 @@ export function KnowledgeTreePane({
                     disabled={Boolean(activeRequest)}
                     onClick={() => handleSelect(node.code)}
                     className={cn(
-                      "flex min-h-10 w-full items-start gap-2 rounded-control px-3 py-2 text-left text-sm outline-offset-[-3px] transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60",
+                      "flex min-h-10 w-full items-start gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] outline-offset-[-3px] transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60",
                       isCurrent
                         ? "bg-brand-soft font-semibold text-brand-ink"
                         : isLocked
@@ -187,12 +199,12 @@ export function KnowledgeTreePane({
                               : "text-ink-subtle"
                       )}
                     />
-                    <span className="shrink-0 pt-0.5 font-mono text-[13px]">{node.code}</span>
+                    <span className="shrink-0 pt-px font-mono text-xs">{node.code}</span>
                     <span className="min-w-0 flex-1 break-words leading-snug">{node.title}</span>
                     {status !== "learning" && (
                       <span
                         className={cn(
-                          "shrink-0 pt-0.5 text-xs font-medium",
+                          "shrink-0 pt-px text-[11px] font-medium",
                           status === "mastered"
                             ? "text-success"
                             : isStuck
@@ -212,7 +224,7 @@ export function KnowledgeTreePane({
       </div>
 
       {onRequestResetRoadmap && (
-        <div className="shrink-0 border-t border-line px-4 py-3">
+        <div className="shrink-0 border-t border-line/80 px-3 py-2">
           <button
             type="button"
             disabled={Boolean(activeRequest)}
@@ -220,7 +232,7 @@ export function KnowledgeTreePane({
             className={buttonClass({
               variant: "ghost",
               size: "sm",
-              className: "min-h-10 w-full justify-start text-ink-muted hover:text-danger",
+              className: "min-h-9 w-full justify-start text-ink-muted hover:text-danger",
             })}
           >
             <RotateCcw aria-hidden="true" className="size-3.5" />

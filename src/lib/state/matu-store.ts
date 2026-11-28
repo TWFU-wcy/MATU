@@ -183,6 +183,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
           ...state.learn,
           activeRequest: null,
           hasUserApiKey: false,
+          activeModel: undefined,
         },
         review: { ...state.review, activeReview: null },
       };
@@ -821,6 +822,10 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
                 ...prev,
                 learn: {
                   ...prev.learn,
+                  activeModel:
+                    typeof evt.data.model === "string" && evt.data.model.trim()
+                      ? evt.data.model.trim()
+                      : prev.learn.activeModel,
                   activeRequest: prev.learn.activeRequest
                     ? { ...prev.learn.activeRequest, requestId: serverReqId }
                     : null,
@@ -881,6 +886,10 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
                   : state.learn.guestMaxTurns;
               const nextQuotaToken =
                 typeof evt.data.guestQuotaToken === "string" ? evt.data.guestQuotaToken : null;
+              const completedModel =
+                typeof evt.data.model === "string" && evt.data.model.trim()
+                  ? evt.data.model.trim()
+                  : undefined;
 
               commit((prev) => {
                 let nextNodeProgress = prev.learn.nodeProgress;
@@ -1010,6 +1019,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
                         ? Math.max(0, guestMaxTurns - remainingGuestTurns)
                         : prev.learn.guestTurnsUsed,
                     guestQuotaToken: nextQuotaToken ?? prev.learn.guestQuotaToken,
+                    activeModel: completedModel ?? prev.learn.activeModel,
                     messages: prev.learn.messages.map((m) =>
                       m.id === draftMsgId
                         ? {
@@ -1017,6 +1027,7 @@ export function createMatuMockStore(curriculum: PublicSqlCurriculum) {
                             status: "completed",
                             content: replyText,
                             hintTier: effectiveHintTier,
+                            model: completedModel ?? m.model,
                           }
                         : m
                     ),

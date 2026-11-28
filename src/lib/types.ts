@@ -77,6 +77,7 @@ export interface ChatMessageItem {
   hintTier?: HintTier;
   questionId?: string;
   checkType?: CheckType;
+  model?: string;
   createdAt: string;
 }
 

@@ -69,6 +69,7 @@ export interface LearnSlice {
   guestQuotaToken: string | null;
   hasUserApiKey: boolean;
   userProvider: UserLlmProvider;
+  activeModel?: string;
 }
 
 export type ReviewVerdict = "pass" | "fail" | "insufficient";

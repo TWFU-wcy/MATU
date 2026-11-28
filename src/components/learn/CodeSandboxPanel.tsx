@@ -375,19 +375,24 @@ export function CodeSandboxPanel({
     <section
       aria-label="实时代码练手台"
       className={cn(
-        "matu-glass-strong flex h-full min-h-0 flex-col overflow-hidden rounded-panel border border-line/90 shadow-card lg:rounded-none lg:border-0 lg:bg-surface/85 lg:shadow-none",
+        "@container flex h-full min-h-0 min-w-0 flex-col overflow-hidden",
         className
       )}
     >
       {/* 顶部模式徽标与运行控制栏 */}
       <div className="flex shrink-0 flex-nowrap items-center justify-between gap-2 border-b border-line px-3 py-2.5 sm:px-4 lg:h-14 lg:py-0">
-        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-          <Code2 aria-hidden="true" className="size-4 shrink-0 text-brand-ink" />
-          <h2 className="truncate whitespace-nowrap text-sm font-semibold text-ink">代码台</h2>
-          <Badge tone={badge.tone} className="shrink-0 whitespace-nowrap">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+          <span
+            aria-hidden="true"
+            className="hidden size-8 shrink-0 items-center justify-center rounded-lg border border-brand-line bg-brand-soft text-brand-ink sm:flex"
+          >
+            <Code2 className="size-4" />
+          </span>
+          <h2 className="shrink-0 whitespace-nowrap text-[15px] font-bold tracking-tight text-ink sm:text-base">代码台</h2>
+          <Badge tone={badge.tone} className="min-w-0 shrink whitespace-nowrap">
             {badge.label}
           </Badge>
-          <span className="hidden font-mono text-[11px] uppercase text-ink-subtle sm:inline">
+          <span className="hidden font-mono text-[11px] uppercase text-ink-subtle sm:inline @max-[520px]:hidden">
             {sandboxLanguage}
           </span>
         </div>
@@ -403,7 +408,7 @@ export function CodeSandboxPanel({
               })}
             >
               <Undo2 aria-hidden="true" className="size-3.5" />
-              撤销<span className="hidden sm:inline">重置</span>
+              撤销<span className="hidden sm:inline @max-[520px]:hidden">重置</span>
             </button>
           ) : (
             <button
@@ -417,7 +422,7 @@ export function CodeSandboxPanel({
               })}
             >
               <RotateCcw aria-hidden="true" className="size-3.5" />
-              重置<span className="hidden sm:inline">模板</span>
+              重置<span className="hidden sm:inline @max-[520px]:hidden">模板</span>
             </button>
           )}
           <button
@@ -661,7 +666,7 @@ export function CodeSandboxPanel({
       </div>
 
       {/* 底部苏格拉底联动栏 */}
-      <div className="flex shrink-0 flex-wrap items-center justify-start gap-2 border-t border-line bg-surface/95 px-4 py-2.5 lg:py-3 lg:pr-36">
+      <div className="flex shrink-0 flex-wrap items-center justify-start gap-2 border-t border-line bg-surface-muted/50 px-3 py-2.5 sm:px-4 lg:py-3 lg:pr-36">
         <button
           type="button"
           disabled={!code.trim() || Boolean(activeRequest)}

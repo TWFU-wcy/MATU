@@ -13,17 +13,31 @@ const SEGMENTS = [
   { key: "application", label: "应用", points: 40 },
 ] as const;
 
+export const SEGMENT_TONE_CLASS = {
+  concept: "bg-brand",
+  boundary: "bg-teal",
+  application: "bg-violet",
+} as const;
+
+export const SEGMENT_TEXT_CLASS = {
+  concept: "text-brand-ink",
+  boundary: "text-teal",
+  application: "text-violet",
+} as const;
+
 /**
  * 30 / 30 / 40 三段独立证据。
- * bar 形态用于工作台头部，card 形态用于考纲检查器。
+ * bar 形态用于工作台头部，card 形态用于考纲检查器；colored 时三段按题型分色。
  */
 export function EvidenceTriad({
   values,
   variant = "bar",
+  colored = false,
   className,
 }: {
   values: EvidenceValues;
   variant?: "bar" | "card";
+  colored?: boolean;
   className?: string;
 }) {
   if (variant === "card") {
@@ -67,11 +81,15 @@ export function EvidenceTriad({
             <span className="w-8 text-[12px] text-ink-subtle">{segment.label}</span>
             <span
               aria-hidden="true"
-              className="relative h-1.5 flex-1 overflow-hidden rounded-pill border border-line-strong/40 bg-transparent"
+              className={cn(
+                "relative h-1.5 flex-1 overflow-hidden rounded-pill bg-transparent transition-colors duration-300",
+                colored ? "bg-surface-sunken/80" : "border border-line-strong/40"
+              )}
             >
               <span
                 className={cn(
                   "absolute inset-0 origin-left rounded-pill bg-success transition-transform duration-300 ease-[var(--ease-enter)]",
+                  colored && SEGMENT_TONE_CLASS[segment.key],
                   passed ? "scale-x-100" : "scale-x-0"
                 )}
               />
@@ -79,7 +97,9 @@ export function EvidenceTriad({
             <span
               className={cn(
                 "num w-6 text-right font-mono text-[12px] transition-colors duration-200",
-                passed ? "matu-pop font-semibold text-success" : "text-ink-subtle"
+                passed
+                  ? cn("matu-pop font-semibold text-success", colored && SEGMENT_TEXT_CLASS[segment.key])
+                  : "text-ink-subtle"
               )}
             >
               {passed ? segment.points : "—"}

@@ -17,7 +17,7 @@ const CodeSandboxPanel = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full min-h-[18rem] items-center justify-center bg-surface/60 text-sm text-ink-muted">
+      <div className="flex h-full min-h-[18rem] items-center justify-center bg-transparent text-sm text-ink-muted">
         正在准备代码运行沙盒…
       </div>
     ),
@@ -180,7 +180,7 @@ export function LearnWorkbenchClient({
   };
 
   return (
-    <div className="flex h-[calc(100dvh-var(--nav-h-mobile))] w-full min-w-0 flex-col overflow-hidden px-3 pt-2.5 pb-2.5 sm:px-5 md:h-[calc(100dvh-var(--nav-h))] lg:p-0 xl:grid xl:h-[calc(100dvh-var(--nav-h))] xl:min-h-[540px] xl:grid-cols-[16.5rem_minmax(0,1fr)] xl:grid-rows-[auto_minmax(0,1fr)] 2xl:grid-cols-[17.5rem_minmax(0,1fr)]">
+    <div className="flex h-[calc(100dvh-var(--nav-h-mobile))] w-full min-w-0 flex-col overflow-hidden px-2 pt-2 pb-2 sm:px-3 md:h-[calc(100dvh-var(--nav-h))] xl:grid xl:h-[calc(100dvh-var(--nav-h))] xl:min-h-[540px] xl:grid-cols-[15.5rem_minmax(0,1fr)] xl:grid-rows-[auto_minmax(0,1fr)] xl:gap-2 2xl:grid-cols-[17rem_minmax(0,1fr)]">
       <Dialog
         open={confirmResetOpen}
         onClose={() => setConfirmResetOpen(false)}
@@ -224,7 +224,7 @@ export function LearnWorkbenchClient({
       {/* 移动端视图切换与可关闭体验提示条（桌面端关闭提示后整行释放给工作台高度） */}
       <header
         className={cn(
-          "mb-2 flex w-full shrink-0 flex-wrap items-center justify-between gap-2 lg:mb-0 lg:border-b lg:border-line lg:bg-surface/75 lg:px-5 lg:py-2 xl:col-start-2 xl:row-start-1",
+          "mb-2 flex w-full shrink-0 flex-wrap items-center justify-between gap-2 xl:col-start-2 xl:row-start-1 xl:mb-0",
           guideDismissed && "lg:hidden"
         )}
       >
@@ -242,7 +242,7 @@ export function LearnWorkbenchClient({
         />
 
         {!guideDismissed && (
-          <div className="matu-enter matu-glass-soft flex w-full items-center justify-between gap-2 rounded-control border border-line/85 px-3 py-1.5 text-xs text-ink-muted sm:text-[13px]">
+          <div className="matu-enter matu-glass-soft flex w-full items-center justify-between gap-2 rounded-control border border-line/85 px-3 py-1 text-[11px] text-ink-muted sm:text-xs">
             <span className="truncate">切节点 → 在代码台实操或直接作答 → 按导师追问点亮三维证据</span>
             <button
               type="button"
@@ -261,10 +261,10 @@ export function LearnWorkbenchClient({
         className={cn(
           "min-h-0 min-w-0",
           lgDrawerOpen
-            ? "fixed top-[var(--nav-h)] bottom-0 left-0 z-50 block w-72 border-r border-line bg-surface shadow-modal lg:block xl:static xl:z-auto xl:w-auto xl:bg-transparent xl:shadow-none"
+            ? "fixed top-[var(--nav-h)] bottom-2 left-2 z-50 block w-72 shadow-modal lg:block xl:static xl:z-auto xl:w-auto xl:shadow-none"
             : mobilePane === "tree"
-              ? "flex-1 overflow-y-auto lg:hidden xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:block xl:overflow-visible xl:border-r xl:border-line xl:bg-surface/85 xl:backdrop-blur-md dark:xl:bg-surface-sunken/90"
-              : "hidden xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:block xl:border-r xl:border-line xl:bg-surface/85 xl:backdrop-blur-md dark:xl:bg-surface-sunken/90"
+              ? "flex min-h-0 flex-1 flex-col lg:hidden xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:flex"
+              : "hidden xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:flex"
         )}
       >
         <KnowledgeTreePane
@@ -281,12 +281,12 @@ export function LearnWorkbenchClient({
         />
       </div>
 
-      {/* 主区：对话 + 代码台（桌面端全直角无外距拼接，与左侧目录栏统一以 1px 分割线区隔） */}
+      {/* 主区：对话 + 代码台合并为一块悬浮面板，桌面端以分割线区隔 */}
       <div
         className={cn(
-          "grid min-h-0 min-w-0 flex-1 gap-3 lg:gap-0 lg:divide-x lg:divide-line xl:col-start-2 xl:row-start-2 xl:p-0",
+          "matu-glass-strong grid min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl border border-line/90 shadow-card xl:col-start-2 xl:row-start-2",
           showSandboxDesktop
-            ? "grid-cols-1 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:grid-rows-1"
+            ? "grid-cols-1 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:grid-rows-1 lg:divide-x-2 lg:divide-line"
             : "grid-cols-1"
         )}
       >

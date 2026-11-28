@@ -14,8 +14,10 @@ import {
   KeyRound,
   Lightbulb,
   Loader2,
+  MessageSquareText,
   PanelLeft,
   Paperclip,
+  Sparkles,
   Trophy,
   X,
 } from "lucide-react";
@@ -25,6 +27,7 @@ import { buttonClass } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { QuestionText } from "@/components/ui/QuestionText";
 import { Tabs } from "@/components/ui/Tabs";
+import { formatModelName } from "@/lib/model-display";
 import { useIsHydrated, useLearnState } from "@/lib/state/hooks";
 import { MESSAGE_STATUS } from "@/lib/status-presentation";
 import type {
@@ -41,6 +44,18 @@ const CHECK_TYPE_LABEL: Record<string, string> = {
   concept: "概念",
   boundary: "边界",
   application: "应用",
+};
+
+const CHECK_TONE_CLASS: Record<string, string> = {
+  concept: "border-brand-line bg-brand-soft text-brand-ink",
+  boundary: "border-teal-line bg-teal-soft text-teal",
+  application: "border-violet-line bg-violet-soft text-violet",
+};
+
+const CHECK_ACTIVE_TAB_CLASS: Record<string, string> = {
+  concept: "text-brand-ink",
+  boundary: "text-teal",
+  application: "text-violet",
 };
 
 const HINT_LEVEL_LABEL: Record<number, string> = {
@@ -93,6 +108,7 @@ export function SocraticChatPane({
     guestTurnsUsed,
     hasUserApiKey,
     userProvider,
+    activeModel,
     setUserApiKey,
     clearUserApiKey,
     sendLearnMessage,
@@ -275,14 +291,19 @@ export function SocraticChatPane({
   const tabPanelId = `question-tabpanel-${activeNodeCode}`;
   const activeTabId = `question-tab-${activeNodeCode}-${activeQuestionIndex}`;
   const isByokExpanded = byokOpen || shouldHighlightByok;
+  const modelLabel = isHydrated ? formatModelName(activeModel) : null;
+  const isStreaming = messages.some((message) => message.status === "streaming_draft");
+  const questionTone = currentQuestion
+    ? (CHECK_TONE_CLASS[currentQuestion.checkType] ?? CHECK_TONE_CLASS.concept)
+    : "border-brand-line bg-brand-soft/40";
 
   return (
     <section
       aria-label="习题与对话"
-      className="matu-glass-strong flex h-full min-h-0 flex-col overflow-hidden rounded-panel border border-line/90 shadow-card lg:rounded-none lg:border-0 lg:bg-surface/80 lg:shadow-none"
+      className="@container flex h-full min-h-0 min-w-0 flex-col overflow-hidden"
     >
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-3.5 py-2.5 sm:px-5 lg:h-14 lg:flex-nowrap lg:py-0">
-        <div className="flex w-full min-w-0 items-center gap-x-2 lg:w-auto lg:flex-1">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-3.5 py-2.5 sm:px-5 lg:min-h-14 lg:py-0 lg:@max-[600px]:py-2">
+        <div className="flex w-full min-w-0 items-center gap-x-2.5 lg:w-auto lg:flex-1 lg:@max-[600px]:basis-full">
           {onToggleLgDrawer && (
             <button
               id="lg-drawer-trigger"
@@ -299,10 +320,18 @@ export function SocraticChatPane({
               <span>目录</span>
             </button>
           )}
-          <span className="shrink-0 font-mono text-xs font-medium text-brand-ink">{activeNodeCode}</span>
-          <h2 className="truncate text-[15px] font-semibold tracking-tight text-ink sm:text-base">{node?.title}</h2>
+          <span
+            aria-hidden="true"
+            className="hidden size-8 shrink-0 items-center justify-center rounded-lg border border-brand-line bg-brand-soft text-brand-ink sm:flex"
+          >
+            <MessageSquareText className="size-4" />
+          </span>
+          <span className="shrink-0 font-mono text-xs font-semibold text-brand-ink">{activeNodeCode}</span>
+          <h2 className="truncate text-[15px] font-bold tracking-tight text-ink sm:text-base">
+            {node?.title}
+          </h2>
         </div>
-        <div className="flex w-full flex-nowrap items-center justify-between gap-2 lg:w-auto lg:justify-start">
+        <div className="flex w-full flex-nowrap items-center justify-between gap-2 lg:w-auto lg:justify-start lg:@max-[600px]:w-full lg:@max-[600px]:justify-between">
           <fieldset disabled={Boolean(activeRequest)} className="min-w-0 shrink disabled:opacity-70">
             <Tabs
               label="题型"
@@ -317,6 +346,7 @@ export function SocraticChatPane({
                   id: `question-tab-${activeNodeCode}-${index}`,
                   controlsId: tabPanelId,
                   hint: `${baseLabel}${passed ? "（已通过）" : ""}`,
+                  activeClassName: CHECK_ACTIVE_TAB_CLASS[question.checkType],
                   label: (
                     <span className="inline-flex items-center gap-1">
                       {passed && <Check aria-hidden="true" className="size-3 text-success" />}
@@ -333,14 +363,14 @@ export function SocraticChatPane({
               onClick={onToggleSandboxDesktop}
               aria-pressed={showSandboxDesktop}
               title={showSandboxDesktop ? "收起代码台以拓宽对话区" : "展开右侧代码台"}
+              aria-label={showSandboxDesktop ? "收起代码台以拓宽对话区" : "展开右侧代码台"}
               className={buttonClass({
                 variant: "secondary",
                 size: "sm",
-                className: "hidden min-h-9 whitespace-nowrap lg:inline-flex",
+                className: "hidden size-9 shrink-0 p-0 lg:inline-flex",
               })}
             >
-              <Code2 aria-hidden="true" className="size-3.5" />
-              <span>{showSandboxDesktop ? "收起代码台" : "展开代码台"}</span>
+              <Code2 aria-hidden="true" className="size-4" />
             </button>
           )}
           {isLastNode && isNodeMastered ? (
@@ -390,19 +420,25 @@ export function SocraticChatPane({
         className="relative min-h-0 flex-1"
       >
         <div ref={readingPane} tabIndex={-1} className="slim-scroll h-full overflow-y-auto outline-none">
-          <div className={cn("mx-auto w-full px-4 sm:px-6", wide ? "max-w-5xl" : "max-w-3xl")}>
+          <div className={cn("mx-auto w-full px-3 py-3 sm:px-5 sm:py-4", wide ? "max-w-5xl" : "max-w-3xl")}>
             <section
               key={currentQuestion?.questionId ?? activeNodeCode}
-              className="matu-enter border-b border-line py-3 sm:py-4"
               aria-labelledby="current-question-heading"
+              className={cn(
+                "matu-enter rounded-2xl border px-4 py-3 sm:px-5 sm:py-4",
+                questionTone
+              )}
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 id="current-question-heading" className="text-sm font-semibold text-brand-ink">
-                    当前问题
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <h3
+                    id="current-question-heading"
+                    className="font-mono text-[10px] font-semibold tracking-[0.16em] uppercase"
+                  >
+                    当前题目 · {CHECK_TYPE_LABEL[currentQuestion?.checkType ?? ""] ?? "练习"}
                   </h3>
                   {currentHintTier > 0 && (
-                    <span className="rounded-pill border border-line bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-ink-muted">
+                    <span className="rounded-pill border border-line/80 bg-surface/80 px-2 py-0.5 text-[11px] font-medium text-ink-muted">
                       {HINT_LEVEL_LABEL[currentHintTier] ?? `提示层级 ${currentHintTier}`}
                     </span>
                   )}
@@ -412,7 +448,7 @@ export function SocraticChatPane({
                   type="button"
                   aria-expanded={!stemCollapsedMobile}
                   onClick={() => setStemCollapsedMobile((prev) => !prev)}
-                  className="inline-flex min-h-8 items-center gap-1 rounded-control px-2 text-xs font-medium text-ink-muted hover:bg-surface-muted hover:text-ink lg:hidden"
+                  className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-control px-2 text-xs font-medium text-ink-muted hover:bg-surface/80 hover:text-ink lg:hidden"
                 >
                   <span>{stemCollapsedMobile ? "展开题干" : "收起题干"}</span>
                   <ChevronDown
@@ -430,7 +466,7 @@ export function SocraticChatPane({
 
               <div
                 className={cn(
-                  "mt-2 text-base leading-[1.75] break-words whitespace-pre-line text-ink sm:text-[17px]",
+                  "mt-2 font-display text-base leading-[1.8] font-semibold tracking-tight break-words text-ink sm:text-[17px]",
                   stemCollapsedMobile && "hidden lg:block"
                 )}
               >
@@ -438,7 +474,7 @@ export function SocraticChatPane({
               </div>
 
               {needsIndependentCheck && (
-                <p className="mt-2.5 text-xs leading-relaxed text-warning sm:text-sm">
+                <p className="mt-2.5 text-xs leading-relaxed text-warning sm:text-[13px]">
                   由于刚才查看过核心解析，需独立完成一道变式题（不使用重度提示）才能恢复掌握认证。
                 </p>
               )}
@@ -448,7 +484,7 @@ export function SocraticChatPane({
               role="log"
               aria-relevant="additions text"
               aria-label="对话记录"
-              className="space-y-4 pt-3.5 pb-8 sm:space-y-5 sm:pt-4 sm:pb-10"
+              className="space-y-4 px-0.5 pt-4 pb-8 sm:space-y-5 sm:pt-5 sm:pb-10"
             >
               {messages.map((message) => {
                 const isUser = message.role === "user";
@@ -457,27 +493,42 @@ export function SocraticChatPane({
                   Boolean(message.questionId) &&
                   Boolean(currentQuestion?.questionId) &&
                   message.questionId !== currentQuestion?.questionId;
+                const checkLabel = message.checkType
+                  ? (CHECK_TYPE_LABEL[message.checkType] ?? message.checkType)
+                  : null;
 
                 return (
                   <div
                     key={message.id}
                     className={cn(
                       "matu-enter max-w-[96%] space-y-1.5 transition-opacity duration-200 sm:max-w-[92%]",
-                      isUser ? "ml-auto rounded-card bg-brand-soft px-4 py-3" : "border-l-2 border-line pl-4",
+                      isUser
+                        ? "ml-auto rounded-2xl rounded-br-md bg-brand-soft px-4 py-3"
+                        : "border-l-2 border-brand-line/70 pl-4 sm:pl-5",
                       belongsToOtherQuestion && "opacity-65"
                     )}
                   >
-                    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                      <span className="text-[13px] font-semibold text-brand-ink">
-                        {isUser ? "我的回答" : "导师"}
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span
+                        className={cn(
+                          "text-xs font-semibold",
+                          isUser ? "text-brand-ink" : "font-display text-[13px] text-ink"
+                        )}
+                      >
+                        {isUser ? "我的回答" : "码途导师"}
                       </span>
-                      {message.checkType && (
-                        <span className="font-mono text-xs text-ink-subtle">
-                          {CHECK_TYPE_LABEL[message.checkType] ?? message.checkType}
+                      {checkLabel && (
+                        <span
+                          className={cn(
+                            "rounded-pill border px-1.5 py-0.5 text-[11px] font-medium",
+                            CHECK_TONE_CLASS[message.checkType ?? ""] ?? CHECK_TONE_CLASS.concept
+                          )}
+                        >
+                          {checkLabel}
                         </span>
                       )}
                       {message.status !== "completed" && (
-                        <span className="inline-flex items-center gap-1.5 text-[13px] text-ink-muted">
+                        <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
                           <span>{MESSAGE_STATUS[message.status].label}</span>
                           {isDraft && (
                             <span className="matu-typing-dots inline-flex items-center gap-0.5" aria-hidden="true">
@@ -489,7 +540,12 @@ export function SocraticChatPane({
                         </span>
                       )}
                     </div>
-                    <div className="text-sm leading-[1.7] break-words whitespace-pre-wrap text-ink sm:text-[15px]">
+                    <div
+                      className={cn(
+                        "break-words whitespace-pre-wrap text-ink",
+                        isUser ? "text-sm leading-[1.7]" : "text-[15px] leading-[1.85] sm:text-base"
+                      )}
+                    >
                       <QuestionText text={message.content} />
                       {isDraft && <span className="stream-caret" aria-hidden="true" />}
                     </div>
@@ -502,7 +558,7 @@ export function SocraticChatPane({
               <section
                 role="status"
                 aria-label={isLastNode || allNodesMastered ? "路线完成提示" : "本节完成反馈"}
-                className="matu-enter mb-4 rounded-card border border-success-line bg-success-soft/75 p-4 sm:p-5"
+                className="matu-enter mb-4 rounded-2xl border border-success-line bg-success-soft/75 p-4 sm:p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-success">
@@ -601,7 +657,7 @@ export function SocraticChatPane({
       <form
         onSubmit={handleSend}
         className={cn(
-          "shrink-0 border-t border-line bg-surface px-4 py-2.5 sm:px-6 sm:py-3",
+          "shrink-0 px-3 pt-2 pb-2 sm:px-5 sm:pt-2.5 sm:pb-3",
           wide && "lg:pr-36"
         )}
       >
@@ -637,7 +693,7 @@ export function SocraticChatPane({
 
           {/* 不扣分的轻提示卡片 */}
           {showLightHint && (
-            <div className="matu-enter flex items-start justify-between gap-3 rounded-control border border-teal-line bg-teal-soft/55 px-3 py-2 text-xs text-ink">
+            <div className="matu-enter flex items-start justify-between gap-3 rounded-2xl border border-teal-line bg-teal-soft/55 px-3.5 py-2.5 text-xs text-ink">
               <div className="space-y-1">
                 <p className="font-semibold text-teal">答题思路支架（不消耗轮次 · 不影响掌握认证）</p>
                 <p className="text-ink-muted">
@@ -682,141 +738,170 @@ export function SocraticChatPane({
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] text-ink-subtle">
-              写出自己的分析思路，导师会结合你的判断逐步追问引导
-            </span>
-            <span className="num font-mono text-[11px] text-ink-subtle">
-              {isHydrated && hasUserApiKey
-                ? "自备 Key"
-                : `余 ${isHydrated ? remainingTurns : "—"}/${guestMaxTurns} 轮`}
-            </span>
-          </div>
+          <div className="rounded-2xl border border-line bg-surface shadow-card transition-colors duration-150 focus-within:border-brand">
+            <textarea
+              id="chat-input"
+              aria-label="我的回答"
+              rows={2}
+              value={input}
+              maxLength={4000}
+              onChange={(event) => setInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (
+                  (event.metaKey || event.ctrlKey) &&
+                  event.key === "Enter" &&
+                  !event.nativeEvent.isComposing &&
+                  event.keyCode !== 229
+                ) {
+                  event.preventDefault();
+                  void handleSend(event);
+                }
+              }}
+              placeholder={thinkingPlaceholder}
+              className="matu-autogrow block w-full resize-none bg-transparent px-4 pt-3.5 pb-2 text-sm leading-relaxed break-words text-ink placeholder:text-ink-subtle focus:outline-none sm:text-base"
+            />
 
-          <textarea
-            id="chat-input"
-            aria-label="我的回答"
-            rows={2}
-            value={input}
-            maxLength={4000}
-            onChange={(event) => setInput(event.target.value)}
-            onKeyDown={(event) => {
-              if (
-                (event.metaKey || event.ctrlKey) &&
-                event.key === "Enter" &&
-                !event.nativeEvent.isComposing &&
-                event.keyCode !== 229
-              ) {
-                event.preventDefault();
-                void handleSend(event);
-              }
-            }}
-            placeholder={thinkingPlaceholder}
-            className="matu-autogrow block w-full resize-y rounded-control border border-line bg-canvas px-3.5 py-2 text-sm leading-relaxed text-ink placeholder:text-ink-subtle transition-colors duration-150 focus:border-brand focus:outline-none sm:text-base"
-          />
-
-          <div className="flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2">
-            <div className="flex min-w-0 items-center gap-0.5 sm:gap-1.5">
-              <button
-                type="button"
-                onClick={() => setShowLightHint((prev) => !prev)}
-                aria-expanded={showLightHint}
-                className={buttonClass({
-                  variant: "ghost",
-                  size: "sm",
-                  className: "min-h-9 -ml-1.5 px-2 text-teal hover:bg-teal-soft/50 sm:ml-0 sm:px-3",
-                })}
-              >
-                <Lightbulb aria-hidden="true" className="size-3.5 shrink-0" />
-                <span className="sm:hidden">提示</span>
-                <span className="hidden sm:inline">给点小提示</span>
-              </button>
-              <button
-                type="button"
-                disabled={Boolean(activeRequest)}
-                onClick={() => setShowTier3Modal(true)}
-                className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-9 px-2 sm:px-3" })}
-              >
-                <Eye aria-hidden="true" className="size-3.5 shrink-0" />
-                <span className="sm:hidden">解析</span>
-                <span className="hidden sm:inline">查看解析</span>
-              </button>
-              <button
-                type="button"
-                aria-expanded={isByokExpanded}
-                onClick={() => setByokOpen((prev) => !prev)}
-                className={buttonClass({
-                  variant: "ghost",
-                  size: "sm",
-                  className: cn(
-                    "min-h-9 px-2 sm:px-3",
-                    hasUserApiKey ? "text-success" : "text-ink-muted"
-                  ),
-                })}
-              >
-                <KeyRound aria-hidden="true" className="size-3.5 shrink-0" />
-                <span className="sm:hidden">{hasUserApiKey ? "Key✓" : "Key"}</span>
-                <span className="hidden sm:inline">{hasUserApiKey ? "自备 Key 已启用" : "自备 Key"}</span>
-              </button>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-2">
-              {input.length >= 3800 && (
-                <span className="num font-mono text-xs text-ink-muted">{input.length} / 4000</span>
-              )}
-              <kbd className="hidden rounded-chip border border-line bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] text-ink-subtle sm:inline-block">
-                Ctrl/⌘ + Enter
-              </kbd>
-              <button
-                type="submit"
-                disabled={!canSend}
-                className={buttonClass({ size: "sm", className: "min-h-10 shrink-0 whitespace-nowrap px-3 sm:min-h-9 sm:px-3.5" })}
-              >
-                发送回答
-                <ArrowUp aria-hidden="true" className="size-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* 独立全宽自备 Key 折叠面板（绝不挤压发送按钮行） */}
-          {isByokExpanded && (
-            <div className="matu-enter flex flex-wrap items-center gap-2 rounded-control border border-line bg-surface-muted/85 p-2.5">
-              <select
-                aria-label="模型服务商"
-                value={byokProvider}
-                onChange={(e) => setByokProvider(e.target.value as UserLlmProvider)}
-                className="h-9 rounded-control border border-line bg-surface px-2.5 text-xs text-ink"
-              >
-                <option value="dashscope">阿里云百炼</option>
-                <option value="deepseek">DeepSeek</option>
-              </select>
-              <input
-                type="password"
-                aria-label="自备 API Key"
-                value={byokInput}
-                onChange={(e) => setByokInput(e.target.value)}
-                placeholder="sk-...（仅存内存，刷新即失效）"
-                className="h-9 w-full min-w-0 rounded-control border border-line bg-surface px-3 font-mono text-xs text-ink sm:w-auto sm:min-w-[12rem] sm:flex-1"
-              />
-              <button
-                type="button"
-                onClick={handleSaveByok}
-                disabled={!byokInput.trim()}
-                className={buttonClass({ size: "sm", className: "min-h-9" })}
-              >
-                启用
-              </button>
-              {hasUserApiKey && (
+            <div className="flex flex-nowrap items-center justify-between gap-1.5 px-2 pt-1.5 pb-2 sm:gap-2">
+              <div className="flex min-w-0 items-center gap-0.5 sm:gap-1">
                 <button
                   type="button"
-                  onClick={clearUserApiKey}
-                  className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-9" })}
+                  onClick={() => setShowLightHint((prev) => !prev)}
+                  aria-expanded={showLightHint}
+                  className={buttonClass({
+                    variant: "ghost",
+                    size: "sm",
+                    className: "min-h-9 px-2 text-teal hover:bg-teal-soft/50 sm:px-3",
+                  })}
                 >
-                  清除
+                  <Lightbulb aria-hidden="true" className="size-3.5 shrink-0" />
+                  <span className="sm:hidden">提示</span>
+                  <span className="hidden sm:inline">给点小提示</span>
                 </button>
-              )}
+                <button
+                  type="button"
+                  disabled={Boolean(activeRequest)}
+                  onClick={() => setShowTier3Modal(true)}
+                  className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-9 px-2 sm:px-3" })}
+                >
+                  <Eye aria-hidden="true" className="size-3.5 shrink-0" />
+                  <span className="sm:hidden">解析</span>
+                  <span className="hidden sm:inline">查看解析</span>
+                </button>
+                <button
+                  type="button"
+                  aria-expanded={isByokExpanded}
+                  onClick={() => setByokOpen((prev) => !prev)}
+                  className={buttonClass({
+                    variant: "ghost",
+                    size: "sm",
+                    className: cn(
+                      "min-h-9 px-2 sm:px-3",
+                      hasUserApiKey ? "text-success" : "text-ink-muted"
+                    ),
+                  })}
+                >
+                  <KeyRound aria-hidden="true" className="size-3.5 shrink-0" />
+                  <span className="sm:hidden">{hasUserApiKey ? "Key✓" : "Key"}</span>
+                  <span className="hidden sm:inline">{hasUserApiKey ? "自备 Key 已启用" : "自备 Key"}</span>
+                </button>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2">
+                {input.length >= 3800 && (
+                  <span className="num font-mono text-xs text-ink-muted">{input.length} / 4000</span>
+                )}
+                <kbd className="hidden rounded-chip border border-line bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] text-ink-subtle sm:inline-block">
+                  Ctrl/⌘ + Enter
+                </kbd>
+                <button
+                  type="submit"
+                  disabled={!canSend}
+                  className={buttonClass({ size: "sm", className: "min-h-9 shrink-0 whitespace-nowrap px-3 sm:px-3.5" })}
+                >
+                  发送回答
+                  <ArrowUp aria-hidden="true" className="size-4" />
+                </button>
+              </div>
             </div>
-          )}
+
+            {/* 独立全宽自备 Key 折叠面板（绝不挤压发送按钮行） */}
+            {isByokExpanded && (
+              <div className="matu-enter mx-2 mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface-muted/85 p-2.5">
+                <select
+                  aria-label="模型服务商"
+                  value={byokProvider}
+                  onChange={(e) => setByokProvider(e.target.value as UserLlmProvider)}
+                  className="h-9 rounded-control border border-line bg-surface px-2.5 text-xs text-ink"
+                >
+                  <option value="dashscope">阿里云百炼</option>
+                  <option value="deepseek">DeepSeek</option>
+                </select>
+                <input
+                  type="password"
+                  aria-label="自备 API Key"
+                  value={byokInput}
+                  onChange={(e) => setByokInput(e.target.value)}
+                  placeholder="sk-...（仅存内存，刷新即失效）"
+                  className="h-9 w-full min-w-0 rounded-control border border-line bg-surface px-3 font-mono text-xs text-ink sm:w-auto sm:min-w-[12rem] sm:flex-1"
+                />
+                <button
+                  type="button"
+                  onClick={handleSaveByok}
+                  disabled={!byokInput.trim()}
+                  className={buttonClass({ size: "sm", className: "min-h-9" })}
+                >
+                  启用
+                </button>
+                {hasUserApiKey && (
+                  <button
+                    type="button"
+                    onClick={clearUserApiKey}
+                    className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-9" })}
+                  >
+                    清除
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-1 text-[11px] text-ink-subtle">
+            <span className="min-w-0 break-words">
+              写出自己的分析思路，导师会结合你的判断逐步追问引导
+            </span>
+            <span className="flex shrink-0 items-center gap-1.5">
+              {modelLabel && (
+                <span
+                  title={activeModel ?? undefined}
+                  data-testid="active-model"
+                  className={cn(
+                    "inline-flex min-w-0 max-w-48 items-center gap-1.5 rounded-pill border px-2 py-0.5 sm:max-w-none",
+                    hasUserApiKey
+                      ? "border-success-line bg-success-soft text-success"
+                      : "border-line bg-surface-muted text-ink-muted"
+                  )}
+                >
+                  {hasUserApiKey ? (
+                    <KeyRound aria-hidden="true" className="size-3 shrink-0" />
+                  ) : (
+                    <Sparkles
+                      aria-hidden="true"
+                      className={cn("size-3 shrink-0 text-brand-ink", isStreaming && "animate-pulse")}
+                    />
+                  )}
+                  <span className="truncate font-mono">
+                    {hasUserApiKey ? "自备 Key · " : "当前模型 · "}
+                    {modelLabel}
+                  </span>
+                </span>
+              )}
+              <span className="num font-mono">
+                {isHydrated && hasUserApiKey
+                  ? "自备 Key"
+                  : `余 ${isHydrated ? remainingTurns : "—"}/${guestMaxTurns} 轮`}
+              </span>
+            </span>
+          </div>
         </div>
       </form>
 

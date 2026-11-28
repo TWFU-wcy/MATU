@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { LlmClientError, type SupportedUserProvider } from "../../lib/server/llm-client.ts";
+import { LlmClientError, resolveLlmConfig, type SupportedUserProvider } from "../../lib/server/llm-client.ts";
 import {
   extractClientIp,
   getServerRateLimiter,
@@ -106,6 +106,17 @@ function buildCookieHeader(
 function formatSseEvent(event: string, data: unknown): Uint8Array {
   const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
   return new TextEncoder().encode(payload);
+}
+
+function resolveRequestModelName(
+  override: { userApiKey: string; userProvider?: SupportedUserProvider } | undefined
+): string | undefined {
+  try {
+    return resolveLlmConfig(override).model;
+  } catch (err) {
+    if (err instanceof LlmClientError) return undefined;
+    throw err;
+  }
 }
 
 export async function handleChatRequest(request: Request): Promise<Response> {
@@ -216,6 +227,9 @@ export async function handleChatRequest(request: Request): Promise<Response> {
   }
 
   const requestId = `req-${crypto.randomUUID().slice(0, 12)}`;
+  const resolvedModel = resolveRequestModelName(
+    userApiKey ? { userApiKey, userProvider } : undefined
+  );
   const clientRequestId =
     typeof body.clientRequestId === "string" && body.clientRequestId.trim().length > 0
       ? body.clientRequestId.trim().slice(0, 80)
@@ -289,6 +303,7 @@ export async function handleChatRequest(request: Request): Promise<Response> {
           remainingGuestTurns: reservation.remainingGuestTurns,
           guestMaxTurns: reservation.guestMaxTurns,
           usingUserApiKey: Boolean(userApiKey),
+          model: resolvedModel,
         });
 
         const turnResult = await runSocraticTurn({

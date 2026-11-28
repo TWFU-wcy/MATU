@@ -12,7 +12,14 @@ export function Tabs({
   className,
   size = "md",
 }: {
-  items: { value: string; label: ReactNode; hint?: string; id?: string; controlsId?: string }[];
+  items: {
+    value: string;
+    label: ReactNode;
+    hint?: string;
+    id?: string;
+    controlsId?: string;
+    activeClassName?: string;
+  }[];
   value: string;
   onChange: (next: string) => void;
   label: string;
@@ -113,7 +120,7 @@ export function Tabs({
               size === "sm" ? "min-h-8 px-2.5 py-1 text-[12px]" : "min-h-9 px-3 py-1.5 text-[13px]",
               active
                 ? indicator
-                  ? "text-ink"
+                  ? cn("text-ink", item.activeClassName)
                   : "bg-surface text-ink shadow-card"
                 : "text-ink-subtle hover:text-ink"
             )}
