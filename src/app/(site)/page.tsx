@@ -157,7 +157,7 @@ export default function HomePage() {
           className="flex flex-1 flex-col justify-between gap-8 py-10 sm:py-14 lg:py-12 xl:py-14"
         >
           <div className="grid flex-1 items-stretch gap-10 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-14 xl:gap-20 2xl:gap-24">
-            <div className="matu-hero-stagger flex min-w-0 flex-col justify-between gap-8 py-2">
+            <div className="matu-hero-stagger flex min-w-0 flex-col justify-center gap-10 pt-2 lg:pt-8 xl:gap-12 xl:pt-10">
               <div>
                 <h1 id="home-heading" className="font-display font-bold">
                   <span className="block text-[clamp(3.6rem,9vw,4.9rem)] leading-[1.02] tracking-[-0.045em] lg:text-[clamp(4.75rem,6.2vw,6.75rem)]">
@@ -346,7 +346,7 @@ export default function HomePage() {
         />
         <PageContainer
           width="fluid"
-          className="flex flex-1 flex-col justify-between gap-8 py-12 sm:py-16 lg:py-12 xl:py-14"
+          className="flex flex-1 flex-col justify-center gap-6 py-12 sm:py-16 lg:py-14 xl:gap-8 xl:py-16"
         >
           <Reveal variant="up" delayMs={40}>
             <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
@@ -367,13 +367,13 @@ export default function HomePage() {
             </div>
           </Reveal>
 
-          <div className="grid flex-1 items-stretch gap-7 lg:grid-cols-[minmax(0,0.36fr)_minmax(0,0.64fr)] lg:gap-10 xl:gap-14">
-            <ul className="flex flex-col justify-between gap-4 xl:gap-5">
+          <div className="grid items-stretch gap-6 lg:grid-cols-[minmax(0,0.36fr)_minmax(0,0.64fr)] lg:gap-9 xl:gap-12">
+            <ul className="flex flex-col justify-between gap-3.5 xl:gap-4">
               {SOCRATIC_PILLARS.map(
                 ({ badge, title, description, footer, icon: Icon, toneClass, glowClass }, idx) => (
                   <li key={title} className="flex flex-1 flex-col">
                     <Reveal delayMs={120 + idx * 120} variant="left" className="flex flex-1 flex-col">
-                      <div className="matu-glass-strong relative flex flex-1 flex-col justify-between overflow-hidden rounded-3xl border border-line/90 p-6 shadow-card transition-[border-color,box-shadow,transform] duration-300 hover:border-brand-line hover:shadow-elevated motion-safe:hover:translate-x-1 xl:p-7">
+                      <div className="matu-glass-strong relative flex flex-1 flex-col justify-between overflow-hidden rounded-3xl border border-line/90 p-5 shadow-card transition-[border-color,box-shadow,transform] duration-300 hover:border-brand-line hover:shadow-elevated motion-safe:hover:translate-x-1 xl:p-6">
                         <div
                           aria-hidden="true"
                           className={`pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br ${glowClass}`}
@@ -381,25 +381,25 @@ export default function HomePage() {
 
                         <div className="flex items-center justify-between gap-3">
                           <span
-                            className={`flex size-11.5 shrink-0 items-center justify-center rounded-2xl border ${toneClass}`}
+                            className={`flex size-10.5 shrink-0 items-center justify-center rounded-2xl border ${toneClass}`}
                           >
-                            <Icon aria-hidden="true" className="size-6" />
+                            <Icon aria-hidden="true" className="size-5.5" />
                           </span>
                           <span className="num rounded-pill border border-line/85 bg-surface-muted/80 px-3.5 py-1 text-[13px] font-semibold text-ink-muted sm:text-sm">
                             {badge}
                           </span>
                         </div>
 
-                        <div className="mt-4">
-                          <h3 className="font-display text-xl font-bold tracking-tight text-ink xl:text-[23px]">
+                        <div className="mt-3">
+                          <h3 className="font-display text-lg font-bold tracking-tight text-ink sm:text-xl xl:text-[21px]">
                             {title}
                           </h3>
-                          <p className="mt-2 text-[15px] leading-relaxed text-ink-muted sm:text-base">
+                          <p className="mt-1.5 text-[14.5px] leading-relaxed text-ink-muted sm:text-[15.5px]">
                             {description}
                           </p>
                         </div>
 
-                        <p className="mt-4 border-t border-line/70 pt-3.5 text-sm font-semibold text-brand-ink sm:text-[15px]">
+                        <p className="mt-3 border-t border-line/70 pt-3 text-sm font-semibold text-brand-ink sm:text-[15px]">
                           {footer}
                         </p>
                       </div>
@@ -580,18 +580,19 @@ export default function HomePage() {
                 aria-hidden="true"
                 className="pointer-events-none absolute -top-36 -right-24 aspect-square w-[38rem] rounded-full border border-brand/12 shadow-[0_0_0_64px_color-mix(in_oklab,var(--matu-brand)_4%,transparent),0_0_0_128px_color-mix(in_oklab,var(--matu-accent-teal)_3%,transparent)] max-md:hidden"
               />
-              <div className="relative flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
-                <div className="max-w-3xl">
+              <div className="relative flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center lg:gap-12 xl:gap-16">
+                <div className="min-w-0 flex-1">
                   <p className="font-mono text-sm font-semibold tracking-[0.16em] text-brand-ink uppercase">
                     READY TO START
                   </p>
                   <h2
                     id="start-heading"
-                    className="mt-3 font-display text-[clamp(2.15rem,3.8vw,3.65rem)] leading-[1.12] font-bold tracking-[-0.032em] text-ink"
+                    className="mt-3 font-display text-[clamp(2.15rem,3.6vw,3.55rem)] leading-[1.15] font-bold tracking-[-0.032em] text-ink"
                   >
-                    准备好开启你的专属学习路线了吗？
+                    <span className="block">准备好开启你的</span>
+                    <span className="mt-1.5 block text-brand-ink">专属学习路线了吗？</span>
                   </h2>
-                  <p className="mt-4 text-base leading-relaxed text-ink-muted sm:text-xl">
+                  <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-muted sm:text-xl">
                     3 题摸底立即生成本阶段知识树与浏览器真跑沙盒，写完即查、查完即悟。
                   </p>
                   <div className="mt-6 flex flex-wrap gap-3 text-sm font-semibold text-ink-muted">
