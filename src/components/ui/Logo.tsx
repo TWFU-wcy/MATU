@@ -1,3 +1,4 @@
+import type { MouseEventHandler } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -18,11 +19,18 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-export function Logo({ className }: { className?: string }) {
+export function Logo({
+  className,
+  onClick,
+}: {
+  className?: string;
+  onClick?: MouseEventHandler<HTMLAnchorElement>;
+}) {
   return (
     <Link
       href="/"
       prefetch={false}
+      onClick={onClick}
       className={cn("group inline-flex items-center gap-2.5", className)}
       aria-label="码途 MATU 首页"
     >

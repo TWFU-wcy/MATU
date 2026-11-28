@@ -637,19 +637,43 @@
     }
 
     .matu-hero-stagger > * {
-      animation: matu-fade-up 0.34s var(--ease-enter) backwards;
+      animation: matu-fade-up 0.56s cubic-bezier(0.22, 1, 0.36, 1) backwards;
     }
 
     .matu-hero-stagger > *:nth-child(2) {
-      animation-delay: 40ms;
+      animation-delay: 70ms;
     }
 
     .matu-hero-stagger > *:nth-child(3) {
-      animation-delay: 80ms;
+      animation-delay: 140ms;
     }
 
     .matu-hero-stagger > *:nth-child(4) {
-      animation-delay: 110ms;
+      animation-delay: 200ms;
+    }
+
+    .matu-hero-stagger > *:nth-child(5) {
+      animation-delay: 260ms;
+    }
+
+    .matu-hero-rows > * {
+      animation: matu-fade-up 0.52s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    .matu-hero-rows > *:nth-child(1) {
+      animation-delay: 120ms;
+    }
+
+    .matu-hero-rows > *:nth-child(2) {
+      animation-delay: 200ms;
+    }
+
+    .matu-hero-rows > *:nth-child(3) {
+      animation-delay: 280ms;
+    }
+
+    .matu-hero-rows > *:nth-child(4) {
+      animation-delay: 360ms;
     }
 
     .matu-orb-drift {
@@ -673,22 +697,34 @@
     }
   }
 
-  /* 滚动渐入容器（由轻量 IntersectionObserver 控制 data-reveal，首屏立即可见不闪屏） */
+  /* 滚动渐入容器（由轻量 IntersectionObserver 控制 data-reveal，支持多方向与缩放优雅入场） */
   .matu-reveal {
     transition-property: opacity, transform;
-    transition-duration: 0.48s;
-    transition-timing-function: var(--ease-enter);
+    transition-duration: 0.68s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .matu-reveal[data-reveal="hidden"] {
       opacity: 0;
-      transform: translateY(22px) scale(0.985);
+      transform: translate3d(0, 32px, 0) scale(0.975);
+    }
+
+    .matu-reveal[data-reveal="hidden"][data-reveal-variant="left"] {
+      transform: translate3d(-28px, 0, 0) scale(0.985);
+    }
+
+    .matu-reveal[data-reveal="hidden"][data-reveal-variant="right"] {
+      transform: translate3d(28px, 0, 0) scale(0.985);
+    }
+
+    .matu-reveal[data-reveal="hidden"][data-reveal-variant="scale"] {
+      transform: translate3d(0, 18px, 0) scale(0.94);
     }
 
     .matu-reveal[data-reveal="visible"] {
       opacity: 1;
-      transform: translateY(0) scale(1);
+      transform: translate3d(0, 0, 0) scale(1);
     }
   }
 
@@ -766,16 +802,16 @@
 
   @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
     .matu-stage-inner {
-      opacity: calc(1 - var(--stage-dist, 0) * 0.42);
+      opacity: calc(1 - var(--stage-dist, 0) * 0.52);
       transform:
-        translate3d(0, calc(var(--stage-p, 0) * -18px), 0)
-        scale(calc(1 - var(--stage-dist, 0) * 0.028));
-      transition: transform 0.08s linear, opacity 0.14s linear;
+        translate3d(0, calc(var(--stage-p, 0) * -24px), 0)
+        scale(calc(1 - var(--stage-dist, 0) * 0.036));
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease-out;
       will-change: transform, opacity;
     }
 
     .matu-hero-parallax {
-      transform: translate3d(0, calc(var(--stage-p, 0) * 26px), 0);
+      transform: translate3d(0, calc(var(--stage-p, 0) * 32px), 0);
       will-change: transform;
     }
   }

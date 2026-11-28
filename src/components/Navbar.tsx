@@ -107,6 +107,15 @@ export function Navbar() {
   const remainingTurns = Math.max(0, guestMaxTurns - guestTurnsUsed);
   const dueCount = isHydrated ? misconceptions.filter((m) => m.isDueToday).length : 0;
 
+  const handleHomeClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (pathname !== "/") return;
+    event.preventDefault();
+    const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "auto"
+      : "smooth";
+    window.scrollTo({ top: 0, behavior });
+  };
+
   return (
     <header
       onFocus={() => setMobileHidden(false)}
@@ -118,7 +127,7 @@ export function Navbar() {
       <div className="relative flex h-[4.25rem] w-full items-center px-3 sm:px-6">
         <div className="flex h-full w-full items-center justify-between gap-2 sm:gap-3">
           <div className="flex min-w-0 items-center">
-            <Logo className="shrink-0" />
+            <Logo className="shrink-0" onClick={handleHomeClick} />
 
             <nav
               aria-label="主导航"
@@ -132,6 +141,7 @@ export function Navbar() {
                     key={item.href}
                     href={item.href}
                     prefetch={false}
+                    onClick={item.href === "/" ? handleHomeClick : undefined}
                     aria-current={active ? "page" : undefined}
                     className={cn(
                       "relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill px-2.5 py-1.5 font-display text-[13.5px] font-semibold tracking-[0.01em] transition-[background-color,color,box-shadow] duration-150 lg:gap-2 lg:px-3.5 lg:text-[14.5px] xl:px-4 xl:text-[15px]",
@@ -329,6 +339,7 @@ export function Navbar() {
               key={item.href}
               href={item.href}
               prefetch={false}
+              onClick={item.href === "/" ? handleHomeClick : undefined}
               aria-current={active ? "page" : undefined}
               className={cn(
                 "inline-flex min-h-9 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-pill px-2 py-1.5 font-display text-[12.5px] font-semibold transition-colors duration-150 sm:gap-1.5 sm:text-[13.5px]",

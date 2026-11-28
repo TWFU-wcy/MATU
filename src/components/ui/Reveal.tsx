@@ -3,13 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
+export type RevealVariant = "up" | "left" | "right" | "scale";
+
 export function Reveal({
   children,
   delayMs = 0,
+  variant = "up",
   className,
 }: {
   children: React.ReactNode;
   delayMs?: number;
+  variant?: RevealVariant;
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -34,7 +38,7 @@ export function Reveal({
           observer.disconnect();
         }
       },
-      { threshold: 0.08, rootMargin: "0px 0px -36px 0px" }
+      { threshold: 0.06, rootMargin: "0px 0px -18px 0px" }
     );
     observer.observe(el);
 
@@ -48,6 +52,7 @@ export function Reveal({
     <div
       ref={ref}
       data-reveal={state}
+      data-reveal-variant={variant}
       style={delayMs > 0 ? { transitionDelay: `${delayMs}ms` } : undefined}
       className={cn("matu-reveal", className)}
     >
