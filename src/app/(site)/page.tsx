@@ -157,8 +157,8 @@ export default function HomePage() {
           className="flex flex-1 flex-col justify-between gap-8 py-10 sm:py-14 lg:py-12 xl:py-14"
         >
           <div className="grid flex-1 items-stretch gap-10 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-14 xl:gap-20 2xl:gap-24">
-            <div className="matu-hero-stagger flex min-w-0 flex-col justify-center gap-10 pt-2 lg:pt-8 xl:gap-12 xl:pt-10">
-              <div>
+            <div className="matu-hero-stagger flex min-w-0 flex-col justify-between gap-8 pt-3 sm:pt-4">
+              <div className="my-auto pt-3 lg:pt-6">
                 <h1 id="home-heading" className="font-display font-bold">
                   <span className="block text-[clamp(3.6rem,9vw,4.9rem)] leading-[1.02] tracking-[-0.045em] lg:text-[clamp(4.75rem,6.2vw,6.75rem)]">
                     码途
@@ -194,7 +194,7 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <dl className="grid max-w-2xl grid-cols-3 gap-6 border-t border-hero-line-soft/80 pt-7">
+              <dl className="grid max-w-2xl grid-cols-3 gap-6 border-t border-hero-line-soft/80 pt-6 pb-0.5">
                 <div>
                   <dt className="text-sm font-medium text-hero-ink-caption sm:text-[15px]">
                     学科与真跑沙盒
@@ -580,7 +580,7 @@ export default function HomePage() {
                 aria-hidden="true"
                 className="pointer-events-none absolute -top-36 -right-24 aspect-square w-[38rem] rounded-full border border-brand/12 shadow-[0_0_0_64px_color-mix(in_oklab,var(--matu-brand)_4%,transparent),0_0_0_128px_color-mix(in_oklab,var(--matu-accent-teal)_3%,transparent)] max-md:hidden"
               />
-              <div className="relative flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center lg:gap-12 xl:gap-16">
+              <div className="relative flex flex-col items-start justify-between gap-10 lg:flex-row lg:items-center lg:gap-12 xl:gap-16">
                 <div className="min-w-0 flex-1">
                   <p className="font-mono text-sm font-semibold tracking-[0.16em] text-brand-ink uppercase">
                     READY TO START
