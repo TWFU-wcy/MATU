@@ -156,60 +156,70 @@ export default function HomePage() {
             </dl>
           </div>
 
-          {/* 右侧：扁平化「普通 AI vs 码途启发式追问」对比窗（无嵌套边框卡） */}
+          {/* 右侧：大气舒展的「普通 AI vs 码途启发式追问」对比窗 */}
           <figure className="matu-enter min-w-0 overflow-hidden rounded-2xl border border-hero-line bg-hero-panel/95 shadow-elevated transition-[border-color] duration-300 hover:border-hero-ink-accent/60 dark:shadow-[0_28px_68px_-22px_#060c1a]">
-            <figcaption className="flex items-center justify-between gap-2.5 border-b border-hero-line-soft bg-hero-bg/55 px-5 py-3.5 sm:px-6">
-              <span className="inline-flex items-center gap-2 font-display text-sm font-bold text-hero-ink sm:text-[15px]">
-                <MessageCircleQuestion aria-hidden="true" className="size-4.5 shrink-0 text-hero-dot-1" />
+            <figcaption className="flex items-center justify-between gap-3 border-b border-hero-line-soft bg-hero-bg/55 px-6 py-4 sm:px-7 sm:py-4.5">
+              <span className="inline-flex items-center gap-2.5 font-display text-[15px] font-bold text-hero-ink sm:text-base">
+                <MessageCircleQuestion aria-hidden="true" className="size-5 shrink-0 text-hero-dot-1" />
                 为什么不像普通 AI 直接贴代码？
               </span>
-              <span className="shrink-0 rounded-pill border border-hero-line bg-hero-quote px-2.5 py-0.5 text-[11px] font-semibold text-hero-ink-accent">
+              <span className="shrink-0 rounded-pill border border-hero-line bg-hero-quote px-3 py-0.5 text-xs font-semibold text-hero-ink-accent">
                 苏格拉底启发
               </span>
             </figcaption>
 
             <div className="divide-y divide-hero-line-soft/80">
-              <div className="flex items-start gap-2.5 bg-hero-bg/35 px-5 py-3 text-[13px] leading-relaxed text-hero-ink-detail sm:px-6 sm:text-sm">
-                <Ban aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-rose" />
+              <div className="flex items-start gap-3 bg-hero-bg/40 px-6 py-4 text-sm leading-[1.7] text-hero-ink-detail sm:px-7 sm:text-[15px]">
+                <Ban aria-hidden="true" className="mt-1 size-4.5 shrink-0 text-rose" />
                 <div className="min-w-0">
                   <span className="font-semibold text-hero-ink">普通 AI：</span>
                   直接贴{" "}
-                  <code className="rounded bg-hero-quote px-1.5 py-0.5 font-mono text-xs text-hero-ink-accent">
+                  <code className="rounded bg-hero-quote px-2 py-0.5 font-mono text-[13px] text-hero-ink-accent">
                     WHERE email IS NULL
                   </code>
                   ，看懂就忘，换题仍错。
                 </div>
               </div>
 
-              <div className="px-5 py-3 sm:px-6">
-                <span className="text-xs font-semibold text-hero-ink-muted">① 你的回答</span>
-                <p className="mt-1 text-sm leading-relaxed text-hero-ink">
+              <div className="px-6 py-4 sm:px-7 sm:py-4.5">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-hero-ink-muted">
+                  ① 你的回答
+                </span>
+                <p className="mt-1.5 text-[14.5px] leading-[1.7] text-hero-ink sm:text-[15.5px]">
                   “写{" "}
-                  <code className="rounded bg-hero-quote px-1.5 py-0.5 font-mono text-xs text-hero-ink-accent">
+                  <code className="rounded bg-hero-quote px-2 py-0.5 font-mono text-[13px] text-hero-ink-accent">
                     WHERE email = NULL
                   </code>{" "}
                   就能查出空邮箱吧？”
                 </p>
               </div>
 
-              <div className="bg-hero-quote/85 px-5 py-3.5 sm:px-6">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-hero-ink-accent">
+              <div className="bg-hero-quote/90 px-6 py-4 sm:px-7 sm:py-5">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-hero-ink-accent">
                   <Sparkles aria-hidden="true" className="size-3.5 shrink-0" />
                   ② 码途反问（不剧透代码）
                 </span>
-                <p className="mt-1 text-sm leading-relaxed text-hero-ink">
-                  “先别急着改——当 <code className="rounded bg-hero-bg/65 px-1 font-mono text-xs text-hero-ink-accent">email</code> 代表‘未知’的 NULL 时，两个未知用 <code className="rounded bg-hero-bg/65 px-1 font-mono text-xs">=</code> 比较是 TRUE，还是第三种状态？”
+                <p className="mt-1.5 text-[14.5px] leading-[1.75] text-hero-ink sm:text-[15.5px]">
+                  “先别急着改——当{" "}
+                  <code className="rounded bg-hero-bg/70 px-1.5 py-0.5 font-mono text-[13px] text-hero-ink-accent">
+                    email
+                  </code>{" "}
+                  代表‘未知’的 NULL 时，两个未知用{" "}
+                  <code className="rounded bg-hero-bg/70 px-1.5 py-0.5 font-mono text-[13px]">
+                    =
+                  </code>{" "}
+                  比较是 TRUE，还是第三种状态？”
                 </p>
               </div>
 
-              <div className="px-5 py-3 sm:px-6">
-                <div className="flex items-center justify-between gap-2 text-xs font-semibold text-hero-dot-2">
+              <div className="px-6 py-4 sm:px-7 sm:py-4.5">
+                <div className="flex items-center justify-between gap-2 text-xs font-semibold tracking-wide text-hero-dot-2">
                   <span>③ 自己推导顿悟 · 盲区自动入库</span>
-                  <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
+                  <CheckCircle2 aria-hidden="true" className="size-4.5 shrink-0" />
                 </div>
-                <p className="mt-1 text-sm leading-relaxed text-hero-ink-soft">
+                <p className="mt-1.5 text-[14.5px] leading-[1.7] text-hero-ink-soft sm:text-[15.5px]">
                   “原来得到 UNKNOWN 会被 WHERE 过滤，必须用{" "}
-                  <code className="rounded bg-hero-quote px-1.5 py-0.5 font-mono text-xs text-hero-ink">
+                  <code className="rounded bg-hero-quote px-2 py-0.5 font-mono text-[13px] text-hero-ink">
                     IS NULL
                   </code>
                   ！”
@@ -220,7 +230,7 @@ export default function HomePage() {
         </PageContainer>
       </section>
 
-      {/* 第 2 屏：核心机制 + 10 秒现场体验 */}
+      {/* 第 2 屏：上方三栏特点卡 + 下方横向苏格拉底 10 秒现场体验 */}
       <section
         aria-labelledby="try-heading"
         className="border-b border-line/80 bg-surface-muted/25"
@@ -235,14 +245,11 @@ export default function HomePage() {
             </h2>
           </Reveal>
 
-          <div className="mt-7 grid gap-6 lg:mt-8 lg:grid-cols-2 lg:items-start lg:gap-8">
-            <Reveal>
-              <ul className="flex flex-col gap-3.5">
-                {SOCRATIC_PILLARS.map(({ title, description, icon: Icon, toneClass }) => (
-                  <li
-                    key={title}
-                    className="matu-glass-strong flex items-start gap-4 rounded-panel border border-line/90 p-5 shadow-card transition-[border-color,box-shadow] duration-150 hover:border-brand-line hover:shadow-elevated"
-                  >
+          <ul className="mt-7 grid gap-4 md:grid-cols-3 md:gap-5">
+            {SOCRATIC_PILLARS.map(({ title, description, icon: Icon, toneClass }, idx) => (
+              <li key={title} className="h-full">
+                <Reveal delayMs={idx * 70} className="h-full">
+                  <div className="matu-glass-strong flex h-full items-start gap-4 rounded-panel border border-line/90 p-5 shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand-line hover:shadow-elevated motion-safe:hover:-translate-y-0.5 sm:p-6">
                     <span
                       className={`mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl border ${toneClass}`}
                     >
@@ -250,19 +257,19 @@ export default function HomePage() {
                     </span>
                     <div className="min-w-0">
                       <h3 className="font-display text-base font-bold text-ink">{title}</h3>
-                      <p className="mt-1 text-sm leading-relaxed text-ink-muted">{description}</p>
+                      <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{description}</p>
                     </div>
-                  </li>
-                ))}
-              </ul>
-            </Reveal>
+                  </div>
+                </Reveal>
+              </li>
+            ))}
+          </ul>
 
-            {/* 锚点直接落在实际的「10 秒现场体验」交互卡外层（非动画位移层），移动端与桌面端点击均可精准停在体验卡顶部 */}
-            <div id="try-socratic">
-              <Reveal delayMs={40}>
-                <HeroInteractiveTrial />
-              </Reveal>
-            </div>
+          {/* 锚点直接落在实际的「10 秒现场体验」横向交互卡外层 */}
+          <div id="try-socratic" className="mt-6 scroll-mt-nav sm:mt-8">
+            <Reveal delayMs={90}>
+              <HeroInteractiveTrial />
+            </Reveal>
           </div>
         </PageContainer>
       </section>
@@ -282,7 +289,7 @@ export default function HomePage() {
           <ol className="mt-7 grid items-stretch gap-4 md:grid-cols-3 md:gap-5">
             {LEARNING_STEPS.map(({ step, title, description, icon: Icon }, index) => (
               <li key={title} className="h-full">
-                <Reveal delayMs={index * 40} className="h-full">
+                <Reveal delayMs={index * 70} className="h-full">
                   <div className="matu-glass-strong group/card flex h-full flex-col rounded-panel border border-line/90 p-5 shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-brand/45 hover:shadow-elevated motion-safe:hover:-translate-y-0.5 sm:p-6">
                     <div className="flex items-center justify-between gap-3">
                       <span className="flex size-10 items-center justify-center rounded-xl border border-line bg-surface-muted/85 text-ink-muted transition-colors duration-200 group-hover/card:border-brand-line group-hover/card:bg-brand-soft group-hover/card:text-brand-ink">

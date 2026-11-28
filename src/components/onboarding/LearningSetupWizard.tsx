@@ -1324,8 +1324,8 @@ export function LearningSetupWizard({
       {/* STEP 2: 3 题水平摸底 */}
       {step === 2 && (
         <form onSubmit={handleGenerateRoadmap} className="matu-enter space-y-5">
-          {/* 当前已选领域主信息栏 + 更换领域 & 收拢后的快捷体验下拉 */}
-          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-brand-line bg-gradient-to-r from-brand-soft/85 via-surface/90 to-surface/90 p-4 shadow-elevated backdrop-blur-md md:flex-row md:items-center md:px-6 md:py-5">
+          {/* 当前已选领域主信息栏 + 更换领域 & 收拢后的快捷体验下拉（z-30 高于下方吸顶进度条 z-10，防止菜单被遮挡） */}
+          <div className="relative z-30 flex flex-col justify-between gap-4 rounded-2xl border border-brand-line bg-gradient-to-r from-brand-soft/85 via-surface/90 to-surface/90 p-4 shadow-elevated backdrop-blur-md md:flex-row md:items-center md:px-6 md:py-5">
             <div className="flex min-w-0 items-start gap-3.5">
               <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand shadow-xs">
                 <Compass aria-hidden="true" className="size-5" />
@@ -1370,7 +1370,7 @@ export function LearningSetupWizard({
                   <div
                     role="menu"
                     aria-label="快捷模拟作答菜单"
-                    className="matu-enter absolute top-full left-0 z-30 mt-2 w-64 rounded-card border border-line bg-surface p-2 text-left shadow-pop md:right-0 md:left-auto"
+                    className="matu-enter absolute top-full left-0 z-50 mt-2 w-64 rounded-card border border-line bg-surface p-2 text-left shadow-pop md:right-0 md:left-auto"
                   >
                     <p className="px-2.5 py-1 text-[11px] font-medium text-ink-subtle">
                       评委 / 体验者快速填入示范作答（保留已手写思路）
@@ -1411,7 +1411,7 @@ export function LearningSetupWizard({
           </div>
 
           {/* 吸顶进度与明确消耗提示条 */}
-          <div className="matu-navbar-glass sticky top-2 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line/90 px-4 py-2.5 shadow-card md:top-[calc(var(--nav-h)+0.5rem)]">
+          <div className="matu-navbar-glass sticky top-2 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line/90 px-4 py-2.5 shadow-card md:top-[calc(var(--nav-h)+0.5rem)]">
             <div className="flex items-center gap-2.5">
               <span
                 className={cn(

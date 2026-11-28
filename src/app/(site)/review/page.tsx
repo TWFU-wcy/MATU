@@ -329,7 +329,7 @@ export default function ReviewPage() {
   };
 
   return (
-    <PageContainer width="compact" className="space-y-6">
+    <PageContainer width="narrow" className="space-y-6">
       <PageHeader
         title="盲区复习中心"
         description="写出修正后的判断，AI 复查通过后自动按 1 → 3 → 7 → 14 天推进复习节奏。"

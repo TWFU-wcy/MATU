@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Code2, Compass, PanelLeft, X } from "lucide-react";
+import { ArrowRight, Compass, X } from "lucide-react";
 import {
   CodeSandboxPanel,
   type SendCodeToTutorPayload,
@@ -52,7 +52,6 @@ export function LearnWorkbenchClient({
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [guideDismissed, setGuideDismissed] = useState(false);
   const chatPaneRef = useRef<SocraticChatPaneHandle>(null);
-  const drawerTriggerRef = useRef<HTMLButtonElement>(null);
   const deepLinkedNodeAppliedRef = useRef(false);
 
   // 水合后经 rAF 读取引导条关闭状态（避免阻塞 effect 同步 setState）
@@ -95,7 +94,7 @@ export function LearnWorkbenchClient({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setLgDrawerOpen(false);
-        window.requestAnimationFrame(() => drawerTriggerRef.current?.focus());
+        window.requestAnimationFrame(() => document.getElementById("lg-drawer-trigger")?.focus());
       }
     };
     document.addEventListener("keydown", onKeyDown);
@@ -214,56 +213,27 @@ export function LearnWorkbenchClient({
         />
       )}
 
-      {/* 紧凑二级头部工具栏 */}
-      <header className="mb-2 flex w-full shrink-0 flex-wrap items-center justify-between gap-2 xl:col-start-2 xl:row-start-1 xl:mb-0 xl:px-6 xl:pt-3.5 xl:pb-2.5">
-        <div className="flex min-w-0 items-center gap-2">
-          <button
-            ref={drawerTriggerRef}
-            type="button"
-            aria-expanded={lgDrawerOpen}
-            onClick={() => setLgDrawerOpen((prev) => !prev)}
-            className={buttonClass({
-              variant: "secondary",
-              size: "sm",
-              className: "hidden min-h-9 whitespace-nowrap lg:inline-flex xl:hidden",
-            })}
-          >
-            <PanelLeft aria-hidden="true" className="size-3.5" />
-            <span>目录 · {activeNodeCode}</span>
-          </button>
+      <h1 className="sr-only">学习工作台</h1>
 
-          <h1 className="truncate font-display text-base font-bold tracking-tight text-ink sm:text-lg xl:text-xl">
-            学习工作台
-          </h1>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowSandboxDesktop((prev) => !prev)}
-            className={buttonClass({
-              variant: "secondary",
-              size: "sm",
-              className: "hidden min-h-9 whitespace-nowrap lg:inline-flex",
-            })}
-          >
-            <Code2 aria-hidden="true" className="size-3.5" />
-            {showSandboxDesktop ? "收起代码台" : "展开代码台"}
-          </button>
-
-          <Tabs
-            label="工作台视图"
-            size="md"
-            className="lg:hidden"
-            value={mobilePane}
-            onChange={(next) => setMobilePane(next as "chat" | "code" | "tree")}
-            items={[
-              { value: "chat", label: "答题" },
-              { value: "code", label: "代码台" },
-              { value: "tree", label: "进度" },
-            ]}
-          />
-        </div>
+      {/* 移动端视图切换与可关闭体验提示条（桌面端关闭提示后整行释放给工作台高度） */}
+      <header
+        className={cn(
+          "mb-2 flex w-full shrink-0 flex-wrap items-center justify-between gap-2 xl:col-start-2 xl:row-start-1 xl:mb-0 xl:px-6 xl:pt-2.5 xl:pb-1",
+          guideDismissed && "lg:hidden"
+        )}
+      >
+        <Tabs
+          label="工作台视图"
+          size="md"
+          className="w-full lg:hidden"
+          value={mobilePane}
+          onChange={(next) => setMobilePane(next as "chat" | "code" | "tree")}
+          items={[
+            { value: "chat", label: "答题" },
+            { value: "code", label: "代码台" },
+            { value: "tree", label: "进度" },
+          ]}
+        />
 
         {!guideDismissed && (
           <div className="matu-enter matu-glass-soft flex w-full items-center justify-between gap-2 rounded-control border border-line/85 px-3 py-1 text-[11.5px] text-ink-muted sm:text-xs">
@@ -309,6 +279,7 @@ export function LearnWorkbenchClient({
       <div
         className={cn(
           "grid min-h-0 min-w-0 flex-1 gap-3 xl:col-start-2 xl:row-start-2 xl:gap-4 xl:px-6 xl:pb-5",
+          guideDismissed ? "xl:pt-4" : "xl:pt-1.5",
           showSandboxDesktop
             ? "grid-cols-1 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:grid-rows-1"
             : "grid-cols-1"
@@ -325,6 +296,10 @@ export function LearnWorkbenchClient({
             nodes={activeNodes}
             questionsByNode={activeQuestionsByNode}
             wide={!showSandboxDesktop}
+            showSandboxDesktop={showSandboxDesktop}
+            onToggleSandboxDesktop={() => setShowSandboxDesktop((prev) => !prev)}
+            lgDrawerOpen={lgDrawerOpen}
+            onToggleLgDrawer={() => setLgDrawerOpen((prev) => !prev)}
           />
         </div>
 

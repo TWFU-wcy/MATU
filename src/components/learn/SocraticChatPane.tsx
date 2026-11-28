@@ -9,10 +9,12 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  Code2,
   Eye,
   KeyRound,
   Lightbulb,
   Loader2,
+  PanelLeft,
   Paperclip,
   Trophy,
   X,
@@ -62,11 +64,19 @@ export function SocraticChatPane({
   nodes,
   questionsByNode,
   wide = false,
+  showSandboxDesktop = true,
+  onToggleSandboxDesktop,
+  lgDrawerOpen = false,
+  onToggleLgDrawer,
 }: {
   ref?: Ref<SocraticChatPaneHandle>;
   nodes: PublicCourseNode[];
   questionsByNode: Record<string, NodeQuestionPrompt[]>;
   wide?: boolean;
+  showSandboxDesktop?: boolean;
+  onToggleSandboxDesktop?: () => void;
+  lgDrawerOpen?: boolean;
+  onToggleLgDrawer?: () => void;
 }) {
   const isHydrated = useIsHydrated();
   const {
@@ -272,7 +282,23 @@ export function SocraticChatPane({
       className="matu-glass-strong flex h-full min-h-0 flex-col overflow-hidden rounded-panel border border-line/90 shadow-card"
     >
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-4 py-2.5 sm:px-5 sm:py-3">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          {onToggleLgDrawer && (
+            <button
+              id="lg-drawer-trigger"
+              type="button"
+              aria-expanded={lgDrawerOpen}
+              onClick={onToggleLgDrawer}
+              className={buttonClass({
+                variant: "secondary",
+                size: "sm",
+                className: "hidden min-h-8 whitespace-nowrap lg:inline-flex xl:hidden",
+              })}
+            >
+              <PanelLeft aria-hidden="true" className="size-3.5" />
+              <span>目录</span>
+            </button>
+          )}
           <span className="font-mono text-xs font-medium text-brand-ink">{activeNodeCode}</span>
           <h2 className="truncate text-base font-semibold tracking-tight text-ink">{node?.title}</h2>
         </div>
@@ -301,6 +327,22 @@ export function SocraticChatPane({
               })}
             />
           </fieldset>
+          {onToggleSandboxDesktop && (
+            <button
+              type="button"
+              onClick={onToggleSandboxDesktop}
+              aria-pressed={showSandboxDesktop}
+              title={showSandboxDesktop ? "收起代码台以拓宽对话区" : "展开右侧代码台"}
+              className={buttonClass({
+                variant: "secondary",
+                size: "sm",
+                className: "hidden min-h-9 whitespace-nowrap lg:inline-flex",
+              })}
+            >
+              <Code2 aria-hidden="true" className="size-3.5" />
+              <span>{showSandboxDesktop ? "收起代码台" : "展开代码台"}</span>
+            </button>
+          )}
           {isLastNode && isNodeMastered ? (
             <Link
               href="/setup"

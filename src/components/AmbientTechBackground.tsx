@@ -78,9 +78,9 @@ const LIGHT_PALETTE: ThemePalette = {
     "45, 72, 118",   // 钢墨蓝
     "13, 111, 80",   // 深翠绿
   ],
-  badgeFill: "rgba(255, 255, 255, 0.56)",
-  badgeStroke: "rgba(30, 75, 224, 0.16)",
-  glowStroke: "rgba(30, 75, 224, 0.45)",
+  badgeFill: "rgba(255, 255, 255, 0.74)",
+  badgeStroke: "rgba(30, 75, 224, 0.24)",
+  glowStroke: "rgba(30, 75, 224, 0.58)",
 };
 
 const DARK_PALETTE: ThemePalette = {
@@ -135,10 +135,10 @@ function drawComputerIcon(
   const rgb = palette.colors[item.colorIndex % palette.colors.length];
   const s = item.size;
   const half = s / 2;
-  // 浅色展示页压低浮片透明度至 <= 0.14，深色模式适度柔和
+  // 侧边漂浮元素适度提升明晰度，同时保留中心阅读区留白不抢焦点
   const effectiveAlpha = isDark
-    ? Math.min(0.62, item.alpha + item.glow * 0.12)
-    : Math.min(0.14, item.alpha * 0.32 + item.glow * 0.03);
+    ? Math.min(0.68, item.alpha * 1.08 + item.glow * 0.16)
+    : Math.min(0.46, Math.max(0.24, item.alpha * 0.85 + item.glow * 0.14));
 
   ctx.save();
   ctx.globalAlpha = effectiveAlpha;
@@ -149,8 +149,8 @@ function drawComputerIcon(
   drawRoundedRect(ctx, -boxHalf, -boxHalf, boxSize, boxSize, boxSize * 0.26);
   ctx.fillStyle = palette.badgeFill;
   ctx.fill();
-  ctx.lineWidth = 1 + item.glow * 0.35;
-  ctx.strokeStyle = item.glow > 0.12 ? palette.glowStroke : `rgba(${rgb}, 0.22)`;
+  ctx.lineWidth = 1.15 + item.glow * 0.4;
+  ctx.strokeStyle = item.glow > 0.12 ? palette.glowStroke : `rgba(${rgb}, 0.34)`;
   ctx.stroke();
 
   ctx.strokeStyle = `rgb(${rgb})`;

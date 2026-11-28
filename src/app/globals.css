@@ -660,19 +660,19 @@
   /* 滚动渐入容器（由轻量 IntersectionObserver 控制 data-reveal，首屏立即可见不闪屏） */
   .matu-reveal {
     transition-property: opacity, transform;
-    transition-duration: 0.24s;
+    transition-duration: 0.48s;
     transition-timing-function: var(--ease-enter);
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .matu-reveal[data-reveal="hidden"] {
       opacity: 0;
-      transform: translateY(12px);
+      transform: translateY(22px) scale(0.985);
     }
 
     .matu-reveal[data-reveal="visible"] {
       opacity: 1;
-      transform: translateY(0);
+      transform: translateY(0) scale(1);
     }
   }
 

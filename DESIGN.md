@@ -178,7 +178,7 @@ A disciplined cobalt-on-mist-paper palette in light mode that inverts to luminou
 
 ## Layout
 
-Fluid centered containers scale by surface density: `compact` (`48rem` / `max-w-3xl`) for `/review`, `narrow` (`72rem` / `max-w-6xl`), `default` (`82rem`), `wide` (`96rem`) for landing and `/setup`, and `workbench` (`100rem`) for `/learn`, with consistent horizontal gutters (`16px` mobile, `24px` `sm`, `40px` `lg`, `48px` `xl`).
+Fluid centered containers scale by surface density: `compact` (`48rem` / `max-w-3xl`), `narrow` (`72rem` / `max-w-6xl`) for `/review`, `default` (`82rem`), `wide` (`96rem`) for landing and `/setup`, and `workbench` (`100rem`) for `/learn`, with consistent horizontal gutters (`16px` mobile, `24px` `sm`, `40px` `lg`, `48px` `xl`).
 
 - **Sticky Adaptive Navigation:** Top bar height is `--nav-h: 69px` (`4.3125rem`) on desktop; on mobile (`< md`), a 4-item bottom nav row appends inside `<header>`, auto-hiding on scroll down (`> 8px` delta past `48px`) and reappearing on scroll up or focus.
 - **Responsive Grids:** Landing Hero uses an asymmetric `0.96fr / 1.04fr` (`lg`) to `0.9fr / 1.1fr` (`xl`) split; `/learn` adapts between mobile viewport-locked single-pane switching (`chat` / `code` / `tree`), `lg` (`1024–1279px`) side-by-side chat + sandbox with a slide-over curriculum drawer, and `xl+` persistent 3-pane layout.
