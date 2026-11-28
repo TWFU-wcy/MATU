@@ -429,7 +429,7 @@ export function CodeSandboxPanel({
             type="button"
             onClick={() => void handleRun()}
             disabled={isRunning || !code.trim() || (sandboxMode === "ai-dry-run" && Boolean(activeRequest))}
-            title={sandboxMode === "ai-dry-run" ? "请 AI 推演 (Ctrl/⌘ + Enter)" : "运行代码 (Ctrl/⌘ + Enter)"}
+            title={sandboxMode === "ai-dry-run" ? "请 AI 推演" : "运行代码"}
             className={buttonClass({ size: "sm", className: "min-h-9 whitespace-nowrap px-2.5 sm:px-3.5" })}
           >
             {isRunning ? (
@@ -485,22 +485,8 @@ export function CodeSandboxPanel({
         </div>
       )}
 
-      {/* CodeMirror 6 编辑器（统一底色消除深色下半截断层 + Ctrl/Cmd+Enter 运行） */}
-      <div
-        className="min-h-[10rem] flex-1 overflow-auto border-b border-line bg-surface text-[14.5px] dark:bg-code"
-        onKeyDownCapture={(event) => {
-          if (
-            (event.metaKey || event.ctrlKey) &&
-            event.key === "Enter" &&
-            !event.nativeEvent.isComposing &&
-            event.keyCode !== 229
-          ) {
-            event.preventDefault();
-            event.stopPropagation();
-            void handleRun();
-          }
-        }}
-      >
+      {/* CodeMirror 6 编辑器（统一底色消除深色下半截断层；仅点击按钮运行，避免快捷键误触） */}
+      <div className="min-h-[10rem] flex-1 overflow-auto border-b border-line bg-surface text-[14.5px] dark:bg-code">
         <CodeMirror
           value={code}
           height="100%"
@@ -642,22 +628,22 @@ export function CodeSandboxPanel({
             <div>
               {sandboxMode === "sql" && (
                 <p>
-                  按 <kbd className="rounded border border-line bg-surface px-1.5 font-mono text-[11px]">Ctrl/⌘ + Enter</kbd> 或点击 <strong>运行代码</strong> 在浏览器 SQLite WASM 中毫秒级验证，结果显式高亮 <code className="rounded bg-warning-soft px-1 font-mono text-warning">NULL</code>。
+                  点击 <strong>运行代码</strong> 在浏览器 SQLite WASM 中毫秒级验证，结果显式高亮 <code className="rounded bg-warning-soft px-1 font-mono text-warning">NULL</code>。
                 </p>
               )}
               {sandboxMode === "js" && (
                 <p>
-                  代码在隔离的 <code className="font-mono">iframe sandbox</code> 中运行（2 秒超时保护），按 <kbd className="rounded border border-line bg-surface px-1.5 font-mono text-[11px]">Ctrl/⌘ + Enter</kbd> 查看 <code className="font-mono">console.log</code>。
+                  代码在隔离的 <code className="font-mono">iframe sandbox</code> 中运行（2 秒超时保护），点击 <strong>运行代码</strong> 查看 <code className="font-mono">console.log</code>。
                 </p>
               )}
               {sandboxMode === "python" && (
                 <p>
-                  按 <kbd className="rounded border border-line bg-surface px-1.5 font-mono text-[11px]">Ctrl/⌘ + Enter</kbd> 或点击 <strong>运行代码</strong> 按需加载 Pyodide WASM 真实执行 Python。
+                  点击 <strong>运行代码</strong> 按需加载 Pyodide WASM 真实执行 Python。
                 </p>
               )}
               {sandboxMode === "ai-dry-run" && (
                 <p>
-                  当前领域采用 <strong>代码编辑 + AI 导师逐行推演模式</strong>：写好片段后按 <kbd className="rounded border border-line bg-surface px-1.5 font-mono text-[11px]">Ctrl/⌘ + Enter</kbd> 或点击下方按钮请导师诊断追问。
+                  当前领域采用 <strong>代码编辑 + AI 导师逐行推演模式</strong>：写好片段后点击 <strong>AI 推演</strong> 请导师诊断追问。
                 </p>
               )}
             </div>

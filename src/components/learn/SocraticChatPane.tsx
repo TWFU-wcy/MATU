@@ -484,7 +484,7 @@ export function SocraticChatPane({
               role="log"
               aria-relevant="additions text"
               aria-label="对话记录"
-              className="space-y-4 px-0.5 pt-4 pb-8 sm:space-y-5 sm:pt-5 sm:pb-10"
+              className="space-y-3 px-0.5 pt-4 pb-8 sm:space-y-4 sm:pt-5 sm:pb-10"
             >
               {messages.map((message) => {
                 const isUser = message.role === "user";
@@ -543,10 +543,10 @@ export function SocraticChatPane({
                     <div
                       className={cn(
                         "break-words whitespace-pre-wrap text-ink",
-                        isUser ? "text-sm leading-[1.7]" : "text-[15px] leading-[1.85] sm:text-base"
+                        isUser ? "text-sm leading-[1.7]" : "text-sm leading-[1.65] sm:text-[15px] sm:leading-[1.7]"
                       )}
                     >
-                      <QuestionText text={message.content} />
+                      <QuestionText text={isUser ? message.content : message.content.replace(/\n{3,}/g, "\n\n")} />
                       {isDraft && <span className="stream-caret" aria-hidden="true" />}
                     </div>
                   </div>
@@ -748,11 +748,24 @@ export function SocraticChatPane({
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={(event) => {
                 if (
-                  (event.metaKey || event.ctrlKey) &&
-                  event.key === "Enter" &&
-                  !event.nativeEvent.isComposing &&
-                  event.keyCode !== 229
+                  event.key !== "Enter" ||
+                  event.nativeEvent.isComposing ||
+                  event.keyCode === 229
                 ) {
+                  return;
+                }
+                if (event.ctrlKey || event.metaKey) {
+                  event.preventDefault();
+                  const el = event.currentTarget;
+                  const start = el.selectionStart;
+                  const end = el.selectionEnd;
+                  const next = `${input.slice(0, start)}\n${input.slice(end)}`;
+                  if (next.length > 4000) return;
+                  setInput(next);
+                  requestAnimationFrame(() => {
+                    el.selectionStart = el.selectionEnd = start + 1;
+                  });
+                } else if (!event.shiftKey && !event.altKey) {
                   event.preventDefault();
                   void handleSend(event);
                 }
@@ -810,9 +823,6 @@ export function SocraticChatPane({
                 {input.length >= 3800 && (
                   <span className="num font-mono text-xs text-ink-muted">{input.length} / 4000</span>
                 )}
-                <kbd className="hidden rounded-chip border border-line bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] text-ink-subtle sm:inline-block">
-                  Ctrl/⌘ + Enter
-                </kbd>
                 <button
                   type="submit"
                   disabled={!canSend}
