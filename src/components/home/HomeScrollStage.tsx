@@ -10,19 +10,23 @@ export interface HomeStageMeta {
 }
 
 const DESKTOP_NAV_HEIGHT_PX = 69;
-const WHEEL_STEP_COOLDOWN_MS = 920;
-const TRACKPAD_ACCUM_THRESHOLD = 28;
-const GLIDE_DURATION_MS = 880;
+const GLIDE_FROM_REST_MS = 840;
+const GLIDE_RETARGET_MS = 700;
+const CONTINUOUS_RETRIGGER_MS = 230;
+const DISCRETE_WHEEL_GAP_MS = 65;
+const TRACKPAD_ACCUM_THRESHOLD = 22;
 
-// 温和细腻的三次缓入缓出曲线：起步柔顺、收尾优雅，无弹性回弹感
 const easeInOutCubic = (t: number): number =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
+const easeInOutCubicDerivative = (t: number): number =>
+  t < 0.5 ? 12 * t * t : 12 * (1 - t) * (1 - t);
+
 /**
- * 首页 `/` 苹果风整屏叙事控制器：
- * - 桌面端（>=1024px 且视口高度 >=640px）支持「滚轮一次、平滑优雅切一整屏」，彻底去掉 CSS 强制吸附导致的弹性回弹
- * - 切屏滚动结束后，各屏内部的 Reveal 级联动画（0.88s + 错峰）仍可继续从容展开
- * - 内置触控板惯性防连跳与矮屏/展开卡溢出先滚动保护，不阻塞任何小屏阅读
+ * 首页 `/` 整屏平滑叙事控制器：
+ * - 支持「单次轻滚切一整屏」，也支持「连续滚动时不锁死、直接顺滑接力跨越多屏」
+ * - 使用位置+速度连续的三次 Hermite 样条插值，在滑移途中重新设定下一屏目标时零顿挫、零抖动
+ * - 桌面端（>=1024px 且视口高度 >=640px）接管滚轮避免浏览器原生平滑与 JS 抢帧产生抖动
  */
 export function HomeScrollOrchestrator({
   stages,
@@ -34,8 +38,14 @@ export function HomeScrollOrchestrator({
   const rootRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const activeIndexRef = useRef(0);
+  const targetIndexRef = useRef(0);
   const glideRafRef = useRef(0);
-  const lockUntilRef = useRef(0);
+  const currentVelRef = useRef(0); // px/ms
+
+  const lastTriggerTimeRef = useRef(0);
+  const lastDirRef = useRef<1 | -1>(1);
+  const lastWheelTimeRef = useRef(0);
+  const lastAbsDeltaRef = useRef(0);
   const wheelAccumRef = useRef(0);
   const wheelResetTimerRef = useRef<number | null>(null);
 
@@ -44,29 +54,69 @@ export function HomeScrollOrchestrator({
       window.cancelAnimationFrame(glideRafRef.current);
       glideRafRef.current = 0;
     }
+    currentVelRef.current = 0;
   };
 
   const glideToY = (targetY: number, instant = false) => {
-    cancelGlide();
+    const startY = window.scrollY || document.documentElement.scrollTop || 0;
+    const startVel = glideRafRef.current ? currentVelRef.current : 0;
+
+    if (glideRafRef.current) {
+      window.cancelAnimationFrame(glideRafRef.current);
+      glideRafRef.current = 0;
+    }
+
     if (instant) {
+      currentVelRef.current = 0;
       window.scrollTo({ top: targetY, behavior: "instant" as ScrollBehavior });
       return;
     }
 
-    const startY = window.scrollY || document.documentElement.scrollTop || 0;
     const distance = targetY - startY;
-    if (Math.abs(distance) < 2) return;
+    if (Math.abs(distance) < 2 && Math.abs(startVel) < 0.02) {
+      currentVelRef.current = 0;
+      return;
+    }
 
-    const startTime = performance.now();
+    const fromRest = Math.abs(startVel) < 0.02;
+    const duration = fromRest ? GLIDE_FROM_REST_MS : GLIDE_RETARGET_MS;
+    const m0 = Math.max(-distance * 2.2, Math.min(distance * 2.2, startVel * duration));
+    let startTime: number | null = null;
+
     const step = (now: number) => {
-      const elapsed = now - startTime;
-      const progress = Math.min(1, elapsed / GLIDE_DURATION_MS);
-      const nextY = startY + distance * easeInOutCubic(progress);
+      if (startTime === null) startTime = now;
+      const elapsed = Math.max(0, now - startTime);
+      const u = Math.min(1, elapsed / duration);
+
+      let nextY: number;
+      let nextVel: number;
+
+      if (fromRest) {
+        nextY = startY + distance * easeInOutCubic(u);
+        nextVel = (distance * easeInOutCubicDerivative(u)) / duration;
+      } else {
+        // 三次 Hermite 样条：严格保持起始位置与起始速度连续，收尾自然归零
+        const u2 = u * u;
+        const u3 = u2 * u;
+        const h00 = 2 * u3 - 3 * u2 + 1;
+        const h10 = u3 - 2 * u2 + u;
+        const h01 = -2 * u3 + 3 * u2;
+        nextY = h00 * startY + h10 * m0 + h01 * targetY;
+
+        const dh00 = 6 * u2 - 6 * u;
+        const dh10 = 3 * u2 - 4 * u + 1;
+        const dh01 = -6 * u2 + 6 * u;
+        nextVel = (dh00 * startY + dh10 * m0 + dh01 * targetY) / duration;
+      }
+
+      currentVelRef.current = nextVel;
       window.scrollTo({ top: Math.round(nextY), behavior: "instant" as ScrollBehavior });
-      if (progress < 1) {
+
+      if (u < 1) {
         glideRafRef.current = window.requestAnimationFrame(step);
       } else {
         glideRafRef.current = 0;
+        currentVelRef.current = 0;
       }
     };
 
@@ -100,6 +150,7 @@ export function HomeScrollOrchestrator({
     const targetY = getStageTargetY(clampedIdx);
     if (targetY === null) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    targetIndexRef.current = clampedIdx;
     activeIndexRef.current = clampedIdx;
     setActiveIndex(clampedIdx);
     glideToY(targetY, reduced);
@@ -111,6 +162,16 @@ export function HomeScrollOrchestrator({
     const tallEnoughQuery = window.matchMedia("(min-height: 640px)");
     const reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     let rafId = 0;
+
+    // 防止全局 CSS `scroll-behavior: smooth` 在高帧率滚轮事件中介入引发瞬时抖动
+    const prevInlineScrollBehavior = docEl.style.scrollBehavior;
+    const syncScrollBehavior = () => {
+      docEl.style.scrollBehavior =
+        desktopQuery.matches && tallEnoughQuery.matches && !reduceQuery.matches
+          ? "auto"
+          : prevInlineScrollBehavior;
+    };
+    syncScrollBehavior();
 
     const updateStages = () => {
       rafId = 0;
@@ -149,7 +210,6 @@ export function HomeScrollOrchestrator({
         }
       });
 
-      // 正在程控切屏滑移期间保持目标索引，不被中途帧覆写
       if (glideRafRef.current) return;
 
       if (scrollY <= 16) {
@@ -158,11 +218,13 @@ export function HomeScrollOrchestrator({
         bestIdx = stageEls.length - 1;
       }
 
+      targetIndexRef.current = bestIdx;
       activeIndexRef.current = bestIdx;
       setActiveIndex((prev) => (prev === bestIdx ? prev : bestIdx));
     };
 
     const scheduleUpdate = () => {
+      syncScrollBehavior();
       if (rafId) return;
       rafId = window.requestAnimationFrame(updateStages);
     };
@@ -174,15 +236,28 @@ export function HomeScrollOrchestrator({
       }
     };
 
-    const canStageScrollFurther = (idx: number, dir: 1 | -1): boolean => {
+    // 若某屏在极矮视口或交互卡展开后高于可视高度，使用 JS 限幅局部滚动，杜绝原生平滑滚动与 JS 抢帧抖动
+    const tryClampedLocalScroll = (idx: number, deltaY: number): boolean => {
       const el = getStageElement(idx);
       if (!el) return false;
       const rect = el.getBoundingClientRect();
-      const stageFitsViewport = rect.height <= window.innerHeight - DESKTOP_NAV_HEIGHT_PX + 48;
-      if (stageFitsViewport) return false;
-      // 仅当当前屏真正高于视口时，先放行局部滚到头/尾再切下一屏
-      if (dir > 0 && rect.bottom > window.innerHeight + 28) return true;
-      if (dir < 0 && rect.top < DESKTOP_NAV_HEIGHT_PX - 28) return true;
+      const availableH = window.innerHeight - DESKTOP_NAV_HEIGHT_PX;
+      if (rect.height <= availableH + 56) return false;
+
+      const scrollY = window.scrollY || docEl.scrollTop || 0;
+      const stageTop = scrollY + rect.top - DESKTOP_NAV_HEIGHT_PX;
+      const stageMaxScroll = scrollY + rect.bottom - window.innerHeight;
+
+      if (deltaY > 0 && scrollY < stageMaxScroll - 8) {
+        const nextLocalY = Math.min(stageMaxScroll, scrollY + deltaY);
+        window.scrollTo({ top: Math.round(nextLocalY), behavior: "instant" as ScrollBehavior });
+        return true;
+      }
+      if (deltaY < 0 && scrollY > stageTop + 8) {
+        const nextLocalY = Math.max(stageTop, scrollY + deltaY);
+        window.scrollTo({ top: Math.round(nextLocalY), behavior: "instant" as ScrollBehavior });
+        return true;
+      }
       return false;
     };
 
@@ -210,32 +285,42 @@ export function HomeScrollOrchestrator({
       }
 
       const dir: 1 | -1 = event.deltaY > 0 ? 1 : -1;
-      const currentIdx = activeIndexRef.current;
+      const currentTarget = targetIndexRef.current;
 
-      if ((currentIdx === 0 && dir < 0) || (currentIdx === stages.length - 1 && dir > 0)) {
-        return;
+      // 到顶或到底后放行边缘，不阻断浏览器触底反馈
+      if ((currentTarget === 0 && dir < 0) || (currentTarget === stages.length - 1 && dir > 0)) {
+        if (!glideRafRef.current) return;
       }
 
-      if (canStageScrollFurther(currentIdx, dir)) {
-        return;
-      }
-
-      const now = performance.now();
-      if (now < lockUntilRef.current) {
-        event.preventDefault();
-        return;
-      }
-
+      // 桌面端全程接管滚轮并统一 `preventDefault`，杜绝多行快速滚动时原生层抢跑抖动
       event.preventDefault();
 
-      // 触控板微幅高频惯性事件先累加阈值，鼠标滚轮单格（>=12）直接触发整屏切换
-      if (Math.abs(event.deltaY) < 12) {
-        wheelAccumRef.current += event.deltaY;
+      const normDeltaY =
+        event.deltaMode === 1
+          ? event.deltaY * 36
+          : event.deltaMode === 2
+            ? event.deltaY * window.innerHeight * 0.65
+            : event.deltaY;
+      const absDelta = Math.abs(normDeltaY);
+      const now = performance.now();
+      const wheelGap = now - lastWheelTimeRef.current;
+      const sinceTrigger = now - lastTriggerTimeRef.current;
+      const prevAbsDelta = lastAbsDeltaRef.current;
+      lastWheelTimeRef.current = now;
+      lastAbsDeltaRef.current = absDelta;
+
+      if (!glideRafRef.current && tryClampedLocalScroll(currentTarget, normDeltaY)) {
+        return;
+      }
+
+      // 触控板微幅起始累加（避免轻触误切）
+      if (absDelta < 10 && !glideRafRef.current) {
+        wheelAccumRef.current += normDeltaY;
         clearWheelAccumTimer();
         wheelResetTimerRef.current = window.setTimeout(() => {
           wheelAccumRef.current = 0;
           wheelResetTimerRef.current = null;
-        }, 160);
+        }, 140);
 
         if (Math.abs(wheelAccumRef.current) < TRACKPAD_ACCUM_THRESHOLD) {
           return;
@@ -244,8 +329,27 @@ export function HomeScrollOrchestrator({
 
       wheelAccumRef.current = 0;
       clearWheelAccumTimer();
-      lockUntilRef.current = now + WHEEL_STEP_COOLDOWN_MS;
-      jumpToStage(currentIdx + dir);
+
+      const isGliding = glideRafRef.current !== 0;
+      const reversed = dir !== lastDirRef.current && sinceTrigger >= 120;
+      const intentionalNewStep =
+        !isGliding
+          ? sinceTrigger >= 180 || wheelGap >= DISCRETE_WHEEL_GAP_MS
+          : sinceTrigger >= CONTINUOUS_RETRIGGER_MS &&
+            (wheelGap >= DISCRETE_WHEEL_GAP_MS ||
+              absDelta >= 44 ||
+              absDelta > prevAbsDelta * 1.45 + 10);
+
+      if (!reversed && !intentionalNewStep) {
+        return;
+      }
+
+      const nextIdx = Math.max(0, Math.min(stages.length - 1, currentTarget + dir));
+      if (nextIdx === currentTarget) return;
+
+      lastTriggerTimeRef.current = now;
+      lastDirRef.current = dir;
+      jumpToStage(nextIdx);
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -270,15 +374,17 @@ export function HomeScrollOrchestrator({
       if (event.key === "PageUp" || event.key === "ArrowUp") dir = -1;
       if (dir === 0) return;
 
-      const currentIdx = activeIndexRef.current;
-      if ((currentIdx === 0 && dir < 0) || (currentIdx === stages.length - 1 && dir > 0)) {
-        return;
-      }
-      if (canStageScrollFurther(currentIdx, dir)) return;
+      const currentTarget = targetIndexRef.current;
+      const nextIdx = Math.max(0, Math.min(stages.length - 1, currentTarget + dir));
+      if (nextIdx === currentTarget) return;
 
       event.preventDefault();
-      lockUntilRef.current = performance.now() + WHEEL_STEP_COOLDOWN_MS;
-      jumpToStage(currentIdx + dir);
+      const now = performance.now();
+      if (now - lastTriggerTimeRef.current < 180) return;
+
+      lastTriggerTimeRef.current = now;
+      lastDirRef.current = dir;
+      jumpToStage(nextIdx);
     };
 
     const onPointerInterrupt = (event: PointerEvent) => {
@@ -294,11 +400,13 @@ export function HomeScrollOrchestrator({
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("pointerdown", onPointerInterrupt, { passive: true });
     desktopQuery.addEventListener("change", scheduleUpdate);
+    tallEnoughQuery.addEventListener("change", scheduleUpdate);
     reduceQuery.addEventListener("change", scheduleUpdate);
 
     return () => {
       cancelGlide();
       clearWheelAccumTimer();
+      docEl.style.scrollBehavior = prevInlineScrollBehavior;
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener("scroll", scheduleUpdate);
       window.removeEventListener("resize", scheduleUpdate);
@@ -306,6 +414,7 @@ export function HomeScrollOrchestrator({
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("pointerdown", onPointerInterrupt);
       desktopQuery.removeEventListener("change", scheduleUpdate);
+      tallEnoughQuery.removeEventListener("change", scheduleUpdate);
       reduceQuery.removeEventListener("change", scheduleUpdate);
     };
     // stages is a static constant passed from HomePage
