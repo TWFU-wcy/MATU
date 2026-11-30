@@ -59,8 +59,8 @@ const SOCRATIC_PILLARS = [
   {
     badgeZh: "1 → 3 → 7 → 14 天",
     badgeEn: "1 → 3 → 7 → 14 days",
-    titleZh: "误区自动入库，按节奏复查清零",
-    titleEn: "Misconceptions are queued for spaced review",
+    titleZh: "误区自动入库，按艾宾浩斯遗忘曲线复查清零",
+    titleEn: "Misconceptions cleared along the Ebbinghaus forgetting curve",
     descriptionZh: "卡点自动生成变式抽查题并排入复习日程，换道新题依然能做对。",
     descriptionEn: "Sticking points become variant check questions on a review schedule, so you can still solve a fresh problem later.",
     footerZh: "独立变式过关才算真正掌握",

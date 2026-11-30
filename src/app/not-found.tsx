@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 export default function NotFound() {
   return (
     <>
-      <main id="main" className="flex-1">
+      <main id="main" className="relative z-10 flex-1">
         <div className="mx-auto w-full max-w-5xl px-4 py-16 sm:px-6 lg:px-8">
           <EmptyState
             title="没有找到这个页面"

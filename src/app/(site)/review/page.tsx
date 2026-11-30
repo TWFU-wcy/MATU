@@ -391,10 +391,10 @@ export default function ReviewPage() {
                 )}
               </span>
               <span className="num inline-flex items-center rounded-pill border border-hero-line bg-hero-quote px-3 py-0.5 text-[13px] font-semibold text-hero-ink-accent">
-                <T zh="次日 → 3 天 → 7 天 → 14 天" en="next day → 3 → 7 → 14 days" />
+                <T zh="艾宾浩斯遗忘曲线" en="Ebbinghaus forgetting curve" />
               </span>
               <span>
-                <T zh="节奏推进；未通过则次日继续巩固。" en=" A failed review returns to tomorrow's queue." />
+                <T zh="节奏推进；未通过则次日继续巩固。" en=" schedule takes over; a failed review returns to tomorrow's queue." />
               </span>
             </p>
           </div>
