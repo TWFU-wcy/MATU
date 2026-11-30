@@ -510,7 +510,7 @@ export function HomeScrollOrchestrator({
 
       {/* 右侧极简节拍导航（仅 xl+ 桌面显示，磨砂胶囊底座确保深浅双色首屏与画布均清晰可辨） */}
       <nav
-        aria-label="首页分屏导航"
+        aria-label={t("首页分屏导航", "Home section navigation")}
         data-home-rail="true"
         className="fixed top-1/2 right-3 z-30 hidden -translate-y-1/2 flex-col items-end gap-1.5 xl:flex"
       >

@@ -8,7 +8,7 @@ export function EmptyState({
   icon,
   className,
 }: {
-  title: string;
+  title: ReactNode;
   description?: ReactNode;
   action?: ReactNode;
   icon?: ReactNode;

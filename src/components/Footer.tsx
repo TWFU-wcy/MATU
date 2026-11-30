@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import { Logo } from "@/components/ui/Logo";
 import { T } from "@/components/ui/T";
+import { useT } from "@/lib/i18n/locale";
 
 const FOOTER_LINKS = [
   { href: "/setup", labelZh: "定制学习路线", labelEn: "Customize path", mobileZh: "定制路线", mobileEn: "Customize" },
@@ -9,6 +12,7 @@ const FOOTER_LINKS = [
 ] as const;
 
 export function Footer() {
+  const t = useT();
   return (
     <footer className="matu-glass-strong relative z-10 border-t border-line/90">
       <div className="mx-auto flex max-w-[96rem] flex-col gap-2 px-4 py-4 sm:gap-2.5 sm:px-6 sm:py-5 lg:flex-row lg:items-center lg:justify-between lg:px-10 xl:px-12">
@@ -16,7 +20,7 @@ export function Footer() {
           <Logo className="shrink-0" />
 
           {/* 移动端与 Logo 同行展示精简导航链接，避免多行换行占屏；桌面端隐藏由右侧完整导航接管 */}
-          <nav aria-label="移动端页脚导航" className="flex shrink-0 items-center gap-2.5 text-[13px] sm:gap-3.5 sm:text-[13.5px] lg:hidden">
+          <nav aria-label={t("移动端页脚导航", "Mobile footer navigation")} className="flex shrink-0 items-center gap-2.5 text-[13px] sm:gap-3.5 sm:text-[13.5px] lg:hidden">
             {FOOTER_LINKS.map(({ href, mobileZh, mobileEn }) => (
               <Link
                 key={href}
@@ -44,7 +48,7 @@ export function Footer() {
           />
         </p>
 
-        <nav aria-label="页脚导航" className="hidden flex-wrap gap-x-5 gap-y-1 pr-32 text-[14.5px] lg:flex">
+        <nav aria-label={t("页脚导航", "Footer navigation")} className="hidden flex-wrap gap-x-5 gap-y-1 pr-32 text-[14.5px] lg:flex">
           {FOOTER_LINKS.map(({ href, labelZh, labelEn }) => (
             <Link
               key={href}

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/jetbrains-mono";
 import { AmbientTechBackground } from "@/components/AmbientTechBackground";
+import { DocumentTitle } from "@/components/DocumentTitle";
 import { LocaleScript } from "@/components/LocaleScript";
 import { Navbar } from "@/components/Navbar";
 import { StaticRouteShim } from "@/components/StaticRouteShim";
@@ -44,6 +45,7 @@ export default function RootLayout({
       </head>
       <body className="relative flex min-h-screen flex-col bg-canvas text-ink antialiased">
         <MatuStateProvider curriculum={curriculum}>
+          <DocumentTitle />
           <AmbientTechBackground />
           <a
             href="#main"
