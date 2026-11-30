@@ -43,8 +43,8 @@ Thumbs.db
 !.vscode/settings.json
 .idea/
 
-# Competition submission screenshots (local evidence only)
-qoder创造力大赛截图/
+# Competition submission materials (local evidence only)
+Qoder创造力大赛提交/
 
 # Private planning & internal docs (kept locally; sql-curriculum-seed.json remains tracked)
 docs/*.md
